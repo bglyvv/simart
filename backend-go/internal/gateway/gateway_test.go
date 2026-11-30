@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func newTestGateway(t *testing.T, legacy bool) *Gateway {
@@ -137,5 +138,63 @@ func TestUnknownUpstreamRejected(t *testing.T) {
 	_, err := New(Config{Upstreams: map[string]string{Identity: "http://x"}, Routes: DefaultRoutes})
 	if err == nil {
 		t.Fatal("expected an error for routes pointing at the site upstream without a URL")
+	}
+}
+
+func TestInternalToken(t *testing.T) {
+	got := map[string]string{} // upstream name -> token it received
+	server := func(name string) *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			got[name] = r.Header.Get("X-Internal-Token")
+		}))
+	}
+	svc, legacy := server("service"), server("legacy")
+	defer svc.Close()
+	defer legacy.Close()
+
+	// A service given as host:port (Render's private-network hostport) means http.
+	host := strings.TrimPrefix(svc.URL, "http://")
+	g, err := New(Config{
+		Upstreams:     map[string]string{Identity: host, Site: host, Family: host, Content: host, Partners: host, Legacy: legacy.URL},
+		Routes:        DefaultRoutes,
+		InternalToken: "s3cret",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/api/books", "/api/unknown/thing"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("X-Internal-Token", "client-forged") // must never pass through
+		g.ServeHTTP(httptest.NewRecorder(), req)
+	}
+	if got["service"] != "s3cret" {
+		t.Errorf("service got token %q, want the gateway's", got["service"])
+	}
+	if got["legacy"] != "" {
+		t.Errorf("legacy got token %q, want none", got["legacy"])
+	}
+}
+
+func TestWarmUpPingsServices(t *testing.T) {
+	hit := make(chan string, 10)
+	svc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hit <- r.URL.Path }))
+	defer svc.Close()
+	g, err := New(Config{
+		Upstreams: map[string]string{Identity: svc.URL, Site: svc.URL, Family: svc.URL, Content: svc.URL, Partners: svc.URL},
+		Routes:    DefaultRoutes,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.WarmUp()
+	for i := 0; i < 5; i++ {
+		select {
+		case p := <-hit:
+			if p != "/healthz" {
+				t.Errorf("warm-up hit %q, want /healthz", p)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("only %d of 5 services were warmed up", i)
+		}
 	}
 }

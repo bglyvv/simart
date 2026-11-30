@@ -63,6 +63,7 @@ func run() error {
 		}
 	}
 
-	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("identity"), httpx.Recover)
+	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("identity"), httpx.Recover,
+		httpx.RequireInternal(config.String("INTERNAL_TOKEN", "")))
 	return httpx.Serve("identity", ":"+config.String("PORT", config.String("IDENTITY_PORT", "8081")), handler)
 }

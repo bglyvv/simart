@@ -1,6 +1,8 @@
 # One image definition for every service; pick it with --build-arg SERVICE.
 #   docker build --build-arg SERVICE=identity -t simart-identity .
-# Services: gateway, identity, site, family.
+# Services: gateway, identity, site, family, content, partners.
+# On Render, set SERVICE as an environment variable: Render passes env vars to
+# the Docker build as build args (see render.yaml).
 
 FROM golang:1.25-alpine AS build
 WORKDIR /src

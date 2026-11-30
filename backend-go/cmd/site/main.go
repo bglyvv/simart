@@ -57,6 +57,7 @@ func run() error {
 		slog.Info("seeded the starter books")
 	}
 
-	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("site"), httpx.Recover)
+	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("site"), httpx.Recover,
+		httpx.RequireInternal(config.String("INTERNAL_TOKEN", "")))
 	return httpx.Serve("site", ":"+config.String("PORT", config.String("SITE_PORT", "8082")), handler)
 }

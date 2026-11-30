@@ -80,9 +80,12 @@ var DefaultRoutes = []Route{
 
 // Config configures the gateway.
 type Config struct {
-	Upstreams      map[string]string // name -> base URL; Legacy may be empty
+	Upstreams      map[string]string // name -> base URL ("host:port" means http); Legacy may be empty
 	Routes         []Route
 	AllowedOrigins []string
+	// InternalToken is added to every request sent to a Go service (never to
+	// Legacy); services reject requests without it. Empty sends none.
+	InternalToken string
 }
 
 // Gateway routes and proxies requests.
@@ -108,12 +111,19 @@ func New(cfg Config) (*Gateway, error) {
 		if raw == "" {
 			continue
 		}
+		if !strings.Contains(raw, "://") {
+			raw = "http://" + raw // Render's private-network hostport has no scheme
+		}
 		u, err := url.Parse(raw)
 		if err != nil || u.Scheme == "" || u.Host == "" {
 			return nil, fmt.Errorf("upstream %s: invalid URL %q", name, raw)
 		}
+		token := cfg.InternalToken
+		if name == Legacy {
+			token = ""
+		}
 		g.targets[name] = u
-		g.proxies[name] = newProxy(name, u)
+		g.proxies[name] = newProxy(name, u, token)
 	}
 	for _, rt := range cfg.Routes {
 		if _, ok := g.proxies[rt.Upstream]; !ok {
@@ -183,6 +193,28 @@ func (g *Gateway) preflight(w http.ResponseWriter, r *http.Request, allowed bool
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// WarmUp requests every upstream's /healthz in the background, so services
+// that sleep when idle (free Render instances) wake together with the
+// gateway instead of one by one on their first real request.
+func (g *Gateway) WarmUp() {
+	for name, u := range g.targets {
+		if name == Legacy {
+			continue
+		}
+		go func(name string, u *url.URL) {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u.JoinPath("/healthz").String(), nil)
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				slog.Warn("warm-up failed", "upstream", name, "err", err)
+				return
+			}
+			resp.Body.Close()
+		}(name, u)
+	}
+}
+
 // ready reports each upstream's /healthz (Legacy only when configured).
 func (g *Gateway) ready(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
@@ -231,13 +263,15 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-func newProxy(name string, target *url.URL) *httputil.ReverseProxy {
+func newProxy(name string, target *url.URL, internalToken string) *httputil.ReverseProxy {
 	transport := &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
-		DialContext:           (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
-		MaxIdleConnsPerHost:   32,
-		IdleConnTimeout:       90 * time.Second,
-		ResponseHeaderTimeout: 60 * time.Second, // the legacy backend can take ~30 s to wake on Render
+		Proxy:               http.ProxyFromEnvironment,
+		DialContext:         (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		MaxIdleConnsPerHost: 32,
+		IdleConnTimeout:     90 * time.Second,
+		// A sleeping free Render service takes about a minute to wake; allow
+		// for that plus the request itself.
+		ResponseHeaderTimeout: 120 * time.Second,
 	}
 	return &httputil.ReverseProxy{
 		Transport: transport,
@@ -249,6 +283,11 @@ func newProxy(name string, target *url.URL) *httputil.ReverseProxy {
 			pr.Out.Header.Set("X-Client-IP", ip)
 			if id := pr.In.Header.Get(httpx.RequestIDHeader); id != "" {
 				pr.Out.Header.Set(httpx.RequestIDHeader, id)
+			}
+			// Never pass on a client-sent token; add ours for Go services.
+			pr.Out.Header.Del(httpx.InternalTokenHeader)
+			if internalToken != "" {
+				pr.Out.Header.Set(httpx.InternalTokenHeader, internalToken)
 			}
 		},
 		ModifyResponse: func(resp *http.Response) error {

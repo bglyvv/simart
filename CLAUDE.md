@@ -69,8 +69,28 @@ database and tables** (each service owns its tables), **one phase at a time**.
 - The DB pool uses pgx `QueryExecModeExec` (one round trip per statement, like
   Npgsql); the default prepare-first mode made writes ~2x slower than .NET
   against the far-away Neon region (`us-west-2`).
-- Remaining (phase 4): point the frontend/deployment at the gateway, retire
-  .NET, move schema ownership to per-service migrations.
+- **Phase 4 prepared, not live**: `backend-go/render.yaml` is a Render
+  Blueprint, not connected to Render.
+  - **Layout**: six free web services in Oregon next to Neon (the user
+    chose free over paid private services). Free instances can't receive
+    private-network traffic, so the gateway calls the services' public
+    `onrender.com` URLs.
+  - **Free-plan trade-offs**: the gateway waits up to 120 s for an upstream
+    and wakes every service at once when it starts (`WarmUp`). The 750 free
+    instance hours a month are shared by all free services.
+  - **Build**: one Dockerfile; Render turns env vars into build args, so
+    `SERVICE` picks the binary.
+  - **Internal token**: services require `INTERNAL_TOKEN` (the gateway adds
+    it and drops any client-sent one; `/healthz` stays open).
+  - **Checked**: static linux builds of all six, plus a live local check
+    (direct calls 403, gateway 200).
+  - **Not checked**: the Docker image build (no Docker daemon on the dev
+    machine) and the Blueprint itself on Render.
+  - **Cut-over steps and rollback**: "Deploying (Render)" in
+    `backend-go/README.md`.
+  - **Still to do**: connect the Blueprint, switch
+    `frontend/.env.production` to the gateway, retire .NET after a week,
+    and move schema ownership to per-service migrations.
 - Seen during phase 3 testing, left as found: the real "Tədbirlər" playlist
   is soft-deleted (since 2026-11-24, before this work), so admin shows 4
   playlists, not 5.

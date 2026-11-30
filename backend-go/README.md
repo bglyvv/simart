@@ -170,6 +170,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
 | `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL` | gateway | the services' base URLs |
 | `LEGACY_URL` | gateway | optional .NET fallback; empty disables it |
+| `INTERNAL_TOKEN` | all | shared secret: the gateway adds it, services require it (empty = off) |
 | `CORS_ALLOWED_ORIGINS` | gateway | comma-separated |
 
 ## Code layout
@@ -210,11 +211,66 @@ the weekly streak, video durations (ISO 8601 and display format) and the
 reward-proposal validation and change note. The three `scripts/parity_*.py`
 are the end-to-end checks against the real database and the .NET backend.
 
+## Deploying (Render)
+
+`render.yaml` in this folder is a Render Blueprint for the whole backend. It
+isn't connected to Render yet; create it in the dashboard with
+**New → Blueprint** and Blueprint path `backend-go/render.yaml`.
+
+- **All six are free web services.** Free instances can't receive
+  private-network traffic, so the gateway calls the services on their public
+  `onrender.com` URLs. `INTERNAL_TOKEN` keeps those URLs closed: a service
+  answers 403 to anything that didn't come through the gateway. Check the
+  services' real URLs after the first deploy: Render adds a suffix when a name
+  is taken. If so, correct the gateway's `*_URL` values.
+- **Sleeping:** a free service sleeps after 15 minutes without traffic and
+  takes about a minute to wake. When the gateway wakes, it pings every service
+  at once (`WarmUp`), so the first request after a quiet period takes about one
+  to two minutes. The gateway waits up to 120 s for an upstream.
+- **Free hours:** the workspace gets 750 free instance hours a month, shared
+  by all free services; sleeping ones use none. If they run out, Render
+  suspends every free service until the next month. With steady all-day
+  traffic, six services would run out. Moving the five services to paid
+  private services (`type: pserv`, `plan: 0.5c-512mb`, URLs from
+  `fromService … property: hostport`) fixes both the hours and the sleeping.
+- Everything runs in **Oregon**, the Neon database's region (`us-west-2`), so
+  a database round trip is a few milliseconds instead of ~220 ms.
+- One Dockerfile for all of them: Render passes each service's environment
+  variables to the Docker build as build args, so `SERVICE` picks the binary.
+- `INTERNAL_TOKEN` is generated once in a shared env group.
+- When you create the Blueprint, the dashboard asks for each `sync: false`
+  value:
+  - `DATABASE_URL`: the same database as the .NET service's
+    `ConnectionStrings__SimartDb`, written as a
+    `postgres://…?sslmode=require&channel_binding=disable` URL.
+  - `JWT_SIGNING_KEY`: must equal the .NET service's `Jwt__SigningKey`, so
+    tokens already issued keep working.
+  - `YOUTUBE_API_KEY`
+  - `CORS_ALLOWED_ORIGINS`: the Netlify origin.
+  - The optional Resend settings.
+
+Cut-over order:
+
+1. Create the Blueprint. Check `https://<gateway>/readyz` shows every
+   service `ok`.
+2. Point the frontend at the gateway (`VITE_API_BASE_URL` in
+   `frontend/.env.production`) and redeploy Netlify.
+3. Keep the .NET service running for a week as the `LEGACY_URL` fallback.
+   Then remove `LEGACY_URL` and delete `simart-backend` (and its entry in the
+   root `render.yaml`).
+
+Rollback at any point: point `VITE_API_BASE_URL` back at
+`https://simart-backend.onrender.com`. Both backends share the database and
+tokens, so nothing needs migrating either way.
+
 ## Security notes
 
 - Services trust `X-Client-IP` (set by the gateway, which overwrites any
-  client-sent value) for rate limiting, so **only the gateway may be
-  publicly reachable**. Keep the services on a private network.
+  client-sent value) for rate limiting. Keep the services on a private
+  network, and set `INTERNAL_TOKEN` in production: with it, a service
+  answers only requests that came through the gateway (403 otherwise), even
+  if it is reachable from outside. The gateway drops any client-sent token
+  and adds its own.
 - The contact-form rate limit is per instance (in memory). Move it to Redis
   before running more than one site instance.
 - **Known, inherited from .NET:** a playlist registered with a YouTube id that
@@ -227,7 +283,7 @@ are the end-to-end checks against the real database and the .NET backend.
 1. **Phase 1 (done):** gateway, identity, site; frontend can point at the gateway.
 2. **Phase 2 (done):** family dashboard service (habits, focus, leagues, wallet, games, social, watch progress).
 3. **Phase 3 (done):** content (YouTube) and partners (vouchers, proposals). Every route is now served by Go.
-4. **Phase 4:** switch the frontend and the deployment to the gateway; retire
+4. **Phase 4 (in progress):** free-plan Render Blueprint and internal token are ready (`render.yaml`); next, switch the frontend and the deployment to the gateway, then retire
    the .NET backend: drop `LEGACY_URL`, move schema ownership to per-service
    migrations, drop the legacy `books.author_*` columns, and replace the
    cross-service writes above with outbox events.

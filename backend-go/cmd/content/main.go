@@ -48,6 +48,7 @@ func run() error {
 
 	svc := content.New(pool, tokens, os.Getenv("YOUTUBE_API_KEY"))
 
-	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("content"), httpx.Recover)
+	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("content"), httpx.Recover,
+		httpx.RequireInternal(config.String("INTERNAL_TOKEN", "")))
 	return httpx.Serve("content", ":"+config.String("PORT", config.String("CONTENT_PORT", "8085")), handler)
 }

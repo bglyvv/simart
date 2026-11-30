@@ -48,6 +48,7 @@ func run() error {
 
 	svc := partners.New(pool, tokens)
 
-	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("partners"), httpx.Recover)
+	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("partners"), httpx.Recover,
+		httpx.RequireInternal(config.String("INTERNAL_TOKEN", "")))
 	return httpx.Serve("partners", ":"+config.String("PORT", config.String("PARTNERS_PORT", "8086")), handler)
 }

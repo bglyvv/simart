@@ -33,10 +33,13 @@ func run() error {
 		},
 		Routes:         gateway.DefaultRoutes,
 		AllowedOrigins: config.List("CORS_ALLOWED_ORIGINS", []string{"http://localhost:5173"}),
+		InternalToken:  config.String("INTERNAL_TOKEN", ""),
 	})
 	if err != nil {
 		return err
 	}
+
+	gw.WarmUp()
 
 	handler := httpx.Chain(gw, httpx.RequestID, httpx.Logger("gateway"), httpx.Recover)
 	return httpx.Serve("gateway", ":"+config.String("PORT", config.String("GATEWAY_PORT", "8080")), handler)

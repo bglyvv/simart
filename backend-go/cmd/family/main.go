@@ -54,6 +54,7 @@ func run() error {
 		slog.Info("seeded catalogs", "tables", seeded)
 	}
 
-	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("family"), httpx.Recover)
+	handler := httpx.Chain(svc.Routes(), httpx.RequestID, httpx.Logger("family"), httpx.Recover,
+		httpx.RequireInternal(config.String("INTERNAL_TOKEN", "")))
 	return httpx.Serve("family", ":"+config.String("PORT", config.String("FAMILY_PORT", "8084")), handler)
 }

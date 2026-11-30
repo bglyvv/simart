@@ -1,0 +1,174 @@
+# Render Blueprint for the Go backend (phase 4), free plan. Not connected to
+# Render yet: create it in the dashboard (New → Blueprint, Blueprint path
+# "backend-go/render.yaml") when you're ready. The .NET service in the root
+# render.yaml keeps running alongside as the fallback during the cut-over.
+#
+# Layout: six free web services in Oregon (the Neon database's region). Free
+# instances can't receive private-network traffic, so the gateway calls the
+# services on their public URLs. They are still closed to everyone else: the
+# gateway adds INTERNAL_TOKEN to every request it forwards, and the services
+# answer 403 to anything without it (only /healthz is open, for Render).
+#
+# Free-plan trade-offs:
+#   - Each service sleeps after 15 minutes without traffic and takes about a
+#     minute to wake. When the gateway wakes it pings every service at once,
+#     so the first request after a quiet period takes about a minute or two.
+#   - The workspace gets 750 free instance hours a month, shared by every free
+#     service (sleeping ones use none). If they run out, Render suspends all
+#     free services until the next month.
+#
+# Every service builds the same Dockerfile; Render passes each service's
+# environment variables to the Docker build as build args, so SERVICE picks
+# the binary.
+#
+# Values marked "sync: false" are secrets you enter in the dashboard when the
+# Blueprint is created; they are never stored in this file.
+
+envVarGroups:
+  - name: simart-internal
+    envVars:
+      - key: INTERNAL_TOKEN
+        generateValue: true
+
+services:
+  # ------------------------------------------------------------------ gateway
+  - type: web
+    name: simart-gateway
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./backend-go/Dockerfile
+    dockerContext: ./backend-go
+    buildFilter:
+      paths: ["backend-go/**"]
+    healthCheckPath: /healthz
+    envVars:
+      - key: SERVICE
+        value: gateway
+      - fromGroup: simart-internal
+      # The services' public URLs. Render normally gives a service
+      # https://<name>.onrender.com, but adds a suffix when that name is taken:
+      # check each service's URL in the dashboard after the first deploy and
+      # correct these if needed.
+      - key: IDENTITY_URL
+        value: https://simart-identity.onrender.com
+      - key: SITE_URL
+        value: https://simart-site.onrender.com
+      - key: FAMILY_URL
+        value: https://simart-family.onrender.com
+      - key: CONTENT_URL
+        value: https://simart-content.onrender.com
+      - key: PARTNERS_URL
+        value: https://simart-partners.onrender.com
+      # The .NET backend, as a safety net during the cut-over. Every route is
+      # served by Go; remove this (or set it empty) to retire .NET.
+      - key: LEGACY_URL
+        value: https://simart-backend.onrender.com
+      # The Netlify site's origin, e.g. https://<site>.netlify.app (comma-separated for several).
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+
+  # ------------------------------------------------------------------ services
+  - type: web
+    name: simart-identity
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./backend-go/Dockerfile
+    dockerContext: ./backend-go
+    buildFilter:
+      paths: ["backend-go/**"]
+    healthCheckPath: /healthz
+    envVars:
+      - key: SERVICE
+        value: identity
+      - fromGroup: simart-internal
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SIGNING_KEY
+        sync: false
+      # Password-reset email (optional until a Resend key exists).
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_ADDRESS
+        sync: false
+      - key: FRONTEND_BASE_URL
+        sync: false
+
+  - type: web
+    name: simart-site
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./backend-go/Dockerfile
+    dockerContext: ./backend-go
+    buildFilter:
+      paths: ["backend-go/**"]
+    healthCheckPath: /healthz
+    envVars:
+      - key: SERVICE
+        value: site
+      - fromGroup: simart-internal
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SIGNING_KEY
+        sync: false
+
+  - type: web
+    name: simart-family
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./backend-go/Dockerfile
+    dockerContext: ./backend-go
+    buildFilter:
+      paths: ["backend-go/**"]
+    healthCheckPath: /healthz
+    envVars:
+      - key: SERVICE
+        value: family
+      - fromGroup: simart-internal
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SIGNING_KEY
+        sync: false
+
+  - type: web
+    name: simart-content
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./backend-go/Dockerfile
+    dockerContext: ./backend-go
+    buildFilter:
+      paths: ["backend-go/**"]
+    healthCheckPath: /healthz
+    envVars:
+      - key: SERVICE
+        value: content
+      - fromGroup: simart-internal
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SIGNING_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+
+  - type: web
+    name: simart-partners
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./backend-go/Dockerfile
+    dockerContext: ./backend-go
+    buildFilter:
+      paths: ["backend-go/**"]
+    healthCheckPath: /healthz
+    envVars:
+      - key: SERVICE
+        value: partners
+      - fromGroup: simart-internal
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SIGNING_KEY
+        sync: false
