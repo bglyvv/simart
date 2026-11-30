@@ -1,7 +1,8 @@
 # Render Blueprint for the Go backend (phase 4), free plan. Not connected to
 # Render yet: create it in the dashboard (New → Blueprint, Blueprint path
-# "backend-go/render.yaml") when you're ready. The .NET service in the root
-# render.yaml keeps running alongside as the fallback during the cut-over.
+# "backend/render.yaml") when you're ready. The old .NET service
+# (simart-backend) keeps running on Render as the fallback during the
+# cut-over; its code is no longer in this repo.
 #
 # Layout: six free web services in Oregon (the Neon database's region). Free
 # instances can't receive private-network traffic, so the gateway calls the
@@ -37,10 +38,10 @@ services:
     runtime: docker
     region: oregon
     plan: free
-    dockerfilePath: ./backend-go/Dockerfile
-    dockerContext: ./backend-go
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     buildFilter:
-      paths: ["backend-go/**"]
+      paths: ["backend/**"]
     healthCheckPath: /healthz
     envVars:
       - key: SERVICE
@@ -74,10 +75,10 @@ services:
     runtime: docker
     region: oregon
     plan: free
-    dockerfilePath: ./backend-go/Dockerfile
-    dockerContext: ./backend-go
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     buildFilter:
-      paths: ["backend-go/**"]
+      paths: ["backend/**"]
     healthCheckPath: /healthz
     envVars:
       - key: SERVICE
@@ -100,10 +101,10 @@ services:
     runtime: docker
     region: oregon
     plan: free
-    dockerfilePath: ./backend-go/Dockerfile
-    dockerContext: ./backend-go
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     buildFilter:
-      paths: ["backend-go/**"]
+      paths: ["backend/**"]
     healthCheckPath: /healthz
     envVars:
       - key: SERVICE
@@ -119,10 +120,10 @@ services:
     runtime: docker
     region: oregon
     plan: free
-    dockerfilePath: ./backend-go/Dockerfile
-    dockerContext: ./backend-go
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     buildFilter:
-      paths: ["backend-go/**"]
+      paths: ["backend/**"]
     healthCheckPath: /healthz
     envVars:
       - key: SERVICE
@@ -138,10 +139,10 @@ services:
     runtime: docker
     region: oregon
     plan: free
-    dockerfilePath: ./backend-go/Dockerfile
-    dockerContext: ./backend-go
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     buildFilter:
-      paths: ["backend-go/**"]
+      paths: ["backend/**"]
     healthCheckPath: /healthz
     envVars:
       - key: SERVICE
@@ -159,10 +160,10 @@ services:
     runtime: docker
     region: oregon
     plan: free
-    dockerfilePath: ./backend-go/Dockerfile
-    dockerContext: ./backend-go
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     buildFilter:
-      paths: ["backend-go/**"]
+      paths: ["backend/**"]
     healthCheckPath: /healthz
     envVars:
       - key: SERVICE

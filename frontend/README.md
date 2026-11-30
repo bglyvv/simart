@@ -26,10 +26,10 @@ npm run preview
 
 ## Backend dependency
 
-The real backend (`../backend`) is required for two things, both configured
-via `VITE_API_BASE_URL` in `.env.development` (defaults to
-`http://localhost:5025`). Run `dotnet run --project
-../backend/src/SimartBackend.Api` alongside `npm run dev`, or:
+The real backend (`../backend`, Go microservices behind a gateway) is
+required, configured via `VITE_API_BASE_URL` in `.env.development`
+(`http://localhost:8080`, the gateway). See `../backend/README.md` ("Running
+locally") to start it alongside `npm run dev`. Without it:
 
 - **Content**: the Animasiya page (`/animasiya`) and the parent dashboard's
   content card fetch playlists via `GET /api/content/playlists` — without

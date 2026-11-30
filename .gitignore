@@ -6,10 +6,7 @@ frontend/*.local
 frontend/public/tour-preview
 frontend/.netlify
 
-# Backend
-backend/**/bin/
-backend/**/obj/
-backend/**/*.user
+# Backend: see backend/.gitignore
 
 # Editor / OS
 .vscode/*

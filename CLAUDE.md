@@ -8,27 +8,45 @@ that aren't obvious from the code alone.
 
 ## Repo layout
 
-This is now a monorepo: the Vite/React app described below lives in
-`frontend/` (not the project root), and an empty `backend/` folder sits
-alongside it for the future backend work described in "Content system"
-below. `CLAUDE.md` stays at the project root (not inside `frontend/`) so
-Claude Code picks it up automatically regardless of which subproject you're
-working in. Every relative path mentioned elsewhere in this file (e.g.
-`src/lib/icons.tsx`) is relative to `frontend/`, not the repo root — run
-`npm` commands from inside `frontend/`.
+A monorepo: the Vite/React app lives in `frontend/`, the **Go microservices
+backend** in `backend/`. `CLAUDE.md` stays at the project root so Claude Code
+picks it up from either subproject. Every relative path mentioned elsewhere in
+this file (e.g. `src/lib/icons.tsx`) is relative to `frontend/`, not the repo
+root — run `npm` commands from inside `frontend/`, `go` commands from inside
+`backend/`.
 
-## Go backend migration (`backend-go/`) — microservices, in progress
+**Restructured on 2026-11-30, at the user's request:** the ASP.NET Core
+backend was deleted, `backend-go/` was renamed to `backend/`, and the old
+root clutter (the October data-model HTML/PDF, a stray JPG, `new_design/`, the
+.NET-only root `render.yaml`) and the Go-vs-.NET parity scripts were removed.
+A full copy of the folder from just before (git history included) is at
+`C:\Users\k.bagaliyev\Desktop\simart-backup-2026-11-30`.
 
-Requested explicitly: migrate the backend to Go as microservices in a new
-folder, keeping `backend/`, with the parental-control dashboards and the index
-page as separate services. Decisions made with the user: **6 services**
-(gateway, identity, site, family dashboard, content, partners), **the same Neon
-database and tables** (each service owns its tables), **one phase at a time**.
+**Reading the rest of this file:** most sections below were written while
+the backend was .NET. Anything they say about `Program.cs`, command/query
+handlers, EF migrations, `dotnet` commands, `backend/src/...` or sections of
+"`backend/README.md`" refers to that removed .NET backend. Its README (every
+API contract and design decision) is still readable with
+`git show ae8b65a:backend/README.md`; the frontend's code comments that point
+to "backend/README.md" sections mean that file too. The current backend's
+own docs are `backend/README.md`. The deployed .NET service on Render
+(`simart-backend`) still runs as the gateway's `LEGACY_URL` fallback and is
+what production (`frontend/.env.production`) calls until the cut-over.
+
+## Go backend (`backend/`, formerly `backend-go/`) — microservices
+
+Requested explicitly: migrate the backend to Go as microservices, with the
+parental-control dashboards and the index page as separate services.
+Decisions made with the user: **6 services** (gateway, identity, site, family
+dashboard, content, partners), **the same Neon database and tables** (each
+service owns its tables), **one phase at a time**. The paths in the phase
+notes below still say `backend-go/` where they describe that time; the parity
+scripts they mention were removed with .NET (git history, `ae8b65a`).
 
 - **Phase 1 is built** (not deployed): `gateway`, `identity` (all logins,
   signup, PINs, profile-change requests, password reset, the admin account
   directory) and `site` (the index page's books + the contact form). Full
-  design, routes, ownership and run instructions: `backend-go/README.md`.
+  design, routes, ownership and run instructions: `backend/README.md`.
 - **The gateway falls back to the .NET backend** (`LEGACY_URL`) for every
   route not ported yet, so the frontend works fully when pointed at the gateway
   (`VITE_API_BASE_URL=http://localhost:8080`, e.g. in a git-ignored
@@ -40,7 +58,7 @@ database and tables** (each service owns its tables), **one phase at a time**.
   `backend-go/scripts/parity_test.py` (98 checks vs the running .NET backend,
   disposable data cleaned up) and a real frontend signup → add child →
   habits (legacy) run through the gateway.
-- `backend-go/.env` (git-ignored) holds local secrets; it was generated from the
+- `backend/.env` (git-ignored) holds local secrets; it was generated from the
   .NET user-secrets. The DSN needs `channel_binding=disable` (same Neon gotcha
   as Npgsql). Port 8082 is reserved by Windows on the dev machine, so the local
   `.env` runs site on `SITE_PORT=8083`.
@@ -51,7 +69,7 @@ database and tables** (each service owns its tables), **one phase at a time**.
   cleaned up) and a real frontend run through the gateway (signup, habit
   completion, leagues, wallet, games, social, videos pages). Deliberate
   cross-service exceptions (family reads `children`/`videos`, writes
-  `vouchers`) are listed in `backend-go/README.md` "Service boundaries".
+  `vouchers`) are listed in `backend/README.md` "Service boundaries".
   One behaviour change on purpose: XP spends are transactional with a
   per-child advisory lock (no double spending), which .NET didn't guard.
 - **Phase 3 is built** (not deployed): `content` (playlists/videos, the real
@@ -69,7 +87,7 @@ database and tables** (each service owns its tables), **one phase at a time**.
 - The DB pool uses pgx `QueryExecModeExec` (one round trip per statement, like
   Npgsql); the default prepare-first mode made writes ~2x slower than .NET
   against the far-away Neon region (`us-west-2`).
-- **Phase 4 prepared, not live**: `backend-go/render.yaml` is a Render
+- **Phase 4 prepared, not live**: `backend/render.yaml` is a Render
   Blueprint, not connected to Render.
   - **Layout**: six free web services in Oregon next to Neon (the user
     chose free over paid private services). Free instances can't receive
@@ -87,10 +105,13 @@ database and tables** (each service owns its tables), **one phase at a time**.
   - **Not checked**: the Docker image build (no Docker daemon on the dev
     machine) and the Blueprint itself on Render.
   - **Cut-over steps and rollback**: "Deploying (Render)" in
-    `backend-go/README.md`.
+    `backend/README.md`.
   - **Still to do**: connect the Blueprint, switch
-    `frontend/.env.production` to the gateway, retire .NET after a week,
-    and move schema ownership to per-service migrations.
+    `frontend/.env.production` to the gateway, delete the Render .NET
+    service after a week, and add per-service schema migrations (no
+    migration tool exists in the repo now that EF is gone).
+  - **Local dev**: `frontend/.env.development` now points at the gateway
+    (`http://localhost:8080`), so run the six Go services for `npm run dev`.
 - Seen during phase 3 testing, left as found: the real "Tədbirlər" playlist
   is soft-deleted (since 2026-11-24, before this work), so admin shows 4
   playlists, not 5.

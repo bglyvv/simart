@@ -1,24 +1,22 @@
-# Multi-stage build for the SimartBackend ASP.NET Core 9 API.
-# Built from the backend/ directory as context (see .dockerignore alongside this file).
+# One image definition for every service; pick it with --build-arg SERVICE.
+#   docker build --build-arg SERVICE=identity -t simart-identity .
+# Services: gateway, identity, site, family, content, partners.
+# On Render, set SERVICE as an environment variable: Render passes env vars to
+# the Docker build as build args (see render.yaml).
 
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM golang:1.25-alpine AS build
 WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+ARG SERVICE
+RUN test -n "$SERVICE" || (echo "--build-arg SERVICE is required" && exit 1)
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/${SERVICE}
 
-COPY src/SimartBackend.Domain/SimartBackend.Domain.csproj src/SimartBackend.Domain/
-COPY src/SimartBackend.Application/SimartBackend.Application.csproj src/SimartBackend.Application/
-COPY src/SimartBackend.Infrastructure/SimartBackend.Infrastructure.csproj src/SimartBackend.Infrastructure/
-COPY src/SimartBackend.Api/SimartBackend.Api.csproj src/SimartBackend.Api/
-RUN dotnet restore src/SimartBackend.Api/SimartBackend.Api.csproj
-
-COPY src/ src/
-RUN dotnet publish src/SimartBackend.Api/SimartBackend.Api.csproj -c Release -o /app --no-restore
-
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
-WORKDIR /app
-COPY --from=build /app .
-
-ENV ASPNETCORE_ENVIRONMENT=Production
-# Render (and most PaaS hosts) inject $PORT at runtime; .NET must bind to it.
-# Shell-form CMD is required so $PORT is expanded at container start, not build time.
+# Static binary on a minimal, non-root base (no shell, no package manager).
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/app /app
+USER nonroot:nonroot
+ENV PORT=8080
 EXPOSE 8080
-CMD ASPNETCORE_URLS=http://+:${PORT:-8080} dotnet SimartBackend.Api.dll
+ENTRYPOINT ["/app"]
