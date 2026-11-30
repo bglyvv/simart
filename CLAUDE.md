@@ -29,9 +29,9 @@ handlers, EF migrations, `dotnet` commands, `backend/src/...` or sections of
 API contract and design decision) is still readable with
 `git show ae8b65a:backend/README.md`; the frontend's code comments that point
 to "backend/README.md" sections mean that file too. The current backend's
-own docs are `backend/README.md`. The deployed .NET service on Render
-(`simart-backend`) still runs as the gateway's `LEGACY_URL` fallback and is
-what production (`frontend/.env.production`) calls until the cut-over.
+own docs are `backend/README.md`. The .NET service on Render
+(`simart-backend`) was deleted on 2026-11-30, right after the cut-over to the
+Go gateway; production calls only the Go backend now.
 
 ## Go backend (`backend/`, formerly `backend-go/`) — microservices
 
@@ -94,9 +94,10 @@ scripts they mention were removed with .NET (git history, `ae8b65a`).
   `netlify deploy --prod --dir dist` from `frontend/`) calls the gateway via
   `frontend/.env.production`. Checked live: `/readyz` all ok, public reads
   200, direct service calls 403, CORS for the Netlify origin, landing books
-  and a cross-origin login from the live site. The old .NET service
-  (`simart-backend`) still runs as `LEGACY_URL`; delete it and drop
-  `LEGACY_URL` after about a week (from 2026-11-30). `simart-game.netlify.app`
+  and a cross-origin login from the live site. The user deleted the old .NET service
+  (`simart-backend`) the same day, and `LEGACY_URL` was removed from the
+  Blueprint and the gateway, so there is no fallback or rollback target left
+  (redeploying `ae8b65a`'s `backend/` would bring .NET back). `simart-game.netlify.app`
   is only the landing page's game link, not this app. Windows curl needs
   `--ssl-no-revoke` to reach `onrender.com` from the dev machine.
   - **Layout**: six free web services in Oregon next to Neon (the user
@@ -116,8 +117,7 @@ scripts they mention were removed with .NET (git history, `ae8b65a`).
     Render, where it worked.
   - **Cut-over steps and rollback**: "Deploying (Render)" in
     `backend/README.md`.
-  - **Still to do**: delete the Render .NET service after a week, and add
-    per-service schema migrations (no
+  - **Still to do**: add per-service schema migrations (no
     migration tool exists in the repo now that EF is gone).
   - **Local dev**: `frontend/.env.development` now points at the gateway
     (`http://localhost:8080`), so run the six Go services for `npm run dev`.

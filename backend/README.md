@@ -3,10 +3,9 @@
 The Go rewrite of the original ASP.NET Core backend. It was migrated
 **incrementally**: each service took over its part of the API while a gateway
 sent everything not yet ported to the .NET backend. **Every route is ported.**
-The .NET code was removed from this repo on 2026-11-30 (it's in git history up
-to commit `ae8b65a`); the deployed .NET service on Render is only a safety net
-(`LEGACY_URL`) until it's retired. The frontend talks only to the gateway, so
-it never has to know which backend answered.
+The .NET backend was retired on 2026-11-30: its code is in git history up to
+commit `ae8b65a`, and its Render service is deleted. The frontend talks only
+to the gateway.
 
 ```
                      ┌──────────────────────────── gateway :8080 ────────────────────────────┐
@@ -28,7 +27,7 @@ it never has to know which backend answered.
 
 | Service | Owns (tables) | Routes |
 |---|---|---|
-| **gateway** | — | everything; routes by prefix, falls back to `LEGACY_URL` |
+| **gateway** | — | everything; routes by prefix (optional `LEGACY_URL` fallback, unused now) |
 | **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
 | **site** — the public website (index page) | `books`, `book_authors`, `book_store_links`, `book_images`, `contact_messages` | `/api/books*`, `POST /api/contact/messages`, `/api/admin/contact-messages*` |
 | **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
@@ -167,7 +166,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional, fresh databases only |
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
 | `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL` | gateway | the services' base URLs |
-| `LEGACY_URL` | gateway | optional .NET fallback; empty disables it |
+| `LEGACY_URL` | gateway | optional fallback for unmatched routes; unset since .NET was retired |
 | `INTERNAL_TOKEN` | all | shared secret: the gateway adds it, services require it (empty = off) |
 | `CORS_ALLOWED_ORIGINS` | gateway | comma-separated |
 
@@ -252,14 +251,11 @@ Cut-over order:
    service `ok`.
 2. Point the frontend at the gateway (`VITE_API_BASE_URL` in
    `frontend/.env.production`) and redeploy Netlify.
-3. Keep the .NET service running for a week as the `LEGACY_URL` fallback.
-   Then remove `LEGACY_URL` and delete the `simart-backend` service in the
-   Render dashboard (its code and the root `render.yaml` that defined it are
-   already gone from the repo).
+3. Retire .NET: remove `LEGACY_URL` and delete the `simart-backend` service.
 
-Rollback, while that service still runs: point `VITE_API_BASE_URL` back at
-`https://simart-backend.onrender.com`. Both backends share the database and
-tokens, so nothing needs migrating either way.
+All three steps were done on 2026-11-30. There is no rollback target any more:
+the .NET service is deleted. To bring it back, redeploy commit `ae8b65a`'s
+`backend/` (same database and tokens, so nothing would need migrating).
 
 ## Security notes
 
@@ -281,7 +277,6 @@ tokens, so nothing needs migrating either way.
 1. **Phase 1 (done):** gateway, identity, site; frontend can point at the gateway.
 2. **Phase 2 (done):** family dashboard service (habits, focus, leagues, wallet, games, social, watch progress).
 3. **Phase 3 (done):** content (YouTube) and partners (vouchers, proposals). Every route is now served by Go.
-4. **Phase 4 (live since 2026-11-30):** the free-plan Blueprint runs on Render and production calls the gateway (`https://simart-gateway.onrender.com`). Remaining: after about a week, retire
-   the .NET backend: drop `LEGACY_URL`, move schema ownership to per-service
-   migrations, drop the legacy `books.author_*` columns, and replace the
+4. **Phase 4 (live since 2026-11-30):** the free-plan Blueprint runs on Render and production calls the gateway (`https://simart-gateway.onrender.com`). The .NET backend is retired (service deleted, `LEGACY_URL` removed).
+   Remaining: move schema ownership to per-service migrations, drop the legacy `books.author_*` columns, and replace the
    cross-service writes above with outbox events.

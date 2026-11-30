@@ -1,8 +1,6 @@
-# Render Blueprint for the Go backend (phase 4), free plan. Not connected to
-# Render yet: create it in the dashboard (New → Blueprint, Blueprint path
-# "backend/render.yaml") when you're ready. The old .NET service
-# (simart-backend) keeps running on Render as the fallback during the
-# cut-over; its code is no longer in this repo.
+# Render Blueprint for the Go backend, free plan. Deployed since 2026-11-30
+# (New → Blueprint, Blueprint path "backend/render.yaml"; Render looks for a
+# root render.yaml unless you set the path).
 #
 # Layout: six free web services in Oregon (the Neon database's region). Free
 # instances can't receive private-network traffic, so the gateway calls the
@@ -61,10 +59,6 @@ services:
         value: https://simart-content.onrender.com
       - key: PARTNERS_URL
         value: https://simart-partners.onrender.com
-      # The .NET backend, as a safety net during the cut-over. Every route is
-      # served by Go; remove this (or set it empty) to retire .NET.
-      - key: LEGACY_URL
-        value: https://simart-backend.onrender.com
       # The Netlify site's origin, e.g. https://<site>.netlify.app (comma-separated for several).
       - key: CORS_ALLOWED_ORIGINS
         sync: false
