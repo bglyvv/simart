@@ -467,25 +467,24 @@ function BookFormModal({
           <Field label="Qiymət (₼) *">
             <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="0,00" className={inputClass} />
           </Field>
+          {/* The question comes first; the field only matters (and only shows) on "Bəli". */}
           <div className="flex flex-col gap-2">
-            <Field label="ISBN (barkod)">
-              <input value={form.isbn ?? ''} onChange={(e) => set('isbn', e.target.value)} className={inputClass} maxLength={20} />
-            </Field>
-            {form.isbn?.trim() && (
-              <YesNo label="Barkod arxa üzdə göstərilsin?" value={form.showBarcode} onChange={(v) => set('showBarcode', v)} />
+            <YesNo label="Arxa üzdə barkod göstərilsin?" value={form.showBarcode} onChange={(v) => set('showBarcode', v)} />
+            {form.showBarcode && (
+              <Field label="ISBN (barkod)">
+                <input value={form.isbn ?? ''} onChange={(e) => set('isbn', e.target.value)} className={inputClass} maxLength={20} />
+              </Field>
             )}
           </div>
           <Field label="Kitab haqqında" className="sm:col-span-2">
             <textarea value={form.about} onChange={(e) => set('about', e.target.value)} rows={3} maxLength={2000} className={textareaClass} />
           </Field>
           <div className="flex flex-col gap-2 sm:col-span-2">
-            <Field label="Arxa üzdəki sitat">
-              <input value={form.quote} onChange={(e) => set('quote', e.target.value)} className={inputClass} maxLength={300} />
-            </Field>
-            {form.quote.trim() ? (
-              <YesNo label="Sitat arxa üzdə göstərilsin?" value={form.showQuote} onChange={(v) => set('showQuote', v)} />
-            ) : (
-              <p className="text-caption text-text-400">Boş qalsa, arxa üzdə sitat göstərilmir.</p>
+            <YesNo label="Arxa üzdə sitat göstərilsin?" value={form.showQuote} onChange={(v) => set('showQuote', v)} />
+            {form.showQuote && (
+              <Field label="Arxa üzdəki sitat">
+                <input value={form.quote} onChange={(e) => set('quote', e.target.value)} className={inputClass} maxLength={300} />
+              </Field>
             )}
           </div>
         </Section>
@@ -581,7 +580,7 @@ function BookFormModal({
         <Section title="Satış yerləri">
           <div className="flex flex-col gap-2 sm:col-span-2">
             {form.storeLinks.length === 0 && (
-              <p className="text-caption text-text-400">Əlavə edilməsə, standart mağaza siyahısı göstərilir.</p>
+              <p className="text-caption text-text-400">Əlavə edilməsə, kitabda "Haradan əldə etmək olar?" səhifəsi göstərilmir.</p>
             )}
             {form.storeLinks.map((link, i) => (
               <div key={i} className="flex gap-2">

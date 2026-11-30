@@ -223,8 +223,13 @@ function contentPages(b) {
     <li>${I.age}<span><b>Yaş:</b> ${esc(b.age)}</span></li><li>${I.pages}<span><b>Səhifə:</b> ${esc(b.pages)}</span></li><li>${I.tag}<span><b>Kateqoriya:</b> ${esc(b.category)}</span></li></ul></div>`);
   pages.push(`<div class="pin pr-page">${SPRIG('', 'right:8%;top:6%;transform:rotate(20deg)')}<h3>Qiymət</h3><div class="price">${esc(b.price)}</div>${ORN}
     ${SPRIG('', 'left:7%;bottom:5%;width:calc(var(--bu)*9);transform:rotate(-10deg)')}</div>`);
-  const stores = (b.stores || STORES).map(s => `<a class="store" href="${esc(s.url)}" target="_blank" rel="noopener" style="--c:${s.color};--t:${s.text || '#2d1d38'}">${I.cart}<span class="s-name">${esc(s.name)}</span>${I.ext}</a>`).join('');
-  pages.push(`<div class="pin st-page"><h3>Haradan əldə etmək olar?</h3><div class="stores">${stores}</div></div>`);
+  // API books always carry `stores` (possibly empty → no page); the bundled
+  // fallback books have none and use the default list.
+  const storeList = b.stores || STORES;
+  if (storeList.length) {
+    const stores = storeList.map(s => `<a class="store" href="${esc(s.url)}" target="_blank" rel="noopener" style="--c:${s.color};--t:${s.text || '#2d1d38'}">${I.cart}<span class="s-name">${esc(s.name)}</span>${I.ext}</a>`).join('');
+    pages.push(`<div class="pin st-page"><h3>Haradan əldə etmək olar?</h3><div class="stores">${stores}</div></div>`);
+  }
   if (pages.length % 2) pages.push(`<div class="pin e-page">${LOGO}<b>Xoş mütaliə!</b>${ORN}<small>simart</small>
     ${SPRIG('', 'right:8%;top:6%;transform:rotate(20deg)')}${SPRIG('', 'left:7%;bottom:5%;width:calc(var(--bu)*9);transform:rotate(-10deg)')}</div>`);
   return pages;

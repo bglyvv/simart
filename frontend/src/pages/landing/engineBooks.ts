@@ -51,10 +51,8 @@ export function toEngineBook(b: Book) {
     code: b.isbn ?? '',
     showQuote: b.showQuote,
     showBarcode: b.showBarcode,
-    // No links → the engine falls back to the default store list.
-    stores: b.storeLinks.length
-      ? b.storeLinks.map((s) => ({ name: s.name, url: s.url, ...(STORE_COLORS[s.name.trim().toLowerCase()] ?? { color: '#7c5cc8' }) }))
-      : undefined,
+    // No links → an empty list, and the book has no "Haradan əldə etmək olar?" page.
+    stores: b.storeLinks.map((s) => ({ name: s.name, url: s.url, ...(STORE_COLORS[s.name.trim().toLowerCase()] ?? { color: '#7c5cc8' }) })),
   };
 }
 

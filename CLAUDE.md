@@ -1937,8 +1937,9 @@ the user up front:
   stale-list 400 and the no-token 401.
 - **Not built:** cleanup of
   images uploaded to a form that was then cancelled, and real store links on
-  the five seeded books (the originals only ever had `#` placeholders; a
-  book with no links shows the default store list).
+  the five seeded books (the originals only ever had `#` placeholders). A
+  book with no store links has no "Haradan əldə etmək olar?" page at all;
+  only the bundled fallback books still use the default store list.
 - **Verified** live through the real admin UI and the landing page (see
   `backend/README.md` for the full list): create with all three images and
   two store links, edit, both gender placeholders, the generated back scene,
