@@ -5,6 +5,11 @@ namespace SimartBackend.Application.Books;
 
 public sealed record BookStoreLinkDto(string Name, string Url);
 
+public sealed record BookAuthorDto(string Name, string Bio, string Gender, Guid? PhotoImageId);
+
+/// <summary>An author as the admin form sends it.</summary>
+public sealed record BookAuthorInput(string? Name, string? Bio, string? Gender, Guid? PhotoImageId);
+
 /// <summary>Image fields are ids — the frontend builds the URL
 /// (/api/books/images/{id}), so the backend never needs its own public address.</summary>
 public sealed record BookDto(
@@ -17,14 +22,13 @@ public sealed record BookDto(
     string About,
     string Quote,
     string? Isbn,
+    bool ShowQuote,
+    bool ShowBarcode,
     string BackScene,
     int SortOrder,
-    string AuthorName,
-    string AuthorBio,
-    string AuthorGender,
+    IReadOnlyList<BookAuthorDto> Authors,
     Guid CoverImageId,
     Guid? BackCoverImageId,
-    Guid? AuthorPhotoImageId,
     IReadOnlyList<BookStoreLinkDto> StoreLinks,
     DateTimeOffset? DeletedAt);
 
@@ -40,14 +44,16 @@ public sealed record BookInput(
     string? About,
     string? Quote,
     string? Isbn,
+    bool? ShowQuote,
+    bool? ShowBarcode,
     string? BackScene,
-    string? AuthorName,
-    string? AuthorBio,
-    string? AuthorGender,
+    IReadOnlyList<BookAuthorInput>? Authors,
     Guid? CoverImageId,
     Guid? BackCoverImageId,
-    Guid? AuthorPhotoImageId,
     IReadOnlyList<BookStoreLinkDto>? StoreLinks);
+
+/// <summary>What ApplyAsync built: the rows replacing the book's store links and authors.</summary>
+public sealed record BookChildren(List<BookStoreLink> StoreLinks, List<BookAuthor> Authors);
 
 /// <summary>The admin list's drag-and-drop order, first to last.</summary>
 public sealed record ReorderBooksRequest(IReadOnlyList<Guid>? Ids);
@@ -66,21 +72,22 @@ public static class BookCatalog
 
     public const int MaxImageBytes = 5 * 1024 * 1024;
     public const int MaxStoreLinks = 8;
+    public const int MaxAuthors = 4;
 
     public static BookDto ToDto(Book b) => new(
         b.Id, b.Title, b.Category, b.AgeRange, b.PageCount, b.PriceAzn, b.About, b.Quote, b.Isbn,
-        b.BackScene, b.SortOrder, b.AuthorName, b.AuthorBio, b.AuthorGender,
-        b.CoverImageId, b.BackCoverImageId, b.AuthorPhotoImageId,
+        b.ShowQuote, b.ShowBarcode, b.BackScene, b.SortOrder,
+        b.Authors.OrderBy(a => a.SortOrder).Select(a => new BookAuthorDto(a.Name, a.Bio, a.Gender, a.PhotoImageId)).ToList(),
+        b.CoverImageId, b.BackCoverImageId,
         b.StoreLinks.OrderBy(s => s.SortOrder).Select(s => new BookStoreLinkDto(s.Name, s.Url)).ToList(),
         b.DeletedAt);
 
     /// <summary>Validates and normalises the input, checks referenced images
-    /// exist, and copies it onto book. Returns the new store-link rows.</summary>
-    public static async Task<List<BookStoreLink>> ApplyAsync(
+    /// exist, and copies it onto book. Returns the new store-link and author rows.</summary>
+    public static async Task<BookChildren> ApplyAsync(
         Book book, BookInput input, IBookRepository repository, CancellationToken cancellationToken)
     {
         var title = Required(input.Title, "Kitabın adı", 200);
-        var authorName = Required(input.AuthorName, "Müəllifin adı", 120);
         if (input.CoverImageId is not { } coverId)
             throw new InvalidBookException("Üz qabığı şəkli tələb olunur.");
         if (input.PageCount <= 0 || input.PageCount > 10000)
@@ -90,9 +97,29 @@ public static class BookCatalog
         var scene = input.BackScene?.Trim() ?? "";
         if (!Scenes.Contains(scene))
             throw new InvalidBookException($"Arxa üz mövzusu bunlardan biri olmalıdır: {string.Join(", ", Scenes)}.");
-        var gender = input.AuthorGender?.Trim() ?? "";
-        if (!Genders.Contains(gender))
-            throw new InvalidBookException("Müəllifin cinsi 'male' və ya 'female' olmalıdır.");
+
+        var authorInputs = (input.Authors ?? [])
+            .Where(a => !string.IsNullOrWhiteSpace(a.Name) || !string.IsNullOrWhiteSpace(a.Bio) || a.PhotoImageId is not null)
+            .ToList();
+        if (authorInputs.Count == 0)
+            throw new InvalidBookException("Ən azı bir müəllif əlavə edin.");
+        if (authorInputs.Count > MaxAuthors)
+            throw new InvalidBookException($"Ən çox {MaxAuthors} müəllif əlavə etmək olar.");
+        var authors = new List<BookAuthor>();
+        for (var i = 0; i < authorInputs.Count; i++)
+        {
+            var a = authorInputs[i];
+            var label = authorInputs.Count > 1 ? $"{i + 1}-ci müəllifin" : "Müəllifin";
+            var name = Required(a.Name, $"{label} adı", 120);
+            var gender = a.Gender?.Trim() ?? "";
+            if (!Genders.Contains(gender))
+                throw new InvalidBookException($"{label} cinsi 'male' və ya 'female' olmalıdır.");
+            authors.Add(new BookAuthor
+            {
+                Id = Guid.NewGuid(), BookId = book.Id, Name = name, Bio = Optional(a.Bio, 1000),
+                Gender = gender, PhotoImageId = a.PhotoImageId, SortOrder = i,
+            });
+        }
 
         var links = (input.StoreLinks ?? [])
             .Where(l => !string.IsNullOrWhiteSpace(l.Name) || !string.IsNullOrWhiteSpace(l.Url))
@@ -111,7 +138,7 @@ public static class BookCatalog
             storeLinks.Add(new BookStoreLink { Id = Guid.NewGuid(), BookId = book.Id, Name = name, Url = url, SortOrder = i });
         }
 
-        var imageIds = new[] { (Guid?)coverId, input.BackCoverImageId, input.AuthorPhotoImageId }
+        var imageIds = new[] { (Guid?)coverId, input.BackCoverImageId }.Concat(authors.Select(a => a.PhotoImageId))
             .Where(id => id is not null).Select(id => id!.Value).Distinct().ToList();
         var existing = await repository.GetExistingImageIdsAsync(imageIds, cancellationToken);
         var missing = imageIds.FirstOrDefault(id => !existing.Contains(id));
@@ -126,15 +153,18 @@ public static class BookCatalog
         book.About = Optional(input.About, 2000);
         book.Quote = Optional(input.Quote, 300);
         book.Isbn = string.IsNullOrWhiteSpace(input.Isbn) ? null : Optional(input.Isbn, 20);
+        book.ShowQuote = input.ShowQuote ?? true;
+        book.ShowBarcode = input.ShowBarcode ?? true;
         book.BackScene = scene;
-        book.AuthorName = authorName;
-        book.AuthorBio = Optional(input.AuthorBio, 1000);
-        book.AuthorGender = gender;
+        // Legacy columns mirror the first author (see Book.AuthorName).
+        book.AuthorName = authors[0].Name;
+        book.AuthorBio = authors[0].Bio;
+        book.AuthorGender = authors[0].Gender;
+        book.AuthorPhotoImageId = authors[0].PhotoImageId;
         book.CoverImageId = coverId;
         book.BackCoverImageId = input.BackCoverImageId;
-        book.AuthorPhotoImageId = input.AuthorPhotoImageId;
         book.UpdatedAt = DateTimeOffset.UtcNow;
-        return storeLinks;
+        return new BookChildren(storeLinks, authors);
     }
 
     private static string Required(string? value, string label, int max)

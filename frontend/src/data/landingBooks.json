@@ -40,18 +40,7 @@
       },
       "about": "“Kiçik Astronavt” ulduzlara çatmaq arzusu ilə yaşayan balaca Elinin maraqlı səyahətindən bəhs edir. Hekayə cəsarəti, maraq hissini və arzuların gücünü öyrədir.",
       "quote": "Ən böyük səyahət kiçik bir arzu ilə başlayır.",
-      "code": "9789952412014",
-      "art": [
-        {
-          "size": "170%",
-          "pos": "50% 100%"
-        },
-        {
-          "size": "235%",
-          "pos": "40% 98%",
-          "flip": true
-        }
-      ]
+      "code": "9789952412014"
     },
     {
       "id": "tebiyatin-sirleri",
@@ -75,18 +64,7 @@
       },
       "about": "“Təbiətin Sirləri” meşənin gizli dünyasına səyahətdir. Balaca oxucular heyvanların həyatını, bitkilərin sirrini və təbiətə qayğının vacibliyini kəşf edirlər.",
       "quote": "Təbiət ona qulaq asanlara öz sirlərini açır.",
-      "code": "9789952412021",
-      "art": [
-        {
-          "size": "165%",
-          "pos": "55% 100%"
-        },
-        {
-          "size": "230%",
-          "pos": "45% 92%",
-          "flip": true
-        }
-      ]
+      "code": "9789952412021"
     },
     {
       "id": "dostlugun-gucu",
@@ -110,18 +88,7 @@
       },
       "about": "“Dostluğun Gücü” — həqiqi dostluğun dəyərini, bir-birinə dəstək olmağın və çətinlikləri birlikdə dəf etməyin əhəmiyyətini göstərən maraqlı bir hekayədir.",
       "quote": "Həqiqi dostluq — hər zaman yanındadır.",
-      "code": "9789952412038",
-      "art": [
-        {
-          "size": "165%",
-          "pos": "50% 100%"
-        },
-        {
-          "size": "225%",
-          "pos": "72% 96%",
-          "flip": true
-        }
-      ]
+      "code": "9789952412038"
     },
     {
       "id": "deniz-macerasi",
@@ -145,18 +112,7 @@
       },
       "about": "“Dəniz Macərası” kiçik yelkənli qayıqla uzaq adalara üzən iki dostun hekayəsidir. Dalğalar, küləklər və gözlənilməz kəşflərlə dolu bir səyahət.",
       "quote": "Üfüq həmişə yeni bir macəra vəd edir.",
-      "code": "9789952412045",
-      "art": [
-        {
-          "size": "160%",
-          "pos": "50% 100%"
-        },
-        {
-          "size": "215%",
-          "pos": "50% 88%",
-          "flip": true
-        }
-      ]
+      "code": "9789952412045"
     },
     {
       "id": "agilli-kesflar",
@@ -180,18 +136,7 @@
       },
       "about": "“Ağıllı Kəşflər” balaca robot Bitin köməyi ilə elmin maraqlı dünyasını kəşf edən uşaqlar haqqındadır. Hər fəsil yeni bir sual və sadə bir təcrübə ilə bitir.",
       "quote": "Hər böyük kəşf bir sualla başlayır.",
-      "code": "9789952412052",
-      "art": [
-        {
-          "size": "165%",
-          "pos": "45% 100%"
-        },
-        {
-          "size": "230%",
-          "pos": "40% 90%",
-          "flip": true
-        }
-      ]
+      "code": "9789952412052"
     }
   ]
 }

@@ -23,7 +23,7 @@ import {
   rejectProfileChangeRequest,
   type ChildProfileChangeRequest,
 } from '../lib/identityService';
-import { THEME_OPTIONS, DEFAULT_THEME } from '../lib/themes';
+import { THEME_OPTIONS, CHILD_DEFAULT_THEME } from '../lib/themes';
 import familyAuthData from '../data/familyAuth.json';
 
 const AVATAR_OPTIONS = familyAuthData.addChild.form.avatarOptions;
@@ -792,7 +792,7 @@ function ThemeSection() {
 
   if (!child) return null;
 
-  const activeTheme = child.theme ?? DEFAULT_THEME;
+  const activeTheme = child.theme ?? CHILD_DEFAULT_THEME;
   const hidden = !!child.themeButtonHidden;
 
   return (

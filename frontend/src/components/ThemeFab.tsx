@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Palette, Check } from 'lucide-react';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import Modal from './ui/Modal';
-import { THEME_OPTIONS, DEFAULT_THEME } from '../lib/themes';
+import { THEME_OPTIONS, CHILD_DEFAULT_THEME } from '../lib/themes';
 
 /** A sticky, bottom-right theme picker — entirely a child's own thing. Never
  * rendered while authedAsParent is true: a parent always sees the app's
@@ -19,7 +19,7 @@ export default function ThemeFab() {
 
   if (authedAsParent || !child) return null;
 
-  const activeTheme = child.theme ?? DEFAULT_THEME;
+  const activeTheme = child.theme ?? CHILD_DEFAULT_THEME;
   const hidden = !!child.themeButtonHidden;
 
   return (

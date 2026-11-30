@@ -6,20 +6,20 @@ namespace SimartBackend.Application.Abstractions;
 /// Implemented in Infrastructure against SimartDbContext.</summary>
 public interface IBookRepository
 {
-    /// <summary>Active books with StoreLinks loaded, ordered by SortOrder then CreatedAt.</summary>
+    /// <summary>Active books with StoreLinks and Authors loaded, ordered by SortOrder then CreatedAt.</summary>
     Task<IReadOnlyList<Book>> GetBooksAsync(CancellationToken cancellationToken);
 
-    /// <summary>Soft-deleted books with StoreLinks loaded, most recently deleted first.</summary>
+    /// <summary>Soft-deleted books with StoreLinks and Authors loaded, most recently deleted first.</summary>
     Task<IReadOnlyList<Book>> GetDeletedBooksAsync(CancellationToken cancellationToken);
 
-    /// <summary>An active book, tracked, with StoreLinks loaded.</summary>
+    /// <summary>An active book, tracked, with StoreLinks and Authors loaded.</summary>
     Task<Book?> FindBookAsync(Guid id, CancellationToken cancellationToken);
 
     Task AddBookAsync(Book book, CancellationToken cancellationToken);
 
     /// <summary>book is already tracked (from FindBookAsync); replaces its store
-    /// links with the given ones and saves.</summary>
-    Task UpdateBookAsync(Book book, IReadOnlyList<BookStoreLink> storeLinks, CancellationToken cancellationToken);
+    /// links and authors with the given ones and saves.</summary>
+    Task UpdateBookAsync(Book book, IReadOnlyList<BookStoreLink> storeLinks, IReadOnlyList<BookAuthor> authors, CancellationToken cancellationToken);
 
     /// <summary>Highest SortOrder among all books, deleted ones included (so a
     /// restored book can't collide), or 0 when there are none.</summary>

@@ -2097,6 +2097,15 @@ test-writing that the Habits slice, `GET /api/admin/families`, and
 
 ### Books (landing page catalog)
 
+**Multiple authors (migration `AddBookAuthors`, applied to Neon).** A book's
+authors live in `book_authors` (one row each, in `sort_order`); responses carry
+`authors: [{ name, bio, gender, photoImageId }]`. The migration copied every
+existing book's single author in as author #1. The old `books.author_*`
+columns are **legacy but still written**: `BookCatalog.ApplyAsync` mirrors the
+first author into them, so a backend still running the pre-authors code keeps
+working until it is redeployed. Drop them in a later migration once the new
+backend is live everywhere.
+
 The public landing page's book arch (`/`, `LandingPage.tsx`) used to read
 five hard-coded books from `frontend/src/data/landingBooks.json`. They now
 come from this slice, managed from the admin panel's "Kitablar" page
@@ -2106,10 +2115,11 @@ come from this slice, managed from the admin panel's "Kitablar" page
 GET    /api/books                      open — active books, ordered by sortOrder then createdAt
 GET    /api/books/deleted              admin — soft-deleted books, newest deletion first
 POST   /api/books                      admin — { title, category, ageRange, pageCount, priceAzn,
-                                         about, quote, isbn?, backScene, authorName,
-                                         authorBio, authorGender, coverImageId, backCoverImageId?,
-                                         authorPhotoImageId?, storeLinks: [{ name, url }] } -> 201
-PUT    /api/books/{id}                 admin — same body, full replace (store links included) -> 200
+                                         about, quote, isbn?, showQuote?, showBarcode? (default true), backScene,
+                                         authors: [{ name, bio, gender, photoImageId? }] (1-4),
+                                         coverImageId, backCoverImageId?,
+                                         storeLinks: [{ name, url }] } -> 201
+PUT    /api/books/{id}                 admin — same body, full replace (store links and authors included) -> 200
 PUT    /api/books/order                admin — { ids: [...] } every active book, first to last -> 204
                                          (400 if the list is stale: missing, extra or duplicate ids)
 DELETE /api/books/{id}                 admin — soft delete -> 204
@@ -2122,7 +2132,7 @@ GET    /api/books/images/{id}          open — the image bytes
 check as every other admin endpoint), 404 for an unknown id, 400 for
 invalid input. **Validation messages are already in Azerbaijani** (thrown as
 `InvalidBookException` from `BookCatalog.ApplyAsync`), so the admin page shows
-them as-is: title, author name and cover are required; `pageCount > 0`;
+them as-is: title, cover and at least one author (each with a name) are required; `pageCount > 0`;
 `priceAzn >= 0`; `backScene` is one of `meadow|forest|space|sea|sunny`;
 `authorGender` is `male|female`; at most 8 store links, each needing a name and
 an `http(s)://` URL; every referenced image id must exist.

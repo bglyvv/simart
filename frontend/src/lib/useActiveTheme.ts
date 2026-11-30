@@ -1,13 +1,14 @@
 import { useAppStore, useActiveChild } from '../store/useAppStore';
-import { DEFAULT_THEME, ILLUSTRATED_THEME } from './themes';
+import { CHILD_DEFAULT_THEME, DEFAULT_THEME, ILLUSTRATED_THEME } from './themes';
 
-/** The theme the app is showing right now: the active child's own pick, or
- * DEFAULT_THEME while a parent has unlocked the dashboard (a parent always
+/** The theme the app is showing right now: the active child's own pick
+ * (CHILD_DEFAULT_THEME until they choose one), or DEFAULT_THEME while a
+ * parent has unlocked the dashboard (a parent always
  * sees the normal look — see ThemeFab's doc comment). */
 export function useActiveThemeId(): string {
   const authedAsParent = useAppStore((s) => s.authedAsParent);
   const child = useActiveChild();
-  return authedAsParent ? DEFAULT_THEME : (child?.theme ?? DEFAULT_THEME);
+  return authedAsParent ? DEFAULT_THEME : (child?.theme ?? CHILD_DEFAULT_THEME);
 }
 
 /** True when the "İllüstrasiyalı" theme is active — pages use it to swap in

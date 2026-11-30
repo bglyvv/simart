@@ -1,4 +1,4 @@
-import landingData from '../../data/landingBooks.json';
+import { initialSelectedIndex, ringOffset } from './bookJourney';
 import { bookImageUrl, type AuthorGender, type Book, type BookScene } from '../../lib/bookService';
 
 /** Placeholder author avatars (drawn by bookJourney's `avatar`) used when a
@@ -16,15 +16,6 @@ const ACCENT_BY_SCENE: Record<BookScene, string> = {
   sea: '46,110,170',
   sunny: '214,120,40',
 };
-
-/** How the cover is cropped onto the two inside pages. */
-const DEFAULT_ART = [
-  { size: '165%', pos: '50% 100%' },
-  { size: '230%', pos: '45% 94%', flip: true },
-];
-
-/** The original books had hand-tuned crops; keep them when the ISBN matches. */
-const LEGACY_ART = new Map(landingData.books.map((b) => [b.code, b.art]));
 
 const STORE_COLORS: Record<string, { color: string; text?: string }> = {
   bakubook: { color: '#5b2a7e' },
@@ -49,19 +40,37 @@ export function toEngineBook(b: Book) {
     price: formatPrice(b.priceAzn),
     cover: bookImageUrl(b.coverImageId),
     back: b.backCoverImageId ? bookImageUrl(b.backCoverImageId) : undefined,
-    author: {
-      name: b.authorName,
-      bio: b.authorBio,
-      look: AUTHOR_LOOKS[b.authorGender] ?? AUTHOR_LOOKS.female,
-      photo: b.authorPhotoImageId ? bookImageUrl(b.authorPhotoImageId) : undefined,
-    },
+    authors: b.authors.map((a) => ({
+      name: a.name,
+      bio: a.bio,
+      look: AUTHOR_LOOKS[a.gender] ?? AUTHOR_LOOKS.female,
+      photo: a.photoImageId ? bookImageUrl(a.photoImageId) : undefined,
+    })),
     about: b.about,
     quote: b.quote,
     code: b.isbn ?? '',
-    art: (b.isbn && LEGACY_ART.get(b.isbn)) || DEFAULT_ART,
+    showQuote: b.showQuote,
+    showBarcode: b.showBarcode,
     // No links → the engine falls back to the default store list.
     stores: b.storeLinks.length
       ? b.storeLinks.map((s) => ({ name: s.name, url: s.url, ...(STORE_COLORS[s.name.trim().toLowerCase()] ?? { color: '#7c5cc8' }) }))
       : undefined,
   };
+}
+
+/**
+ * Reorders books (given in the admin's order) so the arch shows #1 in the
+ * centre when the page opens, #2 to its right, #3 to its left, #4 next on the
+ * right, and so on outward. The engine lays books out on a ring around
+ * `initialSelectedIndex`, so each array slot gets the book whose rank matches
+ * that slot's distance from the centre.
+ */
+export function arrangeForArch<T>(books: T[]): T[] {
+  const n = books.length;
+  const sel = initialSelectedIndex(n);
+  return books.map((_, i) => {
+    const k = ringOffset(i, sel, n);
+    const rank = k === 0 ? 0 : k > 0 ? 2 * k - 1 : -2 * k;
+    return books[rank];
+  });
 }

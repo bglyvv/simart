@@ -11,6 +11,7 @@ public sealed class EfBookRepository(SimartDbContext db) : IBookRepository
         await db.Books
             .AsNoTracking()
             .Include(b => b.StoreLinks)
+            .Include(b => b.Authors)
             .OrderBy(b => b.SortOrder).ThenBy(b => b.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -19,12 +20,13 @@ public sealed class EfBookRepository(SimartDbContext db) : IBookRepository
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Include(b => b.StoreLinks)
+            .Include(b => b.Authors)
             .Where(b => b.IsDeleted)
             .OrderByDescending(b => b.DeletedAt)
             .ToListAsync(cancellationToken);
 
     public Task<Book?> FindBookAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Books.Include(b => b.StoreLinks).FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        db.Books.Include(b => b.StoreLinks).Include(b => b.Authors).FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
 
     public async Task AddBookAsync(Book book, CancellationToken cancellationToken)
     {
@@ -32,12 +34,15 @@ public sealed class EfBookRepository(SimartDbContext db) : IBookRepository
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task UpdateBookAsync(Book book, IReadOnlyList<BookStoreLink> storeLinks, CancellationToken cancellationToken)
+    public async Task UpdateBookAsync(Book book, IReadOnlyList<BookStoreLink> storeLinks, IReadOnlyList<BookAuthor> authors, CancellationToken cancellationToken)
     {
         db.BookStoreLinks.RemoveRange(book.StoreLinks);
         db.BookStoreLinks.AddRange(storeLinks);
+        db.BookAuthors.RemoveRange(book.Authors);
+        db.BookAuthors.AddRange(authors);
         await db.SaveChangesAsync(cancellationToken);
         book.StoreLinks = storeLinks.ToList();
+        book.Authors = authors.ToList();
     }
 
     public async Task<int> GetMaxSortOrderAsync(CancellationToken cancellationToken) =>

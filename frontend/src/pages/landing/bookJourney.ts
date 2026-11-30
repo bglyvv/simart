@@ -38,6 +38,19 @@ export function avatar({ hair, skin, shirt, bg, style }) {
     <path d="M53 69q7 6 14 0" stroke="#8d3b3b" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
 }
 
+/** Index of the book the arch opens on: the middle of the first five. */
+export function initialSelectedIndex(n) {
+  return Math.min(2, n - 1);
+}
+
+/** Signed offset of book i from book `sel` on the ring of n books (0 = the
+ * centre, +1 = first on the right, -1 = first on the left, ...). */
+export function ringOffset(i, sel, n) {
+  let k = ((i - sel) % n + n) % n;
+  if (k > n / 2) k -= n;
+  return k;
+}
+
 export function initBookJourney(root, BOOKS, STORES) {
 let disposed = false, rafId = 0;
 const disposers = [];
@@ -51,15 +64,31 @@ const on = (target, type, fn, opts) => {
 /* =====================================================================
    TIMELINE (fractions of the journey's scroll distance)
    ===================================================================== */
-const TL = {
-  grow:  [0.00, 0.10],   // tile grows into the closed 3D book
-  open:  [0.15, 0.25],   // front cover opens → title page
-  l1:    [0.30, 0.38],   // → author + illustration
-  l2:    [0.47, 0.55],   // → about the book + illustration
-  l3:    [0.64, 0.72],   // → price + where to buy
-  close: [0.82, 0.91]    // book closes onto the back cover
-};
-const TRANSITIONS = Object.values(TL);
+/* The timeline depends on how many page leaves the selected book has (one
+   page per author makes it vary), so it is rebuilt by setTimeline(). Unit
+   lengths keep the original pacing: with 3 leaves it is exactly the old
+   grow [0,.10] · open [.15,.25] · l1 [.30,.38] · l2 [.47,.55] · l3 [.64,.72] · close [.82,.91]. */
+let TL = null;            // { grow, open, leaves: [[a,b], …], close }
+let TRANSITIONS = [];
+let HOLD = [];            // resting progress of each stop: shelf, closed, title, spreads…, back cover
+let LAST = 0;
+let journeyUnits = 100;   // length of the timeline in units (100 with 3 leaves)
+function buildTimeline(m) {
+  const leavesU = [];
+  for (let k = 0; k < m; k++) leavesU.push([30 + 17 * k, 38 + 17 * k]);
+  const lastEnd = leavesU.length ? leavesU[leavesU.length - 1][1] : 25;
+  const closeU = [lastEnd + 10, lastEnd + 19];
+  const total = closeU[1] + 9;
+  const n = ([a, b]) => [a / total, b / total];
+  const tl = { grow: n([0, 10]), open: n([15, 25]), leaves: leavesU.map(n), close: n(closeU) };
+  const trans = [tl.grow, tl.open, ...tl.leaves, tl.close];
+  const hold = [0];
+  for (let i = 0; i < trans.length; i++) {
+    const nextStart = i + 1 < trans.length ? trans[i + 1][0] : 1;
+    hold.push((trans[i][1] + nextStart) / 2);
+  }
+  return { tl, trans, hold, total };
+}
 const SNAP = true;            // finish a page turn when the user stops mid-turn
 const VISIBLE_SIDE = 2;       // centre ± 2 = 5 books on the arch
 
@@ -86,12 +115,14 @@ const stage = $('stage'), journey = $('journey'), header = $('topbar');
 const hero = $('hero'), arc = $('arc'), shelf = $('shelf'), platform = $('platform');
 const prevBtn = $('prev'), nextBtn = $('next'), cta = $('cta'), dotsEl = $('dots');
 const anchor = $('anchor'), book = $('book'), backTo = $('backTo'), live = $('live');
-const leaves = [$('leaf0'), $('leaf1'), $('leaf2'), $('leaf3')], baseLeaf = $('base');
+const coverLeaf = $('leaf0'), baseLeaf = $('base');
+let pageLeaves = [];               // generated per book by fillBook()
 const spineF = $('spineF'), spineB = $('spineB');
 
 const N = BOOKS.length;
-let selected = Math.min(2, N - 1);
+let selected = initialSelectedIndex(N);
 let G = {};                      // computed geometry
+let stepDots = [];               // phone page dots, rebuilt by setTimeline()
 
 /* ---------------------------------------------------------------- icons */
 const SPRIG = (cls, style = '') => `<svg class="sprig ${cls}" style="${style}" viewBox="0 0 60 92" aria-hidden="true">
@@ -174,32 +205,80 @@ function scene(theme = 'meadow') {
 }
 
 /* ============================================================ BOOK CONTENT */
+const names = list => list.length < 2 ? (list[0] || '') : `${list.slice(0, -1).join(', ')} və ${list[list.length - 1]}`;
+/* "author" (one) on the bundled fallback books, "authors" (one or more) from the API */
+const authorsOf = b => (b.authors && b.authors.length ? b.authors : b.author ? [b.author] : []);
+
+/* The book's pages in reading order after the title page: one per author,
+   then about, price and where-to-buy. An odd count gets a closing page so the
+   last spread is full. Every page is text — no cover art inside the book. */
+function contentPages(b) {
+  const authors = authorsOf(b);
+  const pages = authors.map(a => {
+    const photo = a.photo ? `<img src="${esc(a.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : avatar(a.look);
+    return `<div class="pin a-page"><div class="avatar">${photo}</div><span class="label">Müəllif</span><h2>${esc(a.name)}</h2><p>${esc(a.bio || '')}</p>
+      ${SPRIG('', 'left:5%;bottom:3%;width:calc(var(--bu)*9);transform:rotate(-12deg)')}</div>`;
+  });
+  pages.push(`<div class="pin ab-page"><h2>Kitab haqqında</h2><p>${esc(b.about)}</p><ul class="meta">
+    <li>${I.age}<span><b>Yaş:</b> ${esc(b.age)}</span></li><li>${I.pages}<span><b>Səhifə:</b> ${esc(b.pages)}</span></li><li>${I.tag}<span><b>Kateqoriya:</b> ${esc(b.category)}</span></li></ul></div>`);
+  pages.push(`<div class="pin pr-page">${SPRIG('', 'right:8%;top:6%;transform:rotate(20deg)')}<h3>Qiymət</h3><div class="price">${esc(b.price)}</div>${ORN}
+    ${SPRIG('', 'left:7%;bottom:5%;width:calc(var(--bu)*9);transform:rotate(-10deg)')}</div>`);
+  const stores = (b.stores || STORES).map(s => `<a class="store" href="${esc(s.url)}" target="_blank" rel="noopener" style="--c:${s.color};--t:${s.text || '#2d1d38'}">${I.cart}<span class="s-name">${esc(s.name)}</span>${I.ext}</a>`).join('');
+  pages.push(`<div class="pin st-page"><h3>Haradan əldə etmək olar?</h3><div class="stores">${stores}</div></div>`);
+  if (pages.length % 2) pages.push(`<div class="pin e-page">${LOGO}<b>Xoş mütaliə!</b>${ORN}<small>simart</small>
+    ${SPRIG('', 'right:8%;top:6%;transform:rotate(20deg)')}${SPRIG('', 'left:7%;bottom:5%;width:calc(var(--bu)*9);transform:rotate(-10deg)')}</div>`);
+  return pages;
+}
+
+/* Rebuilds the turnable page leaves. Spread k (1-based) shows page L[2k-2] on
+   the left (back of leaf k) and L[2k-1] on the right (front of leaf k+1, or
+   the base page for the last spread); leaf 1's front is the title page. */
+function buildLeaves(titleHtml, L) {
+  const m = L.length / 2;
+  for (const leaf of pageLeaves) leaf.remove();
+  pageLeaves = [];
+  for (let k = 1; k <= m; k++) {
+    const leaf = document.createElement('div');
+    leaf.className = 'leaf page-leaf';
+    leaf.innerHTML = `<div class="face page front">${k === 1 ? titleHtml : L[2 * k - 3]}</div><div class="face page back">${L[2 * k - 2]}</div>`;
+    pageLeaves.push(leaf);
+  }
+  // DOM order matches the stack: base, leaf m … leaf 1, cover
+  for (let k = m; k >= 1; k--) book.insertBefore(pageLeaves[k - 1], coverLeaf);
+  $('pgLast').innerHTML = L[2 * m - 1];
+  return m;
+}
+
+function setTimeline(m) {
+  const t = buildTimeline(m);
+  TL = t.tl; TRANSITIONS = t.trans; HOLD = t.hold; LAST = HOLD.length - 1; journeyUnits = t.total;
+  // keep scroll-per-page the same whatever the page count (560vh with 3 leaves)
+  journey.style.setProperty('--jh', (100 + 4.6 * journeyUnits).toFixed(1) + 'vh');
+  $('steps').innerHTML = HOLD.slice(1).map(() => '<i></i>').join('');
+  stepDots = [...$('steps').children];
+  if (swipeF > LAST) swipeF = shownF = LAST;
+}
+
 function fillBook(i) {
   const b = BOOKS[i];
   book.style.setProperty('--cover', `url("${b.cover}")`);
   book.style.setProperty('--accent-rgb', b.accent);
-  const art = (k, cls) => {
-    const a = (b.art && b.art[k]) || {};
-    const src = a.src ? `--cover:url('${a.src}');` : '';
-    return `<div class="illus ${a.flip && !a.src ? 'flip' : ''}" style="${src}--size:${a.src ? 'cover' : (a.size || '165%')};--pos:${a.src ? 'center' : (a.pos || '50% 100%')}"><i></i></div>${cls || ''}`;
-  };
   $('pgEnd').innerHTML = `<div class="endpaper"><div class="exlibris">${LOGO}<b>Bu kitab</b><i></i><small>adlı balaca oxucuya məxsusdur</small></div></div>`;
-  $('pgTitle').innerHTML = `<div class="pin t-page">${SPRIG('', 'right:7%;top:5%;transform:rotate(18deg)')}${SPRIG('', 'left:7%;bottom:4%;transform:rotate(-160deg) scaleX(-1);width:calc(var(--bu)*9)')}
-    <span class="kicker">simart təqdim edir</span><h2>${esc(b.title)}</h2>${ORN}<span class="by">${esc(b.author.name)}</span></div>`;
-  const photo = b.author.photo ? `<img src="${esc(b.author.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : avatar(b.author.look);
-  $('pgAuthor').innerHTML = `<div class="pin a-page"><div class="avatar">${photo}</div><span class="label">Müəllif</span><h2>${esc(b.author.name)}</h2><p>${esc(b.author.bio)}</p>
-    ${SPRIG('', 'left:5%;bottom:3%;width:calc(var(--bu)*9);transform:rotate(-12deg)')}</div>`;
-  $('pgIllus1').innerHTML = art(0, SPRIG('', 'right:2%;top:2%;width:calc(var(--bu)*13);transform:rotate(28deg)'));
-  $('pgAbout').innerHTML = `<div class="pin ab-page"><h2>Kitab haqqında</h2><p>${esc(b.about)}</p><ul class="meta">
-    <li>${I.age}<span><b>Yaş:</b> ${esc(b.age)}</span></li><li>${I.pages}<span><b>Səhifə:</b> ${esc(b.pages)}</span></li><li>${I.tag}<span><b>Kateqoriya:</b> ${esc(b.category)}</span></li></ul></div>`;
-  $('pgIllus2').innerHTML = art(1);
-  $('pgMini').innerHTML = `<div class="pin m-page"><div class="mini"></div>${SPRIG('', 'left:6%;bottom:4%;width:calc(var(--bu)*9);transform:rotate(-10deg)')}</div>`;
-  const stores = (b.stores || STORES).map(s => `<a class="store" href="${esc(s.url)}" target="_blank" rel="noopener" style="--c:${s.color};--t:${s.text || '#2d1d38'}">${I.cart}<span class="s-name">${esc(s.name)}</span>${I.ext}</a>`).join('');
-  $('pgPrice').innerHTML = `<div class="pin pr-page"><h3>Qiymət</h3><div class="price">${esc(b.price)}</div><h4>Haradan əldə etmək olar?</h4><div class="stores">${stores}</div></div>`;
+  const title = `<div class="pin t-page">${SPRIG('', 'right:7%;top:5%;transform:rotate(18deg)')}${SPRIG('', 'left:7%;bottom:4%;transform:rotate(-160deg) scaleX(-1);width:calc(var(--bu)*9)')}
+    <span class="kicker">simart təqdim edir</span><h2>${esc(b.title)}</h2>${ORN}<span class="by">${esc(names(authorsOf(b).map(a => a.name)))}</span></div>`;
+  const m = buildLeaves(title, contentPages(b));
+  setTimeline(m);
+  if (G.D) setPageDepth();
   const dark = b.scene === 'space' && !b.back;
   $('pgBack').style.cssText = dark ? '--qc:#fff;--qg:rgba(30,15,70,.6)' : '';
+  // The quote and the barcode strip (logo + barcode) are drawn only when there
+  // is something to draw and the admin hasn't switched them off — an uploaded
+  // back cover usually already has its own text and barcode.
+  const quote = String(b.quote || '').trim(), code = String(b.code || '').trim();
+  const showQuote = quote && b.showQuote !== false, showBarcode = code && b.showBarcode !== false;
   $('pgBack').innerHTML = `${b.back ? `<div class="bc-art photo" style="background-image:url('${esc(b.back)}')"></div>` : `<div class="bc-art">${scene(b.scene)}</div>`}
-    <div class="bc-quote">${dark ? '' : ORN}<p>“${esc(b.quote)}”</p>${ORN}</div><div class="bc-brand">${LOGO}simart</div><div class="barcode">${barcode(b.code)}</div>`;
+    ${showQuote ? `<div class="bc-quote">${dark ? '' : ORN}<p>“${esc(quote)}”</p>${ORN}</div>` : ''}${showBarcode ? `<div class="bc-brand">${LOGO}simart</div><div class="barcode">${barcode(code)}</div>` : ''}`;
+  lastP = -1;            // re-render with the new leaves
 }
 
 /* ============================================================ ARCH (hero) */
@@ -221,9 +300,7 @@ dots.forEach((d, i) => on(d, 'click', () => select(i)));
 
 /* signed offset of book i from the selected one, wrapped around the ring */
 function offsetOf(i, sel = selected) {
-  let k = ((i - sel) % N + N) % N;
-  if (k > N / 2) k -= N;
-  return k;
+  return ringOffset(i, sel, N);
 }
 function standY(dxRef) { const R = REF.shelf.R; return REF.shelf.apex + REF.stand + (R - Math.sqrt(R * R - dxRef * dxRef)); }
 function pose(k) {
@@ -345,7 +422,7 @@ function layout() {
   const maxSpread = sw * (mobile ? .94 : .72);
   let H = Math.min((sh - hh) * .86, maxSpread / 1.5);
   if (!mobile) H = Math.min(H, sh * .75);
-  const W = H * .75, D = H * .095, c = Math.max(1.5, H * .006), m = H * .027, L0 = D * .42, dl = D * .06;
+  const W = H * .75, D = H * .095, c = Math.max(1.5, H * .006), m = H * .027, L0 = D * .42, dl = D * .06;  // dl: per page leaf
   const cy = Math.max(hh + 14 + H / 2, sh * .525);
   /* a closed book is only one page wide, so on narrow screens it can be shown larger than the spread */
   const closedScale = Math.max(1, Math.min(1.6, sw * .78 / W, (sh - hh) * .8 / H));
@@ -353,7 +430,7 @@ function layout() {
   const bs = book.style;
   bs.setProperty('--W', W + 'px'); bs.setProperty('--H', H + 'px'); bs.setProperty('--D', D + 'px');
   bs.setProperty('--c', c + 'px'); bs.setProperty('--m', m + 'px'); bs.setProperty('--bu', H / 100 + 'px');
-  bs.setProperty('--zb', (D - L0 - 3 * dl) + 'px');
+  setPageDepth();
   bs.setProperty('--mv', (H * .014) + 'px');      // cover overhang at top / bottom
   bs.setProperty('--fy', (H * .0055) + 'px');
   anchor.style.top = cy + 'px';
@@ -370,6 +447,11 @@ function layout() {
   lastP = -1;
 }
 
+/* the last right-hand page sits under every page leaf */
+function setPageDepth() {
+  book.style.setProperty('--zb', (G.D - G.L0 - pageLeaves.length * G.dl) + 'px');
+}
+
 /* ============================================================ SCROLL → PROGRESS */
 const distance = () => Math.max(1, journey.offsetHeight - stage.offsetHeight);
 const targetProgress = () => clamp((scrollY - journey.offsetTop) / distance());
@@ -379,8 +461,6 @@ const scrollToProgress = p => scrollTo({ top: journey.offsetTop + p * distance()
    Desktop: reached by scrolling (HOLD = scroll progress of each stop).
    Phone ("swipe mode"): the journey is one screen tall, pages turn with left/right swipes,
    and vertical scrolling is left completely to the browser. */
-const HOLD = [0, .125, .275, .425, .595, .77, .955];
-const LAST = HOLD.length - 1;
 let swipeMode = false, swipeF = 0, shownF = 0, dragging = false, swipedOnce = false;
 /* in swipe mode a fractional stop index maps straight onto the transition between two stops */
 const progressAt = f => { f = clamp(f, 0, LAST); if (f >= LAST) return HOLD[LAST]; const i = Math.floor(f), [a, b] = TRANSITIONS[i]; return f === i && i > 0 ? HOLD[i] : lerp(a, b, f - i); };
@@ -409,8 +489,6 @@ on(backTo, 'click', backToShelf);
 if ($('footerBack')) on($('footerBack'), 'click', backToShelf); // optional — the footer no longer has it
 on($('bPrev'), 'click', () => swipeTo(Math.round(swipeF) - 1));
 on($('bNext'), 'click', () => swipeTo(Math.round(swipeF) + 1));
-$('steps').innerHTML = HOLD.slice(1).map(() => '<i></i>').join('');
-const stepDots = [...$('steps').children];
 
 /* horizontal drag turns pages and follows the finger; a vertical drag is handed to the browser (touch-action: pan-y) */
 let gst = null;
@@ -450,9 +528,87 @@ function endDrag(e, cancel) {
 on(stage, 'pointerup', e => endDrag(e, false));
 on(stage, 'pointercancel', e => endDrag(e, true));
 
+/* Desktop: while the book rests on a page, grab one side of it and drag to turn —
+   the right side drags left (next page), the left side drags right (previous).
+   The drag moves the scroll position, so scrolling and dragging stay in step. */
+const RESTING = .02;
+function bookRect() {
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  for (const el of [book, coverLeaf, ...pageLeaves, baseLeaf]) {
+    const q = el.getBoundingClientRect();
+    if (!q.width || !q.height) continue;
+    l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+  }
+  return r > l ? { left: l, top: t, right: r, bottom: b, width: r - l } : null;
+}
+/* the stop the book is resting on, and which way a drag starting at x would turn it (0 = none) */
+function pageGrab(x, y) {
+  if (swipeMode) return null;
+  const p = targetProgress(), stop = nearestStop(p);
+  if (stop < 1 || Math.abs(p - HOLD[stop]) > RESTING) return null;
+  const r = bookRect();
+  if (!r || x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
+  const spine = stage.getBoundingClientRect().left + G.sw / 2;
+  const side = x >= spine ? 1 : -1;
+  const to = stop + side;
+  if (to < 1 || to > LAST) return null;               // never drag back onto the shelf
+  return { stop, side, pageW: Math.max(120, (stop === 1 || stop === LAST ? r.width : r.width / 2)) };
+}
+let pg = null;
+on(stage, 'pointermove', e => {
+  if (pg || swipeMode || e.pointerType !== 'mouse') return;
+  stage.classList.toggle('page-grab', !e.target.closest('a,button') && !!pageGrab(e.clientX, e.clientY));
+});
+on(stage, 'pointerdown', e => {
+  if (swipeMode || e.button > 0 || e.target.closest('a,button')) return;
+  const g = pageGrab(e.clientX, e.clientY);
+  if (!g) return;
+  if (e.pointerType === 'mouse') e.preventDefault();   // no text selection while dragging
+  releaseTarget = null;
+  pg = { ...g, id: e.pointerId, x: e.clientX, y: e.clientY, dir: null, f: 0, lx: e.clientX, lt: performance.now(), v: 0 };
+});
+on(stage, 'pointermove', e => {
+  if (!pg || e.pointerId !== pg.id) return;
+  const dx = e.clientX - pg.x, dy = e.clientY - pg.y;
+  if (!pg.dir) {
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+    pg.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    if (pg.dir === 'v') { pg = null; return; }
+    dragging = true;
+    stage.classList.add('page-dragging');
+    try { stage.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+  }
+  const now = performance.now();
+  pg.v = (e.clientX - pg.lx) / Math.max(1, now - pg.lt); pg.lx = e.clientX; pg.lt = now;
+  pg.f = clamp(-pg.side * dx / (pg.pageW * .9));       // dragging ~a page width = one full turn
+  const p = progressAt(pg.stop + pg.side * pg.f);
+  scrollTo({ top: journey.offsetTop + p * distance(), behavior: 'instant' });
+});
+function endPageDrag(e, cancel) {
+  if (!pg || (e && e.pointerId !== pg.id)) return;
+  if (pg.dir === 'h') {
+    const flick = -pg.side * pg.v > .35;                // a quick throw in the turning direction
+    const turn = !cancel && (pg.f > .25 || flick);
+    const target = HOLD[turn ? pg.stop + pg.side : pg.stop];
+    // The drag's own scroll events can still arrive after release; settle() keeps
+    // heading for this page instead of snapping by the last scroll direction.
+    releaseTarget = target;
+    // A smooth scroll issued in the same frame as the drag's last instant scroll gets dropped.
+    requestAnimationFrame(() => { if (!disposed) scrollToProgress(target); });
+  }
+  pg = null; dragging = false;
+  stage.classList.remove('page-dragging', 'page-grab');
+}
+on(stage, 'pointerup', e => endPageDrag(e, false));
+on(stage, 'pointercancel', e => endPageDrag(e, true));
+
 /* finish a half-done page turn in the direction the user was scrolling */
 let lastY = scrollY, dir = 1, idle = 0, touching = false;
-on(window, 'touchstart', () => touching = true, { passive: true });
+let releaseTarget = null;        // page a released drag is heading to (see endPageDrag)
+const userScrolls = () => { releaseTarget = null; };
+on(window, 'wheel', userScrolls, { passive: true });
+on(window, 'keydown', userScrolls);
+on(window, 'touchstart', () => { touching = true; userScrolls(); }, { passive: true });
 on(window, 'touchend', () => { touching = false; clearTimeout(idle); idle = setTimeout(settle, 220); }, { passive: true });
 on(window, 'scroll', () => {
   const y = scrollY; if (y !== lastY) dir = Math.sign(y - lastY); lastY = y;
@@ -460,8 +616,13 @@ on(window, 'scroll', () => {
 }, { passive: true });
 function settle() {
   if (disposed) return;
-  if (!SNAP || touching || swipeMode) return;
+  if (!SNAP || touching || swipeMode || dragging) return;
   const p = targetProgress();
+  if (releaseTarget !== null) {
+    if (Math.abs(p - releaseTarget) > .002) scrollToProgress(releaseTarget);
+    else releaseTarget = null;
+    return;
+  }
   if (p <= 0 || p >= 1) return;
   for (const [a, b] of TRANSITIONS) {
     if (p > a + .003 && p < b - .003) { scrollToProgress(clamp(dir >= 0 ? b + .015 : a - .015)); return; }
@@ -480,7 +641,7 @@ function frame(now) {
     shown = progressAt(shownF);
   } else {
     const target = targetProgress();
-    shown = reduceMotion ? target : shown + (target - shown) * k(.16);
+    shown = reduceMotion ? target : shown + (target - shown) * k(dragging ? .45 : .22);
     if (Math.abs(target - shown) < .00005) shown = target;
   }
   if (Math.abs(shown - lastP) > .00001) { render(shown); lastP = shown; }
@@ -516,7 +677,7 @@ function render(p) {
   /* --- book --- */
   book.style.visibility = active ? 'visible' : 'hidden';
   const gr = ease(seg(p, TL.grow)), o = ease(seg(p, TL.open));
-  const a1 = ease(seg(p, TL.l1)), a2 = ease(seg(p, TL.l2)), a3 = ease(seg(p, TL.l3));
+  const turned = TL.leaves.map(t => ease(seg(p, t)));     // 0 → 1 per page leaf
   const cl = ease(seg(p, TL.close));
   const tp = pose(0);
   const tx = lerp(tp.x - G.sw / 2, 0, gr), ty = lerp(tp.y - G.cy, 0, gr);
@@ -530,7 +691,7 @@ function render(p) {
   book.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${(s * (1 - lift)).toFixed(4)}) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg) translate3d(${sh.toFixed(2)}px,0,${(-D / 2).toFixed(2)}px)`;
 
   /* page-block thickness: a chunk (L0) of pages goes over with the cover, then each leaf moves dl */
-  const flipped = a1 + a2 + a3;
+  const flipped = turned.reduce((a, b) => a + b, 0);
   const sink = L0 * seg(o, [0, .5]);                 // right stack drops while the cover lifts…
   book.style.setProperty('--tR', Math.max(0, D - sink - flipped * dl).toFixed(2) + 'px');
   const tR = Math.max(0, D - sink - flipped * dl), tL = L0 * seg(o, [.5, 1]) + flipped * dl;   // …and lands on the left
@@ -541,16 +702,16 @@ function render(p) {
   book.style.setProperty('--fxL', (fan * clamp(tL / (D * .5))).toFixed(2) + 'px');
   book.style.setProperty('--fxR', (fan * clamp(tR / (D * .5))).toFixed(2) + 'px');
   const ax = (D + dl) / 2;
-  setLeaf(leaves[0], o, D + c, (D + c) / 2);                       // cover board lands at z = 0, under the pages
-  leaves[0].style.setProperty('--es', Math.max(.5, L0 * seg(o, [.5, 1])).toFixed(2) + 'px');
-  setLeaf(leaves[1], a1, D - sink, ax);
-  setLeaf(leaves[2], a2, D - sink - dl, ax);
-  setLeaf(leaves[3], a3, D - sink - 2 * dl, ax);
+  setLeaf(coverLeaf, o, D + c, (D + c) / 2);                       // cover board lands at z = 0, under the pages
+  coverLeaf.style.setProperty('--es', Math.max(.5, L0 * seg(o, [.5, 1])).toFixed(2) + 'px');
+  pageLeaves.forEach((leaf, k) => setLeaf(leaf, turned[k], D - sink - k * dl, ax));
   setLeaf(baseLeaf, cl, 0, D / 2 + .6);
   spineF.style.opacity = 1 - seg(o, [0, .35]);
   spineB.style.opacity = seg(cl, [.6, 1]);
 
-  book.classList.toggle('interactive', p > TL.l3[1] - .005 && p < TL.close[0] + .01);
+  // store links are on the last spread
+  const lastTurn = TL.leaves.length ? TL.leaves[TL.leaves.length - 1] : TL.open;
+  book.classList.toggle('interactive', p > lastTurn[1] - .005 && p < TL.close[0] + .01);
   backTo.classList.toggle('show', p > TL.close[1] + .02 && p < .999);
 
   /* phone controls */
@@ -577,5 +738,6 @@ return () => {
   clearTimeout(layout._t);
   for (const dispose of disposers) dispose();
   arc.innerHTML = '';
+  for (const leaf of pageLeaves) leaf.remove();   // the next init generates its own
 };
 }

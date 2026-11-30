@@ -18,15 +18,16 @@ public sealed class CreateBookCommandHandler(IBookRepository repository) : IRequ
             AuthorName = "", AuthorBio = "", AuthorGender = "",
             CreatedAt = now,
         };
-        var links = await BookCatalog.ApplyAsync(book, request.Input, repository, cancellationToken);
-        book.StoreLinks = links;
+        var children = await BookCatalog.ApplyAsync(book, request.Input, repository, cancellationToken);
+        book.StoreLinks = children.StoreLinks;
+        book.Authors = children.Authors;
         book.SortOrder = await repository.GetMaxSortOrderAsync(cancellationToken) + 1; // end of the arch
         await repository.AddBookAsync(book, cancellationToken);
         return BookCatalog.ToDto(book);
     }
 }
 
-/// <summary>Full replace, store links included.</summary>
+/// <summary>Full replace, store links and authors included.</summary>
 public sealed record UpdateBookCommand(Guid Id, BookInput Input) : IRequest<BookDto>;
 
 public sealed class UpdateBookCommandHandler(IBookRepository repository) : IRequestHandler<UpdateBookCommand, BookDto>
@@ -35,8 +36,8 @@ public sealed class UpdateBookCommandHandler(IBookRepository repository) : IRequ
     {
         var book = await repository.FindBookAsync(request.Id, cancellationToken)
             ?? throw new BookNotFoundException(request.Id);
-        var links = await BookCatalog.ApplyAsync(book, request.Input, repository, cancellationToken);
-        await repository.UpdateBookAsync(book, links, cancellationToken);
+        var children = await BookCatalog.ApplyAsync(book, request.Input, repository, cancellationToken);
+        await repository.UpdateBookAsync(book, children.StoreLinks, children.Authors, cancellationToken);
         return BookCatalog.ToDto(book);
     }
 }

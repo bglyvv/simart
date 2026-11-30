@@ -64,7 +64,7 @@ UI text in Azerbaijani unless told otherwise.
   links on Netlify rely on `frontend/public/_redirects`; `main.tsx` rewrites
   old `/#/...` links to the real path on load.
 - `zustand` v5 with `persist` middleware — `src/store/useAppStore.ts`,
-  localStorage key `simart-app-state`, currently at persist `version: 5`
+  localStorage key `simart-app-state`, currently at persist `version: 8`
 - `framer-motion`, `sonner` (toasts), `canvas-confetti` (via `src/lib/confetti.ts`)
 - `qrcode.react` (renders a voucher's QR after a redeem/donate — see
   "Vouchers and partners" below) and `html5-qrcode` (the partner panel's
@@ -108,9 +108,10 @@ icon will silently fall back to purple.
 **Zustand persist versioning**: bump `version` in the `persist(...)` config
 in `useAppStore.ts` whenever you change the *shape* of anything already
 stored in localStorage (e.g. `GameResult`, `watchedPct` keys). Currently at
-`5` (last bumped when `ParentProfile` gained `token`, the bearer token
-required by the now-auth-gated add-child call). A version bump safely
-discards stale localStorage instead of crashing on a shape mismatch.
+`8` (v7 moved to multi-child `children[]`; v8 moved children still on the
+old `'default'` theme to the new child default, "İllüstrasiyalı"). Bumps from
+v7 on use `migrate` to carry data forward; older bumps discarded stale
+localStorage instead of crashing on a shape mismatch.
 
 **Routing / auth**: `src/routes/Guards.tsx` has `RequireFamily` (any
 logged-in profile) and `RequireParentAuth` (PIN-gated parent routes).
@@ -1890,10 +1891,40 @@ the user up front:
   "Partnyor paneli". Each skips its login form when this device is already
   signed in: family via `lib/appEntry.ts`, partner via
   `usePartnerStore.authedAsPartner`.
+  Below 860px the inline nav is replaced by a burger button that opens a
+  dropdown with the same links (`.menu-btn`/`.mobile-menu`, toggled in
+  `siteLinks.ts`).
   `/haqqinda` (`AboutPage.tsx`, `landing/aboutMarkup.ts`) is the About page.
   Its illustrations (`src/assets/about/*.webp`) were cut from the user's
   About-page mockup, upscaled 4x locally with Real-ESRGAN, and given
   transparent or feathered edges.
+- **Multiple authors** (up to 4 per book): the admin form has an author list
+  with "Müəllif əlavə et", and the landing book gives each author their own
+  page; the title page lists them all ("A və B"). Backend: `book_authors`
+  table, see "Books" in `backend/README.md` (the old single-author columns are
+  kept in step with author #1 until a later migration drops them).
+- **The landing book's pages are generated per book**, no cover art inside:
+  title, one page per author, "Kitab haqqında", "Qiymət" (its own page),
+  "Haradan əldə etmək olar?", plus a "Xoş mütaliə!" closing page when the count
+  is odd. `bookJourney.ts` builds the page leaves (`contentPages`/`buildLeaves`)
+  and the scroll timeline (`buildTimeline`) from that count, and sets the
+  journey height (`--jh`) so each page takes the same scroll as before.
+- **Back cover quote and barcode are optional.** Each has a Bəli/Xeyr option in
+  the admin form (shown once the quote/ISBN is filled in; `showQuote`/
+  `showBarcode`, migration `AddBookBackCoverToggles`, default on). An empty
+  quote or ISBN is never drawn. The barcode option covers the whole strip
+  (simart logo + barcode). Meant for an uploaded back cover that already has
+  its own text and barcode.
+- **Arch order:** #1 in the admin list opens in the centre of the arch, #2 to
+  its right, #3 to its left, and so on outward (`arrangeForArch` in
+  `engineBooks.ts`, applied to API books only; the bundled fallback keeps its
+  own layout).
+- **Scroll and drag:** the journey is `560vh` tall (was `800vh`) so pages turn
+  with less scrolling. On desktop, while the book rests on a page you can grab
+  its right side and drag left (next page) or its left side and drag right
+  (previous); the drag drives the scroll position, and release snaps to a page
+  (`pageGrab`/`endPageDrag` in `bookJourney.ts`). Phones keep the existing
+  swipe mode.
 - **Order is drag and drop** (requested right after the first version, which
   had a "Sıra" number field in the form; the field is gone now). The active
   list is a framer-motion `Reorder.Group`. Dragging starts only from each
@@ -1964,6 +1995,13 @@ this theme swaps in the mockups' actual artwork.
 - **Theme id `illustrated`** (`ILLUSTRATED_THEME` in `src/lib/themes.ts`),
   picked like any other theme from `ThemeFab`/Settings. Child-only, same as
   the rest (a parent always sees the default).
+- **It is the children's default theme** (`CHILD_DEFAULT_THEME`): new
+  children start on it, and persist v8 moved existing children still on
+  `'default'` to it. A child who picks another theme keeps that pick (it's
+  saved per child in localStorage, so per device, not on the backend).
+- **The Habits and Social greeting banners** ("Gündəlik Vərdişlər", "Ailə
+  Sosial Məkanı") render only under this theme, at the user's request; every
+  other theme has no banner there.
 - **Artwork** lives in `src/assets/theme-illustrated/*.webp`. It is cut from
   the designer's illustration sheet, which has a transparent background, and
   replaces the earlier crops from the PDF mockups.

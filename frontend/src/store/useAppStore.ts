@@ -8,7 +8,7 @@ import playlistsData from '../data/playlists.json';
 import { formatAzDate } from '../lib/date';
 import { formatTime } from '../lib/formatTime';
 import type { Playlist } from '../lib/contentService';
-import { DEFAULT_THEME } from '../lib/themes';
+import { CHILD_DEFAULT_THEME, DEFAULT_THEME } from '../lib/themes';
 import {
   verifyPin as verifyPinApi,
   changePin as changePinApi,
@@ -120,7 +120,7 @@ export interface ChildProfile extends ChildProfileInput {
    * blocks) — a purely cosmetic, local-only preference (no backend concept),
    * unique per child the same way habitDone/watchedPct/etc. already are.
    * Optional so an already-persisted child predating this feature reads as
-   * undefined rather than crashing — callers fall back to DEFAULT_THEME. */
+   * undefined rather than crashing — callers fall back to CHILD_DEFAULT_THEME. */
   theme?: string;
   /** Whether this child has hidden the floating theme button (still
    * reachable as a small tab in that state — see ThemeFab.tsx — never a
@@ -192,7 +192,7 @@ function createChildProfile(input: ChildProfileInput): ChildProfile {
     focusMinutes: 15,
     balance: 15.5,
     transactions: [...initialTx],
-    theme: DEFAULT_THEME,
+    theme: CHILD_DEFAULT_THEME,
     themeButtonHidden: false,
   };
 }
@@ -496,52 +496,69 @@ export const useAppStore = create<AppState>()(
       // top-level state onto each ChildProfile. Unlike the v5->v6 bump (which
       // discarded stale state outright), this one migrates a single existing
       // child forward into the new shape instead of losing their progress.
-      version: 7,
+      //
+      // v8: "İllüstrasiyalı" became the children's default theme. Every child
+      // used to be created with theme 'default', so a stored 'default' (or no
+      // theme at all) can't be told apart from a deliberate pick — both move
+      // to the new default. Any other theme a child chose is kept.
+      version: 8,
       migrate: (persisted, version) => {
-        const p = persisted as Record<string, unknown> | null;
-        if (version >= 7 || !p) return persisted as AppState;
-
-        const children: ChildProfile[] = [];
-        const oldChild = p.child as (ChildProfileInput & Record<string, unknown>) | null | undefined;
-        if (oldChild) {
-          children.push({
-            localId: crypto.randomUUID(),
-            childId: oldChild.childId ?? null,
-            name: oldChild.name as string,
-            avatar: oldChild.avatar as string,
-            gender: oldChild.gender as 'boy' | 'girl',
-            dobDay: oldChild.dobDay as string,
-            dobMonth: oldChild.dobMonth as string,
-            dobYear: oldChild.dobYear as string,
-            city: oldChild.city as string,
-            age: oldChild.age as number,
-            xp: (p.xp as number) ?? 1250,
-            streakDays: (p.streakDays as number) ?? 7,
-            habitDone: (p.habitDone as Record<string, boolean>) ?? {},
-            watchedPct: (p.watchedPct as Record<string, number>) ?? {},
-            videoNotes: (p.videoNotes as Record<string, VideoNote[]>) ?? {},
-            videoCompletionDates: (p.videoCompletionDates as Record<string, string>) ?? {},
-            likedPosts: (p.likedPosts as Record<string, boolean>) ?? {},
-            redeemedRewards: (p.redeemedRewards as Record<string, boolean>) ?? {},
-            gameHistory: (p.gameHistory as GameResult[]) ?? [],
-            focusLockUntil: (p.focusLockUntil as number | null) ?? null,
-            focusMinutes: (p.focusMinutes as number) ?? 15,
-            balance: (p.balance as number) ?? 15.5,
-            transactions: (p.transactions as WalletTx[]) ?? [],
-          });
-        }
-
+        const state = version < 7 ? migrateToV7(persisted) : (persisted as AppState | null);
+        if (!state || version >= 8) return state as AppState;
         return {
-          parent: (p.parent as AppState['parent']) ?? null,
-          children,
-          activeChildId: children[0]?.localId ?? null,
-          pin: (p.pin as string) ?? '1234',
-          authedAsParent: (p.authedAsParent as boolean) ?? false,
-        } as AppState;
+          ...state,
+          children: (state.children ?? []).map((c) =>
+            !c.theme || c.theme === DEFAULT_THEME ? { ...c, theme: CHILD_DEFAULT_THEME } : c,
+          ),
+        };
       },
     },
   ),
 );
+
+/** The v6 -> v7 step (single child -> children[]), kept as-is. */
+function migrateToV7(persisted: unknown): AppState | null {
+  const p = persisted as Record<string, unknown> | null;
+  if (!p) return null;
+
+  const children: ChildProfile[] = [];
+  const oldChild = p.child as (ChildProfileInput & Record<string, unknown>) | null | undefined;
+  if (oldChild) {
+    children.push({
+      localId: crypto.randomUUID(),
+      childId: oldChild.childId ?? null,
+      name: oldChild.name as string,
+      avatar: oldChild.avatar as string,
+      gender: oldChild.gender as 'boy' | 'girl',
+      dobDay: oldChild.dobDay as string,
+      dobMonth: oldChild.dobMonth as string,
+      dobYear: oldChild.dobYear as string,
+      city: oldChild.city as string,
+      age: oldChild.age as number,
+      xp: (p.xp as number) ?? 1250,
+      streakDays: (p.streakDays as number) ?? 7,
+      habitDone: (p.habitDone as Record<string, boolean>) ?? {},
+      watchedPct: (p.watchedPct as Record<string, number>) ?? {},
+      videoNotes: (p.videoNotes as Record<string, VideoNote[]>) ?? {},
+      videoCompletionDates: (p.videoCompletionDates as Record<string, string>) ?? {},
+      likedPosts: (p.likedPosts as Record<string, boolean>) ?? {},
+      redeemedRewards: (p.redeemedRewards as Record<string, boolean>) ?? {},
+      gameHistory: (p.gameHistory as GameResult[]) ?? [],
+      focusLockUntil: (p.focusLockUntil as number | null) ?? null,
+      focusMinutes: (p.focusMinutes as number) ?? 15,
+      balance: (p.balance as number) ?? 15.5,
+      transactions: (p.transactions as WalletTx[]) ?? [],
+    });
+  }
+
+  return {
+    parent: (p.parent as AppState['parent']) ?? null,
+    children,
+    activeChildId: children[0]?.localId ?? null,
+    pin: (p.pin as string) ?? '1234',
+    authedAsParent: (p.authedAsParent as boolean) ?? false,
+  } as AppState;
+}
 
 // Stable fallback references for pages reading a per-child field with
 // `child?.field ?? ...` before any child exists — a literal `{}`/`[]` there

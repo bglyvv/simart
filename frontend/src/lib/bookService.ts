@@ -14,6 +14,14 @@ export interface BookStoreLink {
   url: string;
 }
 
+/** One author; each gets their own page in the landing page's book. */
+export interface BookAuthor {
+  name: string;
+  bio: string;
+  gender: AuthorGender;
+  photoImageId: string | null;
+}
+
 export interface Book {
   id: string;
   title: string;
@@ -24,14 +32,17 @@ export interface Book {
   about: string;
   quote: string;
   isbn: string | null;
+  /** Draw the quote over the back cover (never when the quote is empty). */
+  showQuote: boolean;
+  /** Draw the barcode strip — simart logo + ISBN barcode — on the back cover
+   * (never when there's no ISBN). */
+  showBarcode: boolean;
   backScene: BookScene;
   sortOrder: number;
-  authorName: string;
-  authorBio: string;
-  authorGender: AuthorGender;
+  /** One or more, in order. */
+  authors: BookAuthor[];
   coverImageId: string;
   backCoverImageId: string | null;
-  authorPhotoImageId: string | null;
   storeLinks: BookStoreLink[];
   deletedAt: string | null;
 }

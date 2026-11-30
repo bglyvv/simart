@@ -20,6 +20,7 @@ import {
   uploadBookImage,
   type AuthorGender,
   type Book,
+  type BookAuthor,
   type BookInput,
   type BookScene,
 } from '../lib/bookService';
@@ -33,6 +34,8 @@ const SCENES: { value: BookScene; label: string }[] = [
   { value: 'sea', label: 'Dəniz' },
   { value: 'sunny', label: 'Günəşli' },
 ];
+
+const MAX_AUTHORS = 4;
 
 const inputClass =
   'h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600';
@@ -193,7 +196,7 @@ export default function AdminBooksPage() {
             )}
 
             {tab === 'active' && books && books.length > 1 && (
-              <p className="mb-2 text-caption text-text-400">Ana səhifədəki sıranı dəyişmək üçün kitabı tutub sürüşdürün.</p>
+              <p className="mb-2 text-caption text-text-400">Ana səhifədəki sıranı dəyişmək üçün kitabı tutub sürüşdürün. 1-ci kitab ortada görünür, 2-ci onun sağında, 3-cü solunda və s.</p>
             )}
 
             {tab === 'active' && books ? (
@@ -272,7 +275,7 @@ function BookSummary({ book }: { book: Book }) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-bold text-text-900">{book.title}</p>
         <p className="truncate text-body-sm text-text-500">
-          {book.authorName} · {formatPrice(book.priceAzn)}
+          {book.authors.map((a) => a.name).join(', ')} · {formatPrice(book.priceAzn)}
         </p>
         {book.deletedAt && (
           <p className="text-caption text-text-400">Silinib: {new Date(book.deletedAt).toLocaleString('az-AZ')}</p>
@@ -358,6 +361,10 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
   );
 }
 
+function emptyAuthor(): BookAuthor {
+  return { name: '', bio: '', gender: 'female', photoImageId: null };
+}
+
 function emptyInput(): BookInput {
   return {
     title: '',
@@ -368,20 +375,24 @@ function emptyInput(): BookInput {
     about: '',
     quote: '',
     isbn: '',
+    showQuote: true,
+    showBarcode: true,
     backScene: 'meadow',
-    authorName: '',
-    authorBio: '',
-    authorGender: 'female',
+    authors: [emptyAuthor()],
     coverImageId: null,
     backCoverImageId: null,
-    authorPhotoImageId: null,
     storeLinks: [],
   };
 }
 
 function toInput(b: Book): BookInput {
   const { id: _id, deletedAt: _deletedAt, sortOrder: _sortOrder, ...rest } = b;
-  return { ...rest, isbn: b.isbn ?? '', storeLinks: b.storeLinks.map((s) => ({ ...s })) };
+  return {
+    ...rest,
+    isbn: b.isbn ?? '',
+    authors: b.authors.length ? b.authors.map((a) => ({ ...a })) : [emptyAuthor()],
+    storeLinks: b.storeLinks.map((s) => ({ ...s })),
+  };
 }
 
 function BookFormModal({
@@ -405,6 +416,10 @@ function BookFormModal({
     setForm((f) => ({ ...f, [key]: value }));
   }
 
+  function setAuthor<K extends keyof BookAuthor>(i: number, key: K, value: BookAuthor[K]) {
+    setForm((f) => ({ ...f, authors: f.authors.map((a, j) => (j === i ? { ...a, [key]: value } : a)) }));
+  }
+
   function setLink(i: number, key: 'name' | 'url', value: string) {
     setForm((f) => ({ ...f, storeLinks: f.storeLinks.map((l, j) => (j === i ? { ...l, [key]: value } : l)) }));
   }
@@ -413,7 +428,8 @@ function BookFormModal({
     e.preventDefault();
     const priceAzn = Number(price.replace(',', '.'));
     const pageCount = Number(pages);
-    if (!form.title.trim() || !form.authorName.trim()) return void toast.error('Kitabın və müəllifin adı tələb olunur.');
+    if (!form.title.trim()) return void toast.error('Kitabın adı tələb olunur.');
+    if (form.authors.some((a) => !a.name.trim())) return void toast.error('Hər müəllifin adını yazın.');
     if (!form.coverImageId) return void toast.error('Üz qabığı şəkli yükləyin.');
     if (!Number.isInteger(pageCount) || pageCount <= 0) return void toast.error('Səhifə sayı müsbət tam ədəd olmalıdır.');
     if (!Number.isFinite(priceAzn) || priceAzn < 0) return void toast.error('Qiyməti düzgün daxil edin.');
@@ -451,15 +467,27 @@ function BookFormModal({
           <Field label="Qiymət (₼) *">
             <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="0,00" className={inputClass} />
           </Field>
-          <Field label="ISBN (barkod)">
-            <input value={form.isbn ?? ''} onChange={(e) => set('isbn', e.target.value)} className={inputClass} maxLength={20} />
-          </Field>
+          <div className="flex flex-col gap-2">
+            <Field label="ISBN (barkod)">
+              <input value={form.isbn ?? ''} onChange={(e) => set('isbn', e.target.value)} className={inputClass} maxLength={20} />
+            </Field>
+            {form.isbn?.trim() && (
+              <YesNo label="Barkod arxa üzdə göstərilsin?" value={form.showBarcode} onChange={(v) => set('showBarcode', v)} />
+            )}
+          </div>
           <Field label="Kitab haqqında" className="sm:col-span-2">
             <textarea value={form.about} onChange={(e) => set('about', e.target.value)} rows={3} maxLength={2000} className={textareaClass} />
           </Field>
-          <Field label="Arxa üzdəki sitat" className="sm:col-span-2">
-            <input value={form.quote} onChange={(e) => set('quote', e.target.value)} className={inputClass} maxLength={300} />
-          </Field>
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <Field label="Arxa üzdəki sitat">
+              <input value={form.quote} onChange={(e) => set('quote', e.target.value)} className={inputClass} maxLength={300} />
+            </Field>
+            {form.quote.trim() ? (
+              <YesNo label="Sitat arxa üzdə göstərilsin?" value={form.showQuote} onChange={(v) => set('showQuote', v)} />
+            ) : (
+              <p className="text-caption text-text-400">Boş qalsa, arxa üzdə sitat göstərilmir.</p>
+            )}
+          </div>
         </Section>
 
         <Section title="Şəkillər">
@@ -491,35 +519,63 @@ function BookFormModal({
           </div>
         </Section>
 
-        <Section title="Müəllif">
-          <Field label="Müəllifin adı *">
-            <input value={form.authorName} onChange={(e) => set('authorName', e.target.value)} placeholder="Ad Soyad" className={inputClass} maxLength={120} />
-          </Field>
-          <Field label="Cinsi">
-            <select value={form.authorGender} onChange={(e) => set('authorGender', e.target.value as AuthorGender)} className={inputClass}>
-              <option value="female">Qadın</option>
-              <option value="male">Kişi</option>
-            </select>
-          </Field>
-          <Field label="Qısa bioqrafiya" className="sm:col-span-2">
-            <textarea value={form.authorBio} onChange={(e) => set('authorBio', e.target.value)} rows={3} maxLength={1000} className={textareaClass} />
-          </Field>
-          <ImageField
-            label="Müəllifin şəkli"
-            imageId={form.authorPhotoImageId}
-            token={token}
-            onUploading={(d) => setUploading((n) => n + d)}
-            onChange={(id) => set('authorPhotoImageId', id)}
-            square
-            placeholder={
-              <span
-                className="block size-16 shrink-0 overflow-hidden rounded-full"
-                // Static SVG built from fixed colours — no user input.
-                dangerouslySetInnerHTML={{ __html: avatar(AUTHOR_LOOKS[form.authorGender]) }}
+        <Section title={form.authors.length > 1 ? 'Müəlliflər' : 'Müəllif'}>
+          <p className="text-caption text-text-400 sm:col-span-2">
+            Hər müəllif kitabda öz səhifəsində göstərilir, burada olduğu sırada.
+          </p>
+          {form.authors.map((author, i) => (
+            <div key={i} className="grid gap-3 rounded-xl border border-border p-3 sm:col-span-2 sm:grid-cols-2">
+              {form.authors.length > 1 && (
+                <div className="flex items-center justify-between sm:col-span-2">
+                  <span className="text-caption font-bold text-text-500">{i + 1}-ci müəllif</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`${i + 1}-ci müəllifi sil`}
+                    onClick={() => set('authors', form.authors.filter((_, j) => j !== i))}
+                  >
+                    <X size={16} /> Sil
+                  </Button>
+                </div>
+              )}
+              <Field label="Müəllifin adı *">
+                <input value={author.name} onChange={(e) => setAuthor(i, 'name', e.target.value)} placeholder="Ad Soyad" className={inputClass} maxLength={120} />
+              </Field>
+              <Field label="Cinsi">
+                <select value={author.gender} onChange={(e) => setAuthor(i, 'gender', e.target.value as AuthorGender)} className={inputClass}>
+                  <option value="female">Qadın</option>
+                  <option value="male">Kişi</option>
+                </select>
+              </Field>
+              <Field label="Qısa bioqrafiya" className="sm:col-span-2">
+                <textarea value={author.bio} onChange={(e) => setAuthor(i, 'bio', e.target.value)} rows={3} maxLength={1000} className={textareaClass} />
+              </Field>
+              <ImageField
+                label="Müəllifin şəkli"
+                imageId={author.photoImageId}
+                token={token}
+                onUploading={(d) => setUploading((n) => n + d)}
+                onChange={(id) => setAuthor(i, 'photoImageId', id)}
+                square
+                placeholder={
+                  <span
+                    className="block size-16 shrink-0 overflow-hidden rounded-full"
+                    // Static SVG built from fixed colours — no user input.
+                    dangerouslySetInnerHTML={{ __html: avatar(AUTHOR_LOOKS[author.gender]) }}
+                  />
+                }
+                emptyHint="Şəkil yüklənməsə, bu avatar göstərilir (müəllifin cinsinə görə)."
               />
-            }
-            emptyHint="Şəkil yüklənməsə, bu avatar göstərilir (müəllifin cinsinə görə)."
-          />
+            </div>
+          ))}
+          {form.authors.length < MAX_AUTHORS && (
+            <div className="sm:col-span-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => set('authors', [...form.authors, emptyAuthor()])}>
+                <Plus size={14} /> Müəllif əlavə et
+              </Button>
+            </div>
+          )}
         </Section>
 
         <Section title="Satış yerləri">
@@ -575,6 +631,35 @@ function BookFormModal({
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** A "Bəli / Xeyr" choice — whether something is drawn on the back cover.
+ * Turn it off when an uploaded back cover already has its own text or barcode. */
+function YesNo({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-2">
+      <span className="text-caption font-bold text-text-700">{label}</span>
+      <div className="flex gap-1 rounded-lg bg-surface-alt p-1">
+        {[
+          { v: true, text: 'Bəli' },
+          { v: false, text: 'Xeyr' },
+        ].map((o) => (
+          <button
+            key={o.text}
+            type="button"
+            role="radio"
+            aria-checked={value === o.v}
+            onClick={() => onChange(o.v)}
+            className={`rounded-md px-3 py-1 text-caption font-bold transition-colors ${
+              value === o.v ? 'bg-white text-purple-700 shadow-sm' : 'text-text-500 hover:text-text-900'
+            }`}
+          >
+            {o.text}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

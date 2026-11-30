@@ -385,13 +385,15 @@ using (var scope = app.Services.CreateScope())
             await stream.CopyToAsync(buffer);
             var cover = new BookImage { Id = Guid.NewGuid(), ContentType = "image/jpeg", Data = buffer.ToArray(), CreatedAt = now };
             db.BookImages.Add(cover);
+            var bookId = Guid.NewGuid();
             db.Books.Add(new Book
             {
-                Id = Guid.NewGuid(),
+                Id = bookId,
                 Title = seed.Title, Category = seed.Category, AgeRange = seed.Age, PageCount = seed.Pages, PriceAzn = seed.Price,
                 About = seed.About, Quote = seed.Quote, Isbn = seed.Isbn, BackScene = seed.Scene, SortOrder = i + 1,
                 AuthorName = seed.Author, AuthorBio = seed.Bio, AuthorGender = seed.Gender,
                 CoverImageId = cover.Id, CreatedAt = now, UpdatedAt = now,
+                Authors = [new BookAuthor { Id = Guid.NewGuid(), BookId = bookId, Name = seed.Author, Bio = seed.Bio, Gender = seed.Gender }],
             });
         }
         await db.SaveChangesAsync();

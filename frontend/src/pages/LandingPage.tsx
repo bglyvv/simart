@@ -5,7 +5,7 @@ import './LandingPage.css';
 import landingData from '../data/landingBooks.json';
 import { initBookJourney } from './landing/bookJourney';
 import { LANDING_MARKUP } from './landing/markup';
-import { toEngineBook } from './landing/engineBooks';
+import { arrangeForArch, toEngineBook } from './landing/engineBooks';
 import { fetchBooks } from '../lib/bookService';
 import { handleSiteLinkClick } from './landing/siteLinks';
 import readingRobot from '../assets/reading-robot.webp';
@@ -105,7 +105,8 @@ export default function LandingPage() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), BOOKS_TIMEOUT_MS);
     fetchBooks(controller.signal)
-      .then((books) => (books.length ? books.map(toEngineBook) : null))
+      // The API returns the admin's order; #1 goes in the centre of the arch.
+      .then((books) => (books.length ? arrangeForArch(books.map(toEngineBook)) : null))
       .catch(() => null)
       .then(async (apiBooks) => {
         clearTimeout(timeout);

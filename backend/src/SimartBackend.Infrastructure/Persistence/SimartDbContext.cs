@@ -58,6 +58,7 @@ public class SimartDbContext(DbContextOptions<SimartDbContext> options) : DbCont
 
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookStoreLink> BookStoreLinks => Set<BookStoreLink>();
+    public DbSet<BookAuthor> BookAuthors => Set<BookAuthor>();
     public DbSet<BookImage> BookImages => Set<BookImage>();
 
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
@@ -198,6 +199,13 @@ public class SimartDbContext(DbContextOptions<SimartDbContext> options) : DbCont
             .WithMany(b => b.StoreLinks)
             .HasForeignKey(l => l.BookId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Same for its authors; an author photo, like any book image, is never deleted.
+        modelBuilder.Entity<BookAuthor>(a =>
+        {
+            a.HasOne(x => x.Book).WithMany(b => b.Authors).HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+            a.HasOne<BookImage>().WithMany().HasForeignKey(x => x.PhotoImageId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         modelBuilder.Entity<Book>().Property(b => b.PriceAzn).HasPrecision(10, 2);
 

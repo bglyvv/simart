@@ -157,6 +157,14 @@ namespace SimartBackend.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("quote");
 
+                    b.Property<bool>("ShowBarcode")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_barcode");
+
+                    b.Property<bool>("ShowQuote")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_quote");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
                         .HasColumnName("sort_order");
@@ -186,6 +194,52 @@ namespace SimartBackend.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_books_deleted_by");
 
                     b.ToTable("books", (string)null);
+                });
+
+            modelBuilder.Entity("SimartBackend.Domain.Entities.Books.BookAuthor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("bio");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("book_id");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("gender");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("PhotoImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("photo_image_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_book_authors");
+
+                    b.HasIndex("BookId")
+                        .HasDatabaseName("ix_book_authors_book_id");
+
+                    b.HasIndex("PhotoImageId")
+                        .HasDatabaseName("ix_book_authors_photo_image_id");
+
+                    b.ToTable("book_authors", (string)null);
                 });
 
             modelBuilder.Entity("SimartBackend.Domain.Entities.Books.BookImage", b =>
@@ -1651,6 +1705,24 @@ namespace SimartBackend.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_books_admins_deleted_by");
                 });
 
+            modelBuilder.Entity("SimartBackend.Domain.Entities.Books.BookAuthor", b =>
+                {
+                    b.HasOne("SimartBackend.Domain.Entities.Books.Book", "Book")
+                        .WithMany("Authors")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_book_authors_books_book_id");
+
+                    b.HasOne("SimartBackend.Domain.Entities.Books.BookImage", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoImageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_book_authors_book_images_photo_image_id");
+
+                    b.Navigation("Book");
+                });
+
             modelBuilder.Entity("SimartBackend.Domain.Entities.Books.BookStoreLink", b =>
                 {
                     b.HasOne("SimartBackend.Domain.Entities.Books.Book", "Book")
@@ -2139,6 +2211,8 @@ namespace SimartBackend.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("SimartBackend.Domain.Entities.Books.Book", b =>
                 {
+                    b.Navigation("Authors");
+
                     b.Navigation("StoreLinks");
                 });
 

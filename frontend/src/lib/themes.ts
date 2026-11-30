@@ -22,6 +22,10 @@ export const DEFAULT_THEME = 'default';
  * index.css's [data-theme='illustrated'] section. */
 export const ILLUSTRATED_THEME = 'illustrated';
 
+/** The theme a child sees until they pick another one. A parent still always
+ * sees DEFAULT_THEME (see useActiveThemeId). */
+export const CHILD_DEFAULT_THEME = ILLUSTRATED_THEME;
+
 export interface ThemeOption {
   id: string;
   label: string;
