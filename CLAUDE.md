@@ -87,8 +87,18 @@ scripts they mention were removed with .NET (git history, `ae8b65a`).
 - The DB pool uses pgx `QueryExecModeExec` (one round trip per statement, like
   Npgsql); the default prepare-first mode made writes ~2x slower than .NET
   against the far-away Neon region (`us-west-2`).
-- **Phase 4 prepared, not live**: `backend/render.yaml` is a Render
-  Blueprint, not connected to Render.
+- **Phase 4 is live (2026-11-30)**: the `backend/render.yaml` Blueprint is
+  deployed on Render (gateway: `https://simart-gateway.onrender.com`, services
+  at `https://simart-<name>.onrender.com`), and production
+  (`https://simarttest.netlify.app`, Netlify site `simarttest`, deployed with
+  `netlify deploy --prod --dir dist` from `frontend/`) calls the gateway via
+  `frontend/.env.production`. Checked live: `/readyz` all ok, public reads
+  200, direct service calls 403, CORS for the Netlify origin, landing books
+  and a cross-origin login from the live site. The old .NET service
+  (`simart-backend`) still runs as `LEGACY_URL`; delete it and drop
+  `LEGACY_URL` after about a week (from 2026-11-30). `simart-game.netlify.app`
+  is only the landing page's game link, not this app. Windows curl needs
+  `--ssl-no-revoke` to reach `onrender.com` from the dev machine.
   - **Layout**: six free web services in Oregon next to Neon (the user
     chose free over paid private services). Free instances can't receive
     private-network traffic, so the gateway calls the services' public
@@ -102,13 +112,12 @@ scripts they mention were removed with .NET (git history, `ae8b65a`).
     it and drops any client-sent one; `/healthz` stays open).
   - **Checked**: static linux builds of all six, plus a live local check
     (direct calls 403, gateway 200).
-  - **Not checked**: the Docker image build (no Docker daemon on the dev
-    machine) and the Blueprint itself on Render.
+  - **Docker build**: never run locally (no Docker daemon); first built on
+    Render, where it worked.
   - **Cut-over steps and rollback**: "Deploying (Render)" in
     `backend/README.md`.
-  - **Still to do**: connect the Blueprint, switch
-    `frontend/.env.production` to the gateway, delete the Render .NET
-    service after a week, and add per-service schema migrations (no
+  - **Still to do**: delete the Render .NET service after a week, and add
+    per-service schema migrations (no
     migration tool exists in the repo now that EF is gone).
   - **Local dev**: `frontend/.env.development` now points at the gateway
     (`http://localhost:8080`), so run the six Go services for `npm run dev`.

@@ -209,9 +209,10 @@ backend and were removed with it.
 
 ## Deploying (Render)
 
-`render.yaml` in this folder is a Render Blueprint for the whole backend. It
-isn't connected to Render yet; create it in the dashboard with
-**New → Blueprint** and Blueprint path `backend/render.yaml`.
+`render.yaml` in this folder is a Render Blueprint for the whole backend,
+deployed since 2026-11-30 (created with **New → Blueprint**, Blueprint path
+`backend/render.yaml`; Render looks for a root `render.yaml` unless you set
+the path).
 
 - **All six are free web services.** Free instances can't receive
   private-network traffic, so the gateway calls the services on their public
@@ -280,7 +281,7 @@ tokens, so nothing needs migrating either way.
 1. **Phase 1 (done):** gateway, identity, site; frontend can point at the gateway.
 2. **Phase 2 (done):** family dashboard service (habits, focus, leagues, wallet, games, social, watch progress).
 3. **Phase 3 (done):** content (YouTube) and partners (vouchers, proposals). Every route is now served by Go.
-4. **Phase 4 (in progress):** free-plan Render Blueprint and internal token are ready (`render.yaml`); next, switch the frontend and the deployment to the gateway, then retire
+4. **Phase 4 (live since 2026-11-30):** the free-plan Blueprint runs on Render and production calls the gateway (`https://simart-gateway.onrender.com`). Remaining: after about a week, retire
    the .NET backend: drop `LEGACY_URL`, move schema ownership to per-service
    migrations, drop the legacy `books.author_*` columns, and replace the
    cross-service writes above with outbox events.

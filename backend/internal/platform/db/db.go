@@ -1,9 +1,8 @@
 // Package db opens the shared Postgres (Neon) connection pool.
 //
-// During the migration the schema is still owned by the .NET backend's EF
-// Core migrations (backend/src/SimartBackend.Infrastructure/Persistence/
-// Migrations); the Go services read and write the same tables and never
-// change the schema themselves.
+// The schema was created by the removed .NET backend's EF Core migrations
+// (git history at ae8b65a); the Go services read and write the same tables
+// and never change the schema themselves.
 package db
 
 import (
