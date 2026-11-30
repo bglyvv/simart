@@ -24,11 +24,12 @@ import (
 	"simart/internal/platform/httpx"
 )
 
-// Upstream names. Phase 2+ services (family, content, partners) get added
-// here as they are built; until then their routes go to Legacy.
+// Upstream names. Phase 3 services (content, partners) get added here as
+// they are built; until then their routes go to Legacy.
 const (
 	Identity = "identity"
 	Site     = "site"
+	Family   = "family"
 	Legacy   = "legacy"
 )
 
@@ -56,11 +57,18 @@ var DefaultRoutes = []Route{
 	{Prefix: "/api/contact", Upstream: Site},
 	{Prefix: "/api/admin/contact-messages", Upstream: Site},
 
-	// Not ported yet (phase 2+), served by Legacy through the fallback:
-	//   family dashboard: /api/habits, /api/focus, /api/leagues, /api/wallet,
-	//                     /api/games, /api/social, /api/content/children/*
-	//   content:          /api/content/*
-	//   partners:         /api/partners/*, /api/admin/reward-proposals
+	// family — the parental-control dashboard
+	{Prefix: "/api/habits", Upstream: Family},
+	{Prefix: "/api/focus", Upstream: Family},
+	{Prefix: "/api/leagues", Upstream: Family},
+	{Prefix: "/api/wallet", Upstream: Family},
+	{Prefix: "/api/games", Upstream: Family},
+	{Prefix: "/api/social", Upstream: Family},
+	{Prefix: "/api/content/children", Upstream: Family}, // a child's watch progress
+
+	// Not ported yet (phase 3), served by Legacy through the fallback:
+	//   content:  /api/content/* (playlists, YouTube sync and review)
+	//   partners: /api/partners/* (except login), /api/admin/reward-proposals
 }
 
 // Config configures the gateway.

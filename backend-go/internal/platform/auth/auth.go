@@ -121,6 +121,20 @@ func (t *Tokens) Require(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// Optional reads a valid bearer token into the context when there is one and
+// otherwise lets the request through anonymously — an invalid token is
+// treated as no token, as ASP.NET did on endpoints without RequireAuthorization.
+func (t *Tokens) Optional(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if raw, ok := bearer(r); ok {
+			if claims, err := t.Parse(raw); err == nil {
+				r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, claims))
+			}
+		}
+		next(w, r)
+	}
+}
+
 func bearer(r *http.Request) (string, bool) {
 	h := r.Header.Get("Authorization")
 	if len(h) < 7 || !strings.EqualFold(h[:7], "Bearer ") {

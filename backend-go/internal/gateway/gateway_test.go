@@ -10,7 +10,7 @@ import (
 
 func newTestGateway(t *testing.T, legacy bool) *Gateway {
 	t.Helper()
-	ups := map[string]string{Identity: "http://identity.test", Site: "http://site.test"}
+	ups := map[string]string{Identity: "http://identity.test", Site: "http://site.test", Family: "http://family.test"}
 	if legacy {
 		ups[Legacy] = "http://legacy.test"
 	}
@@ -24,27 +24,30 @@ func newTestGateway(t *testing.T, legacy bool) *Gateway {
 func TestMatch(t *testing.T) {
 	g := newTestGateway(t, true)
 	cases := map[string]string{
-		"/api/identity/login":                  Identity,
-		"/api/identity/families/x/children":    Identity,
-		"/api/admin/login":                     Identity,
-		"/api/admin/families":                  Identity,
-		"/api/admin/families/deactivated":      Identity,
-		"/api/admin/parents/abc":               Identity,
-		"/api/admin/children/abc":              Identity,
-		"/api/partners/login":                  Identity,
-		"/api/books":                           Site,
-		"/api/books/images/abc":                Site,
-		"/api/books/order":                     Site,
-		"/api/contact/messages":                Site,
-		"/api/admin/contact-messages":          Site,
-		"/api/admin/contact-messages/abc/read": Site,
-		"/api/partners/vouchers/ABC":           Legacy, // partners service not ported yet
-		"/api/admin/login/extra":               Legacy, // exact route only
-		"/api/habits/categories":               Legacy,
-		"/api/content/playlists":               Legacy,
-		"/api/admin/reward-proposals":          Legacy,
-		"/api/booksx":                          Legacy, // prefix boundary
-		"/not-api":                             "",
+		"/api/identity/login":                    Identity,
+		"/api/identity/families/x/children":      Identity,
+		"/api/admin/login":                       Identity,
+		"/api/admin/families":                    Identity,
+		"/api/admin/families/deactivated":        Identity,
+		"/api/admin/parents/abc":                 Identity,
+		"/api/admin/children/abc":                Identity,
+		"/api/partners/login":                    Identity,
+		"/api/books":                             Site,
+		"/api/books/images/abc":                  Site,
+		"/api/books/order":                       Site,
+		"/api/contact/messages":                  Site,
+		"/api/admin/contact-messages":            Site,
+		"/api/admin/contact-messages/abc/read":   Site,
+		"/api/partners/vouchers/ABC":             Legacy, // partners service not ported yet
+		"/api/admin/login/extra":                 Legacy, // exact route only
+		"/api/habits/categories":                 Family,
+		"/api/social/posts/x/comments":           Family,
+		"/api/content/children/x/watch-progress": Family,
+		"/api/wallet/donation-campaigns":         Family,
+		"/api/content/playlists":                 Legacy,
+		"/api/admin/reward-proposals":            Legacy,
+		"/api/booksx":                            Legacy, // prefix boundary
+		"/not-api":                               "",
 	}
 	for path, want := range cases {
 		if got := g.Match(path); got != want {
@@ -55,11 +58,11 @@ func TestMatch(t *testing.T) {
 
 func TestNoLegacyMeans404(t *testing.T) {
 	g := newTestGateway(t, false)
-	if got := g.Match("/api/habits/categories"); got != "" {
+	if got := g.Match("/api/partners/vouchers/X"); got != "" {
 		t.Fatalf("without LEGACY_URL unported routes should not match, got %q", got)
 	}
 	rec := httptest.NewRecorder()
-	g.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/habits/categories", nil))
+	g.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/partners/vouchers/X", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
 	}
@@ -75,7 +78,7 @@ func TestProxyAndCORS(t *testing.T) {
 	defer upstream.Close()
 
 	g, err := New(Config{
-		Upstreams:      map[string]string{Identity: upstream.URL, Site: upstream.URL},
+		Upstreams:      map[string]string{Identity: upstream.URL, Site: upstream.URL, Family: upstream.URL},
 		Routes:         DefaultRoutes,
 		AllowedOrigins: []string{"http://localhost:5173"},
 	})

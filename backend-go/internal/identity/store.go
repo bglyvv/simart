@@ -374,7 +374,7 @@ func (s *store) families(ctx context.Context, deactivated bool) ([]familySummary
 		if err := crow.Scan(&fid, &c.ChildID, &c.Name, &c.Gender, &dob, &c.City); err != nil {
 			return nil, err
 		}
-		c.DateOfBirth = Date{dob}
+		c.DateOfBirth = Date{Time: dob}
 		out[index[fid]].Children = append(out[index[fid]].Children, c)
 	}
 	return out, crow.Err()

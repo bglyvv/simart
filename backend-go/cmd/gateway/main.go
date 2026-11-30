@@ -25,6 +25,7 @@ func run() error {
 		Upstreams: map[string]string{
 			gateway.Identity: config.String("IDENTITY_URL", "http://localhost:8081"),
 			gateway.Site:     config.String("SITE_URL", "http://localhost:8082"),
+			gateway.Family:   config.String("FAMILY_URL", "http://localhost:8084"),
 			// Empty disables the fallback to the .NET backend.
 			gateway.Legacy: config.String("LEGACY_URL", ""),
 		},

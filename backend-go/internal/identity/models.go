@@ -1,33 +1,15 @@
 package identity
 
 import (
-	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+
+	"simart/internal/platform/dates"
 )
 
-// Date is a calendar date serialised as "2006-01-02" — what .NET's DateOnly
-// looks like on the wire.
-type Date struct{ time.Time }
-
-const dateLayout = "2006-01-02"
-
-func (d Date) MarshalJSON() ([]byte, error) { return json.Marshal(d.Format(dateLayout)) }
-
-func (d *Date) UnmarshalJSON(b []byte) error {
-	var s string
-	if err := json.Unmarshal(b, &s); err != nil {
-		return err
-	}
-	t, err := time.Parse(dateLayout, s)
-	if err != nil {
-		return fmt.Errorf("invalid date %q", s)
-	}
-	d.Time = t
-	return nil
-}
+// Date is the shared calendar-date type (.NET DateOnly on the wire).
+type Date = dates.Date
 
 // ---- response bodies (same field names as the .NET DTOs, camelCase) ----
 
@@ -121,7 +103,7 @@ type child struct {
 func (c child) dto() childDTO {
 	return childDTO{
 		ChildID: c.ID, FamilyID: c.FamilyID, Name: c.Name, AvatarEmoji: c.AvatarEmoji,
-		Gender: c.Gender, DateOfBirth: Date{c.DateOfBirth}, City: c.City, HasPin: c.PinHash != nil,
+		Gender: c.Gender, DateOfBirth: Date{Time: c.DateOfBirth}, City: c.City, HasPin: c.PinHash != nil,
 	}
 }
 

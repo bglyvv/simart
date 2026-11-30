@@ -1,6 +1,6 @@
 # One image definition for every service; pick it with --build-arg SERVICE.
 #   docker build --build-arg SERVICE=identity -t simart-identity .
-# Services: gateway, identity, site.
+# Services: gateway, identity, site, family.
 
 FROM golang:1.25-alpine AS build
 WORKDIR /src

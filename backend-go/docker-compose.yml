@@ -1,7 +1,7 @@
 # Local stack: the gateway on :8080, services on a private network.
 #   docker compose up --build
 # Secrets (DATABASE_URL, JWT_SIGNING_KEY, ...) come from .env — see .env.example.
-# Only the gateway is published; identity and site are reachable from it alone.
+# Only the gateway is published; the services are reachable from it alone.
 
 x-service: &service
   build: .
@@ -19,11 +19,12 @@ services:
       PORT: "8080"
       IDENTITY_URL: http://identity:8080
       SITE_URL: http://site:8080
+      FAMILY_URL: http://family:8080
       # The not-yet-ported routes still go to the .NET backend. Run it on the
       # host (dotnet run, port 5025) or point this at the deployed one.
       LEGACY_URL: ${LEGACY_URL_FROM_DOCKER:-http://host.docker.internal:5025}
     extra_hosts: ["host.docker.internal:host-gateway"]
-    depends_on: [identity, site]
+    depends_on: [identity, site, family]
 
   identity:
     <<: *service
@@ -38,5 +39,13 @@ services:
     build:
       context: .
       args: { SERVICE: site }
+    environment:
+      PORT: "8080"
+
+  family:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE: family }
     environment:
       PORT: "8080"

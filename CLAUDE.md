@@ -44,6 +44,17 @@ database and tables** (each service owns its tables), **one phase at a time**.
   .NET user-secrets. The DSN needs `channel_binding=disable` (same Neon gotcha
   as Npgsql). Port 8082 is reserved by Windows on the dev machine, so the local
   `.env` runs site on `SITE_PORT=8083`.
+- **Phase 2 is built** (not deployed): the `family` service — habits/XP,
+  focus mode and screen time, the leagues reward store with parent approval,
+  the wallet, mini-games, the social feed and watch progress. Verified by
+  `backend-go/scripts/parity_family.py` (79 checks vs .NET, disposable data
+  cleaned up) and a real frontend run through the gateway (signup, habit
+  completion, leagues, wallet, games, social, videos pages). Deliberate
+  cross-service exceptions (family reads `children`/`videos`, writes
+  `vouchers`) are listed in `backend-go/README.md` "Service boundaries".
+  One behaviour change on purpose: XP spends are transactional with a
+  per-child advisory lock (no double spending), which .NET didn't guard.
+  Remaining for phase 3: content (YouTube) and partners (vouchers, proposals).
 - **Not verified:** the Docker image build (no Docker daemon access on the dev
   machine) and real password-reset email delivery through the Go service.
 
