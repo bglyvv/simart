@@ -1,24 +1,25 @@
 # SİMART backend (Go, microservices)
 
-The Go rewrite of `../backend` (ASP.NET Core). It is being migrated
-**incrementally**: each service takes over its part of the API, and a gateway
-sends every request that isn't ported yet to the .NET backend. The frontend
+The Go rewrite of `../backend` (ASP.NET Core). It was migrated
+**incrementally**: each service took over its part of the API while a gateway
+sent everything not yet ported to the .NET backend. **Every route is ported
+now**; the .NET fallback is only a safety net until it's retired. The frontend
 talks only to the gateway, so it never has to know which backend answered.
 
 ```
-                     ┌───────────────────── gateway :8080 ──────────────────────┐
-  frontend ──HTTPS──►│ CORS · request ids · routing by path prefix              │
-                     └───┬──────────────┬────────────────┬──────────────┬───────┘
-                         │              │                │              │ not ported yet
-               /api/identity/*   /api/books/*    /api/habits, focus,    ▼
-               logins, admin     /api/contact/*  leagues, wallet,   legacy .NET backend
-               account dir.      admin inbox     games, social,     (content, partners)
-                                                 watch progress
-                         ▼              ▼                ▼
-                  identity :8081    site :8082     family :8084
-                         └──────────────┼────────────────┘
-                                        ▼
-                          Neon Postgres (shared, same tables)
+                     ┌──────────────────────────── gateway :8080 ────────────────────────────┐
+  frontend ──HTTPS──►│ CORS · request ids · routing by path prefix · optional .NET fallback  │
+                     └──┬────────────┬──────────────┬────────────────┬────────────────┬──────┘
+                        │            │              │                │                │
+              /api/identity/*  /api/books/*   /api/habits, focus,  /api/content/*  /api/partners/*
+              logins, admin    /api/contact/* leagues, wallet,     playlists,      vouchers,
+              account dir.     admin inbox    games, social,       YouTube sync    reward proposals
+                        │            │        watch progress       │                │
+                        ▼            ▼              ▼                ▼                ▼
+                 identity :8081  site :8082   family :8084     content :8085   partners :8086
+                        └────────────┴──────────────┼────────────────┴────────────────┘
+                                                    ▼
+                                    Neon Postgres (shared, same tables)
 ```
 
 ## Services
@@ -29,13 +30,8 @@ talks only to the gateway, so it never has to know which backend answered.
 | **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
 | **site** — the public website (index page) | `books`, `book_authors`, `book_store_links`, `book_images`, `contact_messages` | `/api/books*`, `POST /api/contact/messages`, `/api/admin/contact-messages*` |
 | **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
-
-Planned (phase 3), served by the .NET backend through the gateway until then:
-
-| Service | Will own |
-|---|---|
-| **content** — videos | YouTube playlists, sync and review |
-| **partners** | vouchers, reward proposals (partner login is already in identity) |
+| **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
+| **partners** | `vouchers`, `reward_proposals`, `reward_proposal_events` | `/api/partners/vouchers*`, `/api/partners/reward-proposals*`, `/api/admin/reward-proposals*` (partner login is identity's) |
 
 ### Service boundaries
 
@@ -51,8 +47,14 @@ listed here, so they can be removed as the migration finishes:
   for watch progress.
 - **family writes `vouchers`** (partners'): a reward redemption or donation
   issues its QR voucher in the same transaction as the XP spend, so a voucher
-  never exists without its payment. When the partners service is built, move
-  this to a call to it or an outbox event.
+  never exists without its payment. To remove it, move issuing to an outbox
+  event the partners service consumes.
+- **partners writes `rewards`** (family's): approving a reward proposal
+  publishes it into the reward catalog in the same transaction. Same fix: an
+  outbox event family consumes.
+- **partners reads `children` and `reward_redemptions`**: a voucher shows the
+  child's name, and a reward voucher can only be fulfilled once the parent
+  approved the redemption.
 
 ### Improvements over the .NET behaviour
 
@@ -60,6 +62,14 @@ listed here, so they can be removed as the migration finishes:
   one transaction behind a per-child advisory lock
   (`pg_advisory_xact_lock`). In .NET the balance check and the spend were
   separate steps, so two simultaneous redeems could both pass the check.
+- **Atomic multi-row writes.** Deleting or restoring a playlist (with its
+  videos), importing a YouTube playlist and every reward-proposal step (status
+  + history event + published reward) each run in one transaction.
+- **A malformed video duration** in `POST /api/content/videos` is a 400, not a
+  500 (.NET threw a `FormatException`).
+- **One database round trip per statement** (pgx `QueryExecModeExec`, like
+  Npgsql). pgx's default prepares each new statement per connection first,
+  which doubled write latency against the distant Neon region.
 
 ## Compatibility with the .NET backend (both run side by side)
 
@@ -69,9 +79,11 @@ listed here, so they can be removed as the migration finishes:
   (e.g. golang-migrate).
 - **Same API.** Paths, status codes, JSON shapes (camelCase) and error bodies
   (`{"error": "..."}`, English or Azerbaijani exactly as before) match. Empty
-  401/403/404 bodies match too. Two scripts check this against the running
-  .NET backend: `scripts/parity_test.py` (identity + site, 98 checks) and
-  `scripts/parity_family.py` (family, 79 checks).
+  401/403/404 bodies match too. Three scripts check this against the running
+  .NET backend (270 checks): `scripts/parity_test.py` (identity + site, 98),
+  `scripts/parity_family.py` (family, 79) and
+  `scripts/parity_content_partners.py` (content + partners, 93, including a
+  real YouTube sync compared on both).
 - **Same derived values.** Social handles use the same word list and the same
   GUID byte order as .NET's `Guid.ToByteArray()`; game XP, the habit streak
   bonus and the weekly streak follow the same formulas. Times are returned in
@@ -109,11 +121,20 @@ Start each in its own terminal (`.env` is read from the working directory):
 ```
 
 ```bash
+./bin/content
+```
+
+```bash
+./bin/partners
+```
+
+```bash
 ./bin/gateway
 ```
 
-Also start the .NET backend (`dotnet run --project ../backend/src/SimartBackend.Api`,
-port 5025) so the not-yet-ported routes work. Check everything is up:
+The .NET backend isn't needed to run the app any more; start it
+(`dotnet run --project ../backend/src/SimartBackend.Api`, port 5025) only for
+the parity scripts. Check everything is up:
 
 ```bash
 curl http://localhost:8080/readyz
@@ -140,13 +161,15 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 
 | Variable | Used by | Notes |
 |---|---|---|
-| `DATABASE_URL` | identity, site, family | the shared Neon DB; add `channel_binding=disable` |
-| `JWT_SIGNING_KEY` | identity, site, family | must equal the .NET backend's `Jwt:SigningKey` |
-| `JWT_ISSUER`, `JWT_AUDIENCE` | identity, site, family | default `SimartBackend` / `SimartFrontend` |
+| `DATABASE_URL` | all but gateway | the shared Neon DB; add `channel_binding=disable` |
+| `JWT_SIGNING_KEY` | all but gateway | must equal the .NET backend's `Jwt:SigningKey` |
+| `JWT_ISSUER`, `JWT_AUDIENCE` | all but gateway | default `SimartBackend` / `SimartFrontend` |
+| `YOUTUBE_API_KEY` | content | YouTube Data API v3; only sync / verify / import need it |
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `FRONTEND_BASE_URL` | identity | password-reset email |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional, fresh databases only |
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
-| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `LEGACY_URL` | gateway | `LEGACY_URL` empty disables the fallback |
+| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL` | gateway | the services' base URLs |
+| `LEGACY_URL` | gateway | optional .NET fallback; empty disables it |
 | `CORS_ALLOWED_ORIGINS` | gateway | comma-separated |
 
 ## Code layout
@@ -157,6 +180,8 @@ internal/gateway             routing table, reverse proxies, CORS
 internal/identity            accounts service (handlers, store, Resend mailer)
 internal/site                books + contact (validation, handlers, store, seed)
 internal/family              habits/XP, focus, leagues, wallet, games, social, watch progress
+internal/content             playlists, videos, YouTube Data API client
+internal/partners            vouchers, reward proposals
 internal/platform/auth       JWT issue/verify + Require middleware
 internal/platform/password   ASP.NET Identity-compatible PBKDF2
 internal/platform/httpx      JSON helpers, middleware, server runner
@@ -166,6 +191,7 @@ internal/platform/config     env + .env loading
 internal/platform/dates      calendar dates (.NET DateOnly on the wire)
 scripts/parity_test.py       Go vs .NET parity, identity + site (writes test data, cleans up)
 scripts/parity_family.py     Go vs .NET parity, family (writes test data, cleans up)
+scripts/parity_content_partners.py  Go vs .NET parity, content + partners (same)
 ```
 
 Standard library `net/http` routing (Go 1.22 patterns), `log/slog` JSON logs,
@@ -179,22 +205,29 @@ go test ./...
 
 Unit tests cover routing, CORS, tokens, password-hash compatibility (including
 a hash produced by .NET), book and contact validation, price rounding, the
-rate limiter, social handles (.NET byte order), game XP, the streak bonus and
-the weekly streak. The two `scripts/parity_*.py` are the end-to-end checks
-against the real database and the .NET backend.
+rate limiter, social handles (.NET byte order), game XP, the streak bonus,
+the weekly streak, video durations (ISO 8601 and display format) and the
+reward-proposal validation and change note. The three `scripts/parity_*.py`
+are the end-to-end checks against the real database and the .NET backend.
 
 ## Security notes
 
 - Services trust `X-Client-IP` (set by the gateway, which overwrites any
   client-sent value) for rate limiting, so **only the gateway may be
-  publicly reachable**. Keep identity and site on a private network.
+  publicly reachable**. Keep the services on a private network.
 - The contact-form rate limit is per instance (in memory). Move it to Redis
   before running more than one site instance.
+- **Known, inherited from .NET:** a playlist registered with a YouTube id that
+  doesn't exist (a typo) makes `POST /api/content/sync` fail with a 500 on
+  both backends, because YouTube rejects the whole scan. Deleting that
+  playlist fixes it.
 
 ## Migration plan
 
 1. **Phase 1 (done):** gateway, identity, site; frontend can point at the gateway.
 2. **Phase 2 (done):** family dashboard service (habits, focus, leagues, wallet, games, social, watch progress).
-3. **Phase 3:** content (YouTube) and partners (vouchers, proposals); move voucher issuing behind the partners service.
-4. **Phase 4:** retire the .NET backend: drop `LEGACY_URL`, move schema
-   ownership to per-service migrations, drop the legacy `books.author_*` columns.
+3. **Phase 3 (done):** content (YouTube) and partners (vouchers, proposals). Every route is now served by Go.
+4. **Phase 4:** switch the frontend and the deployment to the gateway; retire
+   the .NET backend: drop `LEGACY_URL`, move schema ownership to per-service
+   migrations, drop the legacy `books.author_*` columns, and replace the
+   cross-service writes above with outbox events.

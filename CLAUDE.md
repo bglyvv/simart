@@ -54,7 +54,26 @@ database and tables** (each service owns its tables), **one phase at a time**.
   `vouchers`) are listed in `backend-go/README.md` "Service boundaries".
   One behaviour change on purpose: XP spends are transactional with a
   per-child advisory lock (no double spending), which .NET didn't guard.
-  Remaining for phase 3: content (YouTube) and partners (vouchers, proposals).
+- **Phase 3 is built** (not deployed): `content` (playlists/videos, the real
+  YouTube sync and review, import, cascade delete/restore, move) and
+  `partners` (QR vouchers, reward proposals). **Every .NET route is now served
+  by a Go service**; the gateway's `LEGACY_URL` fallback is only a safety net.
+  Verified by `backend-go/scripts/parity_content_partners.py` (93 checks vs
+  .NET, including a real YouTube sync compared on both; disposable data cleaned
+  up) and a frontend run through the gateway **with the .NET backend
+  stopped** (login, video library, redeem → QR voucher, partner lookup and
+  fulfil, partner proposal, admin content + "Silinmiş" + proposal decline).
+  All three parity suites: 270/270. Ports: content 8085, partners 8086 (local
+  `.env` also holds `YOUTUBE_API_KEY`). New boundary exception: partners
+  writes `rewards` when a proposal is published (see the README).
+- The DB pool uses pgx `QueryExecModeExec` (one round trip per statement, like
+  Npgsql); the default prepare-first mode made writes ~2x slower than .NET
+  against the far-away Neon region (`us-west-2`).
+- Remaining (phase 4): point the frontend/deployment at the gateway, retire
+  .NET, move schema ownership to per-service migrations.
+- Seen during phase 3 testing, left as found: the real "Tədbirlər" playlist
+  is soft-deleted (since 2026-11-24, before this work), so admin shows 4
+  playlists, not 5.
 - **Not verified:** the Docker image build (no Docker daemon access on the dev
   machine) and real password-reset email delivery through the Go service.
 

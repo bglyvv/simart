@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,13 +26,22 @@ func Open(ctx context.Context, url string, maxConns int32) (*pgxpool.Pool, error
 	}
 	cfg.MaxConns = maxConns
 	cfg.MaxConnIdleTime = 5 * time.Minute
+	// One round trip per statement, like Npgsql. pgx's default prepares each
+	// new statement on each connection first (an extra round trip), and with
+	// low traffic connections idle out before that cache pays off.
+	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
 	// Scan timestamptz as UTC (pgx defaults to the machine's local zone), so
 	// JSON times look the same whichever host a service runs on.
 	cfg.AfterConnect = func(_ context.Context, conn *pgx.Conn) error {
-		conn.TypeMap().RegisterType(&pgtype.Type{
+		tm := conn.TypeMap()
+		tm.RegisterType(&pgtype.Type{
 			Name: "timestamptz", OID: pgtype.TimestamptzOID,
 			Codec: &pgtype.TimestamptzCodec{ScanLocation: time.UTC},
 		})
+		// Exec mode doesn't ask the server for parameter types, so name them
+		// for Go types pgx can't infer on its own (uuid lists in "= ANY($1)").
+		tm.RegisterDefaultPgType(uuid.UUID{}, "uuid")
+		tm.RegisterDefaultPgType([]uuid.UUID{}, "_uuid")
 		return nil
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)

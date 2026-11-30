@@ -160,6 +160,11 @@ func AdminID(r *http.Request) (uuid.UUID, bool) {
 	return claimUUID(r, func(c *Claims) string { return c.AdminID })
 }
 
+// PartnerID is the caller's partnerId claim, if it is a partner token.
+func PartnerID(r *http.Request) (uuid.UUID, bool) {
+	return claimUUID(r, func(c *Claims) string { return c.PartnerID })
+}
+
 // Subject is the token's sub (the parent id for a family token).
 func Subject(r *http.Request) (uuid.UUID, bool) {
 	return claimUUID(r, func(c *Claims) string { return c.Subject })

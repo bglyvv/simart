@@ -20,11 +20,11 @@ services:
       IDENTITY_URL: http://identity:8080
       SITE_URL: http://site:8080
       FAMILY_URL: http://family:8080
-      # The not-yet-ported routes still go to the .NET backend. Run it on the
-      # host (dotnet run, port 5025) or point this at the deployed one.
-      LEGACY_URL: ${LEGACY_URL_FROM_DOCKER:-http://host.docker.internal:5025}
-    extra_hosts: ["host.docker.internal:host-gateway"]
-    depends_on: [identity, site, family]
+      CONTENT_URL: http://content:8080
+      PARTNERS_URL: http://partners:8080
+      # Every route is served by a Go service; the .NET fallback is off.
+      LEGACY_URL: ""
+    depends_on: [identity, site, family, content, partners]
 
   identity:
     <<: *service
@@ -47,5 +47,21 @@ services:
     build:
       context: .
       args: { SERVICE: family }
+    environment:
+      PORT: "8080"
+
+  content:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE: content }
+    environment:
+      PORT: "8080"
+
+  partners:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE: partners }
     environment:
       PORT: "8080"

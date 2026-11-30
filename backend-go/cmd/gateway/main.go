@@ -26,6 +26,8 @@ func run() error {
 			gateway.Identity: config.String("IDENTITY_URL", "http://localhost:8081"),
 			gateway.Site:     config.String("SITE_URL", "http://localhost:8082"),
 			gateway.Family:   config.String("FAMILY_URL", "http://localhost:8084"),
+			gateway.Content:  config.String("CONTENT_URL", "http://localhost:8085"),
+			gateway.Partners: config.String("PARTNERS_URL", "http://localhost:8086"),
 			// Empty disables the fallback to the .NET backend.
 			gateway.Legacy: config.String("LEGACY_URL", ""),
 		},

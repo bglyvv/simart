@@ -10,7 +10,8 @@ import (
 
 func newTestGateway(t *testing.T, legacy bool) *Gateway {
 	t.Helper()
-	ups := map[string]string{Identity: "http://identity.test", Site: "http://site.test", Family: "http://family.test"}
+	ups := map[string]string{Identity: "http://identity.test", Site: "http://site.test", Family: "http://family.test",
+		Content: "http://content.test", Partners: "http://partners.test"}
 	if legacy {
 		ups[Legacy] = "http://legacy.test"
 	}
@@ -38,14 +39,17 @@ func TestMatch(t *testing.T) {
 		"/api/contact/messages":                  Site,
 		"/api/admin/contact-messages":            Site,
 		"/api/admin/contact-messages/abc/read":   Site,
-		"/api/partners/vouchers/ABC":             Legacy, // partners service not ported yet
 		"/api/admin/login/extra":                 Legacy, // exact route only
 		"/api/habits/categories":                 Family,
 		"/api/social/posts/x/comments":           Family,
 		"/api/content/children/x/watch-progress": Family,
 		"/api/wallet/donation-campaigns":         Family,
-		"/api/content/playlists":                 Legacy,
-		"/api/admin/reward-proposals":            Legacy,
+		"/api/content/playlists":                 Content,
+		"/api/content/sync":                      Content,
+		"/api/partners/vouchers/ABC":             Partners,
+		"/api/partners/reward-proposals":         Partners,
+		"/api/admin/reward-proposals/x/accept":   Partners,
+		"/api/unknown/thing":                     Legacy, // not owned by any service
 		"/api/booksx":                            Legacy, // prefix boundary
 		"/not-api":                               "",
 	}
@@ -58,11 +62,11 @@ func TestMatch(t *testing.T) {
 
 func TestNoLegacyMeans404(t *testing.T) {
 	g := newTestGateway(t, false)
-	if got := g.Match("/api/partners/vouchers/X"); got != "" {
+	if got := g.Match("/api/unknown/thing"); got != "" {
 		t.Fatalf("without LEGACY_URL unported routes should not match, got %q", got)
 	}
 	rec := httptest.NewRecorder()
-	g.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/partners/vouchers/X", nil))
+	g.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/unknown/thing", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
 	}
@@ -78,7 +82,7 @@ func TestProxyAndCORS(t *testing.T) {
 	defer upstream.Close()
 
 	g, err := New(Config{
-		Upstreams:      map[string]string{Identity: upstream.URL, Site: upstream.URL, Family: upstream.URL},
+		Upstreams:      map[string]string{Identity: upstream.URL, Site: upstream.URL, Family: upstream.URL, Content: upstream.URL, Partners: upstream.URL},
 		Routes:         DefaultRoutes,
 		AllowedOrigins: []string{"http://localhost:5173"},
 	})

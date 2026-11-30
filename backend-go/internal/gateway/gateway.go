@@ -24,12 +24,13 @@ import (
 	"simart/internal/platform/httpx"
 )
 
-// Upstream names. Phase 3 services (content, partners) get added here as
-// they are built; until then their routes go to Legacy.
+// Upstream names.
 const (
 	Identity = "identity"
 	Site     = "site"
 	Family   = "family"
+	Content  = "content"
+	Partners = "partners"
 	Legacy   = "legacy"
 )
 
@@ -66,9 +67,15 @@ var DefaultRoutes = []Route{
 	{Prefix: "/api/social", Upstream: Family},
 	{Prefix: "/api/content/children", Upstream: Family}, // a child's watch progress
 
-	// Not ported yet (phase 3), served by Legacy through the fallback:
-	//   content:  /api/content/* (playlists, YouTube sync and review)
-	//   partners: /api/partners/* (except login), /api/admin/reward-proposals
+	// content — playlists and videos, the YouTube sync and review
+	{Prefix: "/api/content", Upstream: Content},
+
+	// partners — QR vouchers and reward proposals (partner login is identity's)
+	{Prefix: "/api/partners", Upstream: Partners},
+	{Prefix: "/api/admin/reward-proposals", Upstream: Partners},
+
+	// Every .NET route is now served by a Go service; Legacy only catches
+	// anything unexpected while both backends run.
 }
 
 // Config configures the gateway.
