@@ -17,6 +17,36 @@ working in. Every relative path mentioned elsewhere in this file (e.g.
 `src/lib/icons.tsx`) is relative to `frontend/`, not the repo root — run
 `npm` commands from inside `frontend/`.
 
+## Go backend migration (`backend-go/`) — microservices, in progress
+
+Requested explicitly: migrate the backend to Go as microservices in a new
+folder, keeping `backend/`, with the parental-control dashboards and the index
+page as separate services. Decisions made with the user: **6 services**
+(gateway, identity, site, family dashboard, content, partners), **the same Neon
+database and tables** (each service owns its tables), **one phase at a time**.
+
+- **Phase 1 is built** (not deployed): `gateway`, `identity` (all logins,
+  signup, PINs, profile-change requests, password reset, the admin account
+  directory) and `site` (the index page's books + the contact form). Full
+  design, routes, ownership and run instructions: `backend-go/README.md`.
+- **The gateway falls back to the .NET backend** (`LEGACY_URL`) for every
+  route not ported yet, so the frontend works fully when pointed at the gateway
+  (`VITE_API_BASE_URL=http://localhost:8080`, e.g. in a git-ignored
+  `frontend/.env.development.local`). The committed frontend config still
+  points at the .NET backend.
+- **Wire- and data-compatible with .NET** while both run: same JSON/status
+  codes/error texts, ASP.NET Identity PBKDF2 hashes, the same HS256 JWTs (shared
+  `Jwt:SigningKey`). EF migrations in `backend/` still own the schema. Verified by
+  `backend-go/scripts/parity_test.py` (98 checks vs the running .NET backend,
+  disposable data cleaned up) and a real frontend signup → add child →
+  habits (legacy) run through the gateway.
+- `backend-go/.env` (git-ignored) holds local secrets; it was generated from the
+  .NET user-secrets. The DSN needs `channel_binding=disable` (same Neon gotcha
+  as Npgsql). Port 8082 is reserved by Windows on the dev machine, so the local
+  `.env` runs site on `SITE_PORT=8083`.
+- **Not verified:** the Docker image build (no Docker daemon access on the dev
+  machine) and real password-reset email delivery through the Go service.
+
 ## What this project is
 
 SİMART is an Azerbaijani-language family app for kids' digital wellbeing:

@@ -1,0 +1,257 @@
+// Package gateway is the single public entry point. The frontend talks only
+// to the gateway; it routes each request to the service that owns that part
+// of the API, and handles CORS in one place.
+//
+// The migration from the .NET backend is incremental ("strangler fig"):
+// routes not yet ported to a Go service fall through to the legacy backend,
+// so the app keeps working fully while services move over one by one.
+package gateway
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"sort"
+	"strings"
+	"time"
+
+	"simart/internal/platform/httpx"
+)
+
+// Upstream names. Phase 2+ services (family, content, partners) get added
+// here as they are built; until then their routes go to Legacy.
+const (
+	Identity = "identity"
+	Site     = "site"
+	Legacy   = "legacy"
+)
+
+// Route sends requests whose path equals Prefix, or starts with Prefix + "/"
+// (unless Exact), to Upstream. The longest matching prefix wins.
+type Route struct {
+	Prefix   string
+	Exact    bool
+	Upstream string
+}
+
+// DefaultRoutes is the routing table. Anything under /api not listed here
+// goes to the legacy backend (when one is configured).
+var DefaultRoutes = []Route{
+	// identity — every account type, PINs, password reset, admin directory
+	{Prefix: "/api/identity", Upstream: Identity},
+	{Prefix: "/api/admin/login", Exact: true, Upstream: Identity},
+	{Prefix: "/api/partners/login", Exact: true, Upstream: Identity},
+	{Prefix: "/api/admin/families", Upstream: Identity},
+	{Prefix: "/api/admin/parents", Upstream: Identity},
+	{Prefix: "/api/admin/children", Upstream: Identity},
+
+	// site — the public website: landing-page books and the contact form
+	{Prefix: "/api/books", Upstream: Site},
+	{Prefix: "/api/contact", Upstream: Site},
+	{Prefix: "/api/admin/contact-messages", Upstream: Site},
+
+	// Not ported yet (phase 2+), served by Legacy through the fallback:
+	//   family dashboard: /api/habits, /api/focus, /api/leagues, /api/wallet,
+	//                     /api/games, /api/social, /api/content/children/*
+	//   content:          /api/content/*
+	//   partners:         /api/partners/*, /api/admin/reward-proposals
+}
+
+// Config configures the gateway.
+type Config struct {
+	Upstreams      map[string]string // name -> base URL; Legacy may be empty
+	Routes         []Route
+	AllowedOrigins []string
+}
+
+// Gateway routes and proxies requests.
+type Gateway struct {
+	routes  []Route
+	proxies map[string]*httputil.ReverseProxy
+	origins map[string]bool
+	targets map[string]*url.URL
+}
+
+// New builds a Gateway. Every upstream a route points at must have a URL,
+// except Legacy, which just disables the fallback when empty.
+func New(cfg Config) (*Gateway, error) {
+	g := &Gateway{
+		proxies: map[string]*httputil.ReverseProxy{},
+		origins: map[string]bool{},
+		targets: map[string]*url.URL{},
+	}
+	for _, o := range cfg.AllowedOrigins {
+		g.origins[strings.TrimRight(o, "/")] = true
+	}
+	for name, raw := range cfg.Upstreams {
+		if raw == "" {
+			continue
+		}
+		u, err := url.Parse(raw)
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			return nil, fmt.Errorf("upstream %s: invalid URL %q", name, raw)
+		}
+		g.targets[name] = u
+		g.proxies[name] = newProxy(name, u)
+	}
+	for _, rt := range cfg.Routes {
+		if _, ok := g.proxies[rt.Upstream]; !ok {
+			return nil, fmt.Errorf("route %s points at upstream %q, which has no URL", rt.Prefix, rt.Upstream)
+		}
+	}
+	g.routes = append([]Route(nil), cfg.Routes...)
+	sort.SliceStable(g.routes, func(i, j int) bool { return len(g.routes[i].Prefix) > len(g.routes[j].Prefix) })
+	return g, nil
+}
+
+// Match returns the upstream for a path, or "" when nothing serves it.
+func (g *Gateway) Match(path string) string {
+	for _, rt := range g.routes {
+		if path == rt.Prefix || (!rt.Exact && strings.HasPrefix(path, rt.Prefix+"/")) {
+			return rt.Upstream
+		}
+	}
+	if _, ok := g.proxies[Legacy]; ok && strings.HasPrefix(path, "/api/") {
+		return Legacy
+	}
+	return ""
+}
+
+// ServeHTTP handles CORS, then proxies.
+func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case "/healthz":
+		httpx.Health(w, r)
+		return
+	case "/readyz":
+		g.ready(w, r)
+		return
+	}
+
+	origin := strings.TrimRight(r.Header.Get("Origin"), "/")
+	allowed := origin != "" && g.origins[origin]
+	if allowed {
+		h := w.Header()
+		h.Set("Access-Control-Allow-Origin", origin)
+		h.Add("Vary", "Origin")
+	}
+	if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
+		g.preflight(w, r, allowed)
+		return
+	}
+
+	upstream := g.Match(r.URL.Path)
+	if upstream == "" {
+		httpx.Error(w, http.StatusNotFound, "Not found.")
+		return
+	}
+	g.proxies[upstream].ServeHTTP(w, r)
+}
+
+func (g *Gateway) preflight(w http.ResponseWriter, r *http.Request, allowed bool) {
+	if !allowed {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	h := w.Header()
+	h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+	if req := r.Header.Get("Access-Control-Request-Headers"); req != "" {
+		h.Set("Access-Control-Allow-Headers", req)
+	}
+	h.Set("Access-Control-Max-Age", "600")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ready reports each upstream's /healthz (Legacy only when configured).
+func (g *Gateway) ready(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	status := map[string]string{}
+	ok := true
+	for name, u := range g.targets {
+		path := "/healthz"
+		if name == Legacy {
+			path = "/api/books" // the .NET backend has no health endpoint; any cheap open GET will do
+		}
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u.JoinPath(path).String(), nil)
+		resp, err := http.DefaultClient.Do(req)
+		switch {
+		case err != nil:
+			status[name], ok = "down", false
+		case resp.StatusCode >= 500:
+			status[name], ok = resp.Status, false
+			resp.Body.Close()
+		default:
+			status[name] = "ok"
+			resp.Body.Close()
+		}
+	}
+	code := http.StatusOK
+	if !ok {
+		code = http.StatusServiceUnavailable
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(status)
+}
+
+// clientIP: behind a hosting proxy (Render), the proxy appends the real client
+// address as the LAST X-Forwarded-For entry; earlier entries are client-
+// supplied and could be spoofed. Without the header, the TCP peer.
+func clientIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		parts := strings.Split(xff, ",")
+		return strings.TrimSpace(parts[len(parts)-1])
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+func newProxy(name string, target *url.URL) *httputil.ReverseProxy {
+	transport := &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		MaxIdleConnsPerHost:   32,
+		IdleConnTimeout:       90 * time.Second,
+		ResponseHeaderTimeout: 60 * time.Second, // the legacy backend can take ~30 s to wake on Render
+	}
+	return &httputil.ReverseProxy{
+		Transport: transport,
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			ip := clientIP(pr.In)
+			pr.SetURL(target)
+			pr.SetXForwarded()
+			// The one client address services trust (always overwritten here).
+			pr.Out.Header.Set("X-Client-IP", ip)
+			if id := pr.In.Header.Get(httpx.RequestIDHeader); id != "" {
+				pr.Out.Header.Set(httpx.RequestIDHeader, id)
+			}
+		},
+		ModifyResponse: func(resp *http.Response) error {
+			// CORS is the gateway's job; drop upstream headers so a browser
+			// never sees two Access-Control-Allow-Origin values.
+			for k := range resp.Header {
+				if strings.HasPrefix(http.CanonicalHeaderKey(k), "Access-Control-") {
+					resp.Header.Del(k)
+				}
+			}
+			return nil
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if errors.Is(err, context.Canceled) {
+				return // client went away
+			}
+			slog.ErrorContext(r.Context(), "upstream error", "upstream", name, "path", r.URL.Path, "err", err)
+			httpx.Error(w, http.StatusBadGateway, "Service unavailable.")
+		},
+	}
+}
