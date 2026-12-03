@@ -447,6 +447,7 @@ type assignmentDTO struct {
 	ClassName      *string    `json:"className"`
 	MinAge         *int       `json:"minAge"`
 	MaxAge         *int       `json:"maxAge"`
+	StartsAt       *time.Time `json:"startsAt"`
 	DueAt          *time.Time `json:"dueAt"`
 	CreatedAt      time.Time  `json:"createdAt"`
 	StartedCount   int        `json:"startedCount"`
@@ -459,7 +460,7 @@ func (s *Service) listAssignments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := s.pool.Query(r.Context(),
-		`SELECT a.id, a.class_id, c.name, a.min_age, a.max_age, a.due_at, a.created_at,
+		`SELECT a.id, a.class_id, c.name, a.min_age, a.max_age, a.starts_at, a.due_at, a.created_at,
 		        (SELECT count(*) FROM exam_attempts t WHERE t.assignment_id = a.id),
 		        (SELECT count(*) FROM exam_attempts t WHERE t.assignment_id = a.id AND t.submitted_at IS NOT NULL)
 		 FROM exam_assignments a LEFT JOIN classes c ON c.id = a.class_id
@@ -470,7 +471,7 @@ func (s *Service) listAssignments(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (assignmentDTO, error) {
 		var a assignmentDTO
-		err := row.Scan(&a.ID, &a.ClassID, &a.ClassName, &a.MinAge, &a.MaxAge, &a.DueAt, &a.CreatedAt,
+		err := row.Scan(&a.ID, &a.ClassID, &a.ClassName, &a.MinAge, &a.MaxAge, &a.StartsAt, &a.DueAt, &a.CreatedAt,
 			&a.StartedCount, &a.SubmittedCount)
 		return a, err
 	})
@@ -488,7 +489,9 @@ type assignmentIn struct {
 	ClassID *uuid.UUID `json:"classId"`
 	MinAge  *int       `json:"minAge"`
 	MaxAge  *int       `json:"maxAge"`
-	DueAt   *time.Time `json:"dueAt"`
+	// StartsAt: the exam can't be opened before this (null = right away).
+	StartsAt *time.Time `json:"startsAt"`
+	DueAt    *time.Time `json:"dueAt"`
 }
 
 // validateAssignment checks the parts that don't need the database.
@@ -510,8 +513,14 @@ func (a assignmentIn) validate(ownerType string, at time.Time) string {
 	if a.MinAge != nil && a.MaxAge != nil && *a.MinAge > *a.MaxAge {
 		return "Minimum yaş maksimumdan böyük ola bilməz."
 	}
+	if a.StartsAt != nil && !a.StartsAt.After(at) {
+		return "Başlama vaxtı gələcəkdə olmalıdır."
+	}
 	if a.DueAt != nil && !a.DueAt.After(at) {
 		return "Son tarix gələcəkdə olmalıdır."
+	}
+	if a.StartsAt != nil && a.DueAt != nil && !a.DueAt.After(*a.StartsAt) {
+		return "Son tarix başlama vaxtından sonra olmalıdır."
 	}
 	return ""
 }
@@ -554,12 +563,13 @@ func (s *Service) createAssignment(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	a := assignmentDTO{ID: uuid.New(), ClassID: in.ClassID, MinAge: in.MinAge, MaxAge: in.MaxAge, DueAt: in.DueAt, CreatedAt: now()}
+	a := assignmentDTO{ID: uuid.New(), ClassID: in.ClassID, MinAge: in.MinAge, MaxAge: in.MaxAge,
+		StartsAt: in.StartsAt, DueAt: in.DueAt, CreatedAt: now()}
 	tag, err := s.pool.Exec(ctx,
-		`INSERT INTO exam_assignments (id, exam_id, class_id, min_age, max_age, due_at, created_at)
-		 SELECT $1, $2, $3, $4, $5, $6, $7
+		`INSERT INTO exam_assignments (id, exam_id, class_id, min_age, max_age, due_at, created_at, starts_at)
+		 SELECT $1, $2, $3, $4, $5, $6, $7, $8
 		 WHERE NOT EXISTS (SELECT 1 FROM exam_assignments WHERE exam_id = $2 AND class_id IS NOT DISTINCT FROM $3)`,
-		a.ID, e.ID, a.ClassID, a.MinAge, a.MaxAge, a.DueAt, a.CreatedAt)
+		a.ID, e.ID, a.ClassID, a.MinAge, a.MaxAge, a.DueAt, a.CreatedAt, a.StartsAt)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return

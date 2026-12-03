@@ -7,12 +7,20 @@ import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import PinPad from '../components/ui/PinPad';
+import StartCountdown from '../components/exam/StartCountdown';
 import { useAppStore, type ChildProfile } from '../store/useAppStore';
 import { childExams, formatDateTime, formatScore, STATUS_LABEL, type ChildExam } from '../lib/examService';
 
 /** The child chosen in the exam panel on this tab (a refresh keeps it). The
  *  same key is read by PanelExamRoute in routes/Guards.tsx. */
 const PANEL_CHILD_KEY = 'simart-exam-panel-child';
+
+const GROUPS: { key: string; title: string; match: (e: ChildExam) => boolean }[] = [
+  { key: 'open', title: 'İndi yazıla bilər', match: (e) => e.status === 'new' || e.status === 'in_progress' },
+  { key: 'upcoming', title: 'Gələcək imtahanlar', match: (e) => e.status === 'upcoming' },
+  { key: 'done', title: 'Təhvil verilənlər', match: (e) => e.status === 'pending_review' || e.status === 'graded' },
+  { key: 'expired', title: 'Vaxtı keçənlər', match: (e) => e.status === 'expired' },
+];
 
 function readPanelChild(): string | null {
   try {
@@ -146,17 +154,23 @@ export default function ExamPanelPage() {
 function ExamList({ child, token, onOpen }: { child: ChildProfile; token: string; onOpen: (assignmentId: string) => void }) {
   const [exams, setExams] = useState<ChildExam[] | null>(null);
   const [error, setError] = useState('');
+  const [receivedAt, setReceivedAt] = useState(0); // when `exams` arrived (for start countdowns)
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!child.childId) return;
     let cancelled = false;
     childExams(child.childId, token, 'admin')
-      .then((list) => !cancelled && setExams(list))
+      .then((list) => {
+        if (cancelled) return;
+        setExams(list);
+        setReceivedAt(Date.now());
+      })
       .catch((err) => !cancelled && setError(err instanceof Error ? err.message : 'Yüklənmədi.'));
     return () => {
       cancelled = true;
     };
-  }, [child.childId, token]);
+  }, [child.childId, token, reload]);
 
   return (
     <>
@@ -179,51 +193,69 @@ function ExamList({ child, token, onOpen }: { child: ChildProfile; token: string
           <p className="mt-1 text-body-sm text-text-500">SİMART yeni imtahan təyin edəndə burada görünəcək.</p>
         </Card>
       ) : (
-        <div className="flex flex-col gap-3">
-          {exams.map((e) => (
-            <button
-              key={e.assignmentId}
-              onClick={() => e.status !== 'expired' && onOpen(e.assignmentId)}
-              disabled={e.status === 'expired'}
-              className="text-left disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Card padding="md" className="flex items-center gap-4 transition-shadow hover:shadow-float">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold text-text-900">{e.title}</p>
-                    <Badge tone={e.status === 'graded' ? 'green' : e.status === 'pending_review' ? 'amber' : 'purple'}>
-                      {e.status === 'graded' && !e.resultsVisible ? 'Təhvil verilib' : STATUS_LABEL[e.status]}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-500">
-                    <span>{e.questionCount} sual</span>
-                    {e.timeLimitMinutes && (
-                      <span className="flex items-center gap-1">
-                        <Clock size={12} /> {e.timeLimitMinutes} dəq
-                      </span>
-                    )}
-                    {e.dueAt && e.status !== 'graded' && (
-                      <span className="flex items-center gap-1">
-                        <CalendarClock size={12} /> {formatDateTime(e.dueAt)}
-                      </span>
-                    )}
-                    {e.status === 'graded' && e.resultsVisible && (
-                      <span className="flex items-center gap-1 font-semibold text-text-900">
-                        <Trophy size={12} /> {formatScore(e.score)} / {e.maxScore} · +{e.xpAwarded} XP
-                      </span>
-                    )}
-                    {(e.status === 'pending_review' || (e.status === 'graded' && !e.resultsVisible)) && (
-                      <span className="flex items-center gap-1">
-                        <Hourglass size={12} /> {e.status === 'pending_review' ? 'Yoxlanılır' : 'Nəticələr elan olunandan sonra görünəcək'}
-                      </span>
-                    )}
-                  </p>
-                </div>
-                {e.status !== 'expired' && <ChevronRight size={18} className="shrink-0 text-text-400" />}
-              </Card>
-            </button>
-          ))}
-        </div>
+        GROUPS.map((g) => {
+          const list = exams.filter(g.match);
+          if (list.length === 0) return null;
+          return (
+            <section key={g.key} className="flex flex-col gap-3">
+              <h2 className="font-display text-body-lg font-semibold text-text-900">{g.title}</h2>
+              {list.map((e) => {
+                const locked = e.status === 'expired' || e.status === 'upcoming';
+                return (
+                  <button
+                    key={e.assignmentId}
+                    onClick={() => !locked && onOpen(e.assignmentId)}
+                    disabled={locked}
+                    className={`text-left disabled:cursor-not-allowed ${e.status === 'expired' ? 'disabled:opacity-60' : ''}`}
+                  >
+                    <Card padding="md" className="flex items-center gap-4 transition-shadow hover:shadow-float">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-text-900">{e.title}</p>
+                          <Badge tone={e.status === 'graded' ? 'green' : e.status === 'pending_review' ? 'amber' : 'purple'}>
+                            {e.status === 'graded' && !e.resultsVisible ? 'Təhvil verilib' : STATUS_LABEL[e.status]}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-500">
+                          <span>{e.questionCount} sual</span>
+                          {e.timeLimitMinutes && (
+                            <span className="flex items-center gap-1">
+                              <Clock size={12} /> {e.timeLimitMinutes} dəq
+                            </span>
+                          )}
+                          {e.status === 'upcoming' && e.startsAt && e.startsInMs != null && (
+                            <StartCountdown
+                              startsAt={e.startsAt}
+                              startsInMs={e.startsInMs}
+                              receivedAt={receivedAt}
+                              onOpen={() => setReload((n) => n + 1)}
+                            />
+                          )}
+                          {e.dueAt && e.status !== 'graded' && (
+                            <span className="flex items-center gap-1">
+                              <CalendarClock size={12} /> {formatDateTime(e.dueAt)}
+                            </span>
+                          )}
+                          {e.status === 'graded' && e.resultsVisible && (
+                            <span className="flex items-center gap-1 font-semibold text-text-900">
+                              <Trophy size={12} /> {formatScore(e.score)} / {e.maxScore} · +{e.xpAwarded} XP
+                            </span>
+                          )}
+                          {(e.status === 'pending_review' || (e.status === 'graded' && !e.resultsVisible)) && (
+                            <span className="flex items-center gap-1">
+                              <Hourglass size={12} /> {e.status === 'pending_review' ? 'Yoxlanılır' : 'Nəticələr elan olunandan sonra görünəcək'}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      {!locked && <ChevronRight size={18} className="shrink-0 text-text-400" />}
+                    </Card>
+                  </button>
+                );
+              })}
+            </section>
+          );
+        })
       )}
     </>
   );

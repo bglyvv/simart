@@ -195,7 +195,8 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 `internal/platform/migrate` applies a service's SQL files at start-up. Each
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
 `0001_teachers.sql`, `exam` has `0001_exam.sql` and
-`0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql`. Files run in name order, each
+`0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
+`0004_assignment_starts_at.sql`. Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -215,6 +216,12 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   0/O/1/I/L); a parent enters it for a child (`POST /api/classes/join`). A
   teacher assigns a published exam to a class; the admin assigns to all
   children, optionally an age range (from `children.date_of_birth`).
+- **Start time:** an assignment may have `startsAt` (admin and teacher alike;
+  it must be in the future, and a due date must come after it). Until then the
+  child's list (`GET /api/exam-children/{childId}`) reports the exam as
+  `status: "upcoming"` with `startsAt` and `startsInMs` (time left, measured on
+  the server), and `start` answers 409 "İmtahan hələ başlamayıb.". Once the time
+  passes it is `new` with no other change.
 - **Taking:** `POST /api/exam-assignments/{id}/start` returns the questions
   without the answers; one attempt per assignment; an optional time limit and
   due date are enforced on the server (30 s grace).

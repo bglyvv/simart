@@ -13,6 +13,7 @@ import XpBurst from '../components/ui/XpBurst';
 import ConnectionBanner from '../components/ui/ConnectionBanner';
 import ExamPanelShell from '../components/ExamPanelShell';
 import AttemptReview from '../components/exam/AttemptReview';
+import StartCountdown from '../components/exam/StartCountdown';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { bigCelebrate, celebrate } from '../lib/confetti';
 import { isOffline } from '../lib/net';
@@ -112,6 +113,7 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
   const online = useOnline();
 
   const [info, setInfo] = useState<ChildExam | null>(null);
+  const [infoAt, setInfoAt] = useState(0); // when `info` arrived (for the start countdown)
   const [attempt, setAttempt] = useState<AttemptStart | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
   const [index, setIndex] = useState(0);
@@ -146,6 +148,7 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
         }
         setError('');
         setInfo(found);
+        setInfoAt(Date.now());
         if ((found.status === 'graded' || found.status === 'pending_review') && found.attemptId) {
           const r = await getAttempt(found.attemptId, token);
           if (!cancelled) {
@@ -452,11 +455,21 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
               <ul className="flex flex-col gap-1.5 text-body-sm text-text-700">
                 <li>• {info.questionCount} sual, cəmi {info.maxScore} bal</li>
                 <li>• {info.timeLimitMinutes ? `${info.timeLimitMinutes} dəqiqə vaxtın var — başlayandan sonra saat işləyir` : 'Vaxt limiti yoxdur'}</li>
+                {info.startsAt && <li>• Başlama vaxtı: {formatDateTime(info.startsAt)}</li>}
                 {info.dueAt && <li>• Son tarix: {formatDateTime(info.dueAt)}</li>}
                 <li>• İmtahanı bir dəfə təhvil vermək olar</li>
                 <li>• Cavabların avtomatik yadda saxlanılır — internet kəsilsə belə itməz</li>
               </ul>
-              <Button onClick={begin} disabled={busy} size="lg">
+              {info.status === 'upcoming' && info.startsAt && info.startsInMs != null && (
+                <StartCountdown
+                  big
+                  startsAt={info.startsAt}
+                  startsInMs={info.startsInMs}
+                  receivedAt={infoAt}
+                  onOpen={() => setReload((n) => n + 1)}
+                />
+              )}
+              <Button onClick={begin} disabled={busy || info.status === 'upcoming'} size="lg">
                 {info.status === 'in_progress' ? 'Davam et' : 'Başla'} <ArrowRight size={18} />
               </Button>
             </Card>

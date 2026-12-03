@@ -20,8 +20,8 @@ const selectClass =
   'h-12 w-full rounded-sm border border-border bg-surface px-3 text-body text-text-900 outline-none focus:border-primary';
 
 /** Assign a published exam. A teacher picks one of their classes; the admin
- *  assigns to all children, optionally only an age range. Both can set a due
- *  date. Existing assignments are listed (removable until someone starts). */
+ *  assigns to all children, optionally only an age range. Both can set a
+ *  start time (children see it as upcoming until then) and a due date. Existing assignments are listed (removable until someone starts). */
 export default function AssignModal({
   exam,
   role,
@@ -40,6 +40,7 @@ export default function AssignModal({
   const [classId, setClassId] = useState('');
   const [minAge, setMinAge] = useState('');
   const [maxAge, setMaxAge] = useState('');
+  const [startsAt, setStartsAt] = useState('');
   const [dueAt, setDueAt] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -74,6 +75,7 @@ export default function AssignModal({
       if (minAge) input.minAge = Number(minAge);
       if (maxAge) input.maxAge = Number(maxAge);
     }
+    if (startsAt) input.startsAt = new Date(startsAt).toISOString();
     if (dueAt) input.dueAt = new Date(dueAt).toISOString();
     setSaving(true);
     try {
@@ -81,6 +83,8 @@ export default function AssignModal({
       const className = classes.find((c) => c.id === a.classId)?.name ?? null;
       setAssignments((list) => [...(list ?? []), { ...a, className }]);
       setClassId('');
+      setStartsAt('');
+      setDueAt('');
       toast.success('İmtahan təyin olundu.');
       onChanged();
     } catch (err) {
@@ -122,6 +126,7 @@ export default function AssignModal({
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-text-900">{label(a)}</p>
                     <p className="text-caption text-text-500">
+                      {a.startsAt ? `Başlayır: ${formatDateTime(a.startsAt)} · ` : ''}
                       {a.dueAt ? `Son tarix: ${formatDateTime(a.dueAt)} · ` : ''}
                       {a.submittedCount} təhvil / {a.startedCount} başlayıb
                     </p>
@@ -160,10 +165,21 @@ export default function AssignModal({
               <Input type="number" min={3} max={18} value={maxAge} onChange={(e) => setMaxAge(e.target.value)} placeholder="ən çox" className="w-24" />
             </div>
           )}
-          <label className="block">
-            <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Son tarix (istəyə bağlı)</span>
-            <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
-          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Başlama vaxtı (istəyə bağlı)</span>
+              <Input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Son tarix (istəyə bağlı)</span>
+              <Input type="datetime-local" value={dueAt} min={startsAt || undefined} onChange={(e) => setDueAt(e.target.value)} />
+            </label>
+          </div>
+          {startsAt && (
+            <p className="text-caption text-text-500">
+              Başlama vaxtına qədər imtahan uşaqlara "Gələcək" kimi görünür, son 24 saatda geri sayım göstərilir və vaxt çatanda avtomatik açılır.
+            </p>
+          )}
           {role === 'admin' && (
             <p className="text-caption text-text-500">Admin imtahanı bütün uşaqlara (seçilsə, yalnız bu yaşda olanlara) görünür.</p>
           )}

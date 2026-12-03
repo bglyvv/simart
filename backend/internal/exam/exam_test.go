@@ -203,7 +203,7 @@ func TestValidateGrades(t *testing.T) {
 func TestAssignmentValidation(t *testing.T) {
 	at := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
 	class := uuid.New()
-	future, past := at.Add(time.Hour), at.Add(-time.Hour)
+	future, past, later := at.Add(time.Hour), at.Add(-time.Hour), at.Add(3*time.Hour)
 	six, ten := 6, 10
 	ok := []struct {
 		owner string
@@ -211,6 +211,8 @@ func TestAssignmentValidation(t *testing.T) {
 	}{
 		{ownerTeacher, assignmentIn{ClassID: &class}},
 		{ownerTeacher, assignmentIn{ClassID: &class, DueAt: &future}},
+		{ownerTeacher, assignmentIn{ClassID: &class, StartsAt: &future}},
+		{ownerAdmin, assignmentIn{StartsAt: &future, DueAt: &later}},
 		{ownerAdmin, assignmentIn{}},
 		{ownerAdmin, assignmentIn{MinAge: &six, MaxAge: &ten}},
 	}
@@ -228,6 +230,9 @@ func TestAssignmentValidation(t *testing.T) {
 		{ownerTeacher, assignmentIn{ClassID: &class, MinAge: &six}}, // teacher with ages
 		{ownerAdmin, assignmentIn{MinAge: &ten, MaxAge: &six}},      // min > max
 		{ownerTeacher, assignmentIn{ClassID: &class, DueAt: &past}},
+		{ownerAdmin, assignmentIn{StartsAt: &past}},                   // start in the past
+		{ownerAdmin, assignmentIn{StartsAt: &later, DueAt: &future}},  // due before start
+		{ownerAdmin, assignmentIn{StartsAt: &future, DueAt: &future}}, // due equal to start
 	}
 	for i, c := range bad {
 		if c.in.validate(c.owner, at) == "" {

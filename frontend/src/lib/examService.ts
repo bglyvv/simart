@@ -105,6 +105,8 @@ export interface Assignment {
   className: string | null;
   minAge: number | null;
   maxAge: number | null;
+  /** The exam can't be opened before this (null = right away). */
+  startsAt: string | null;
   dueAt: string | null;
   createdAt: string;
   startedCount: number;
@@ -115,6 +117,7 @@ export interface AssignmentInput {
   classId?: string;
   minAge?: number;
   maxAge?: number;
+  startsAt?: string;
   dueAt?: string;
 }
 
@@ -193,7 +196,8 @@ export interface ChildClass {
   joinedAt: string;
 }
 
-export type ChildExamStatus = 'new' | 'expired' | AttemptStatus;
+/** upcoming: assigned, but its start time hasn't come yet. */
+export type ChildExamStatus = 'upcoming' | 'new' | 'expired' | AttemptStatus;
 
 export interface ChildExam {
   assignmentId: string;
@@ -206,6 +210,10 @@ export interface ChildExam {
   className: string | null;
   dueAt: string | null;
   assignedAt: string;
+  /** When the exam opens (null = already open). */
+  startsAt: string | null;
+  /** Time left until it opens, measured on the server (null once open). */
+  startsInMs: number | null;
   attemptId: string | null;
   status: ChildExamStatus;
   score: number | null;
@@ -336,6 +344,7 @@ export function formatDateTime(iso: string | null | undefined): string {
 }
 
 export const STATUS_LABEL: Record<ChildExamStatus, string> = {
+  upcoming: 'Gələcək',
   new: 'Yeni',
   in_progress: 'Davam edir',
   pending_review: 'Yoxlanılır',

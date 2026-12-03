@@ -33,7 +33,7 @@ const childExamCols = `a.id, e.id, e.title, e.description, e.time_limit_minutes,
 	(SELECT count(*) FROM exam_questions q WHERE q.exam_id = e.id),
 	(SELECT coalesce(sum(q.points), 0) FROM exam_questions q WHERE q.exam_id = e.id),
 	c.name, a.due_at, a.created_at, t.id, t.status, t.score::float8, t.xp_awarded, t.started_at, t.submitted_at,
-	(e.show_results_immediately OR e.results_released_at IS NOT NULL), e.owner_type`
+	(e.show_results_immediately OR e.results_released_at IS NOT NULL), e.owner_type, a.starts_at`
 
 type childExamDTO struct {
 	AssignmentID     uuid.UUID  `json:"assignmentId"`
@@ -46,9 +46,15 @@ type childExamDTO struct {
 	ClassName        *string    `json:"className"`
 	DueAt            *time.Time `json:"dueAt"`
 	AssignedAt       time.Time  `json:"assignedAt"`
-	AttemptID        *uuid.UUID `json:"attemptId"`
-	// Status: new, in_progress, pending_review, graded, or expired (due date
-	// passed before it was started).
+	// StartsAt: when the exam opens (null = already open). StartsInMs is the
+	// time left until then, measured on the server so device clocks don't
+	// matter (null once open).
+	StartsAt   *time.Time `json:"startsAt"`
+	StartsInMs *int64     `json:"startsInMs"`
+	AttemptID  *uuid.UUID `json:"attemptId"`
+	// Status: upcoming (start time not reached), new, in_progress,
+	// pending_review, graded, or expired (due date passed before it was
+	// started).
 	Status      string     `json:"status"`
 	Score       *float64   `json:"score"`
 	XPAwarded   *int       `json:"xpAwarded"`
@@ -66,7 +72,7 @@ func scanChildExam(row pgx.Row, at time.Time) (childExamDTO, error) {
 	var status *string
 	err := row.Scan(&x.AssignmentID, &x.ExamID, &x.Title, &x.Description, &x.TimeLimitMinutes, &x.QuestionCount,
 		&x.MaxScore, &x.ClassName, &x.DueAt, &x.AssignedAt, &x.AttemptID, &status, &x.Score, &x.XPAwarded,
-		&x.StartedAt, &x.SubmittedAt, &x.ResultsVisible, &x.Source)
+		&x.StartedAt, &x.SubmittedAt, &x.ResultsVisible, &x.Source, &x.StartsAt)
 	if x.Source == ownerTeacher {
 		x.Source = "class"
 	}
@@ -76,6 +82,10 @@ func scanChildExam(row pgx.Row, at time.Time) (childExamDTO, error) {
 	switch {
 	case status != nil:
 		x.Status = *status
+	case x.StartsAt != nil && x.StartsAt.After(at):
+		x.Status = statusUpcoming
+		ms := x.StartsAt.Sub(at).Milliseconds()
+		x.StartsInMs = &ms
 	case x.DueAt != nil && at.After(*x.DueAt):
 		x.Status = "expired"
 	default:
@@ -180,6 +190,9 @@ func (s *Service) startAttempt(w http.ResponseWriter, r *http.Request) {
 		return
 	case "expired":
 		httpx.Error(w, http.StatusConflict, "İmtahanın son tarixi keçib.")
+		return
+	case statusUpcoming:
+		httpx.Error(w, http.StatusConflict, "İmtahan hələ başlamayıb.")
 		return
 	}
 	if x.AttemptID == nil {

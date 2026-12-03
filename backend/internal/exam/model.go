@@ -26,6 +26,8 @@ const (
 	statusInProgress    = "in_progress"
 	statusPendingReview = "pending_review"
 	statusGraded        = "graded"
+	// statusUpcoming: assigned, but its start time hasn't come (list only).
+	statusUpcoming = "upcoming"
 
 	// sourceExam tags exam XP in xp_transactions (family's ledger).
 	sourceExam = "exam_attempt"

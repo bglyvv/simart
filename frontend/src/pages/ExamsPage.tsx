@@ -6,11 +6,13 @@ import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import IconTile from '../components/ui/IconTile';
+import StartCountdown from '../components/exam/StartCountdown';
 import { Icon } from '../lib/icons';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { childExams, formatDateTime, formatScore, STATUS_LABEL, type ChildExam } from '../lib/examService';
 
 const GROUPS: { key: string; title: string; match: (e: ChildExam) => boolean }[] = [
+  { key: 'upcoming', title: 'Gələcək imtahanlar', match: (e) => e.status === 'upcoming' },
   { key: 'todo', title: 'Yazılacaq imtahanlar', match: (e) => e.status === 'new' || e.status === 'in_progress' },
   { key: 'review', title: 'Yoxlanılır', match: (e) => e.status === 'pending_review' },
   { key: 'done', title: 'Nəticələr', match: (e) => e.status === 'graded' },
@@ -28,17 +30,23 @@ export default function ExamsPage() {
   const token = parent?.token;
   const [exams, setExams] = useState<ChildExam[] | null>(null);
   const [error, setError] = useState('');
+  const [receivedAt, setReceivedAt] = useState(0); // when `exams` arrived (for start countdowns)
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!childId || !token) return;
     let cancelled = false;
     childExams(childId, token, 'class')
-      .then((list) => !cancelled && setExams(list))
+      .then((list) => {
+        if (cancelled) return;
+        setExams(list);
+        setReceivedAt(Date.now());
+      })
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
     };
-  }, [childId, token]);
+  }, [childId, token, reload]);
 
   return (
     <AppShell>
@@ -70,56 +78,67 @@ export default function ExamsPage() {
               <section key={g.key} className="flex flex-col gap-3">
                 <h2 className="font-display text-body-lg font-semibold text-text-900">{g.title}</h2>
                 <div className="grid gap-3 lg:grid-cols-2">
-                  {list.map((e) => (
-                    <button
-                      key={e.assignmentId}
-                      onClick={() => e.status !== 'expired' && navigate(`/imtahanlar/${e.assignmentId}`)}
-                      disabled={e.status === 'expired'}
-                      className="text-left disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <Card padding="md" className="flex items-center gap-4 transition-shadow hover:shadow-float">
-                        <IconTile icon={<Icon name={e.status === 'graded' ? 'trophy' : 'exam'} size={20} />} tint={e.status === 'graded' ? 'amber-100' : 'purple-100'} size="md" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate font-semibold text-text-900">{e.title}</p>
-                            <Badge tone={e.status === 'graded' ? 'green' : e.status === 'pending_review' ? 'amber' : 'purple'}>
-                              {STATUS_LABEL[e.status]}
-                            </Badge>
+                  {list.map((e) => {
+                    const locked = e.status === 'expired' || e.status === 'upcoming';
+                    return (
+                      <button
+                        key={e.assignmentId}
+                        onClick={() => !locked && navigate(`/imtahanlar/${e.assignmentId}`)}
+                        disabled={locked}
+                        className={`text-left disabled:cursor-not-allowed ${e.status === 'expired' ? 'disabled:opacity-60' : ''}`}
+                      >
+                        <Card padding="md" className="flex items-center gap-4 transition-shadow hover:shadow-float">
+                          <IconTile icon={<Icon name={e.status === 'graded' ? 'trophy' : 'exam'} size={20} />} tint={e.status === 'graded' ? 'amber-100' : 'purple-100'} size="md" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate font-semibold text-text-900">{e.title}</p>
+                              <Badge tone={e.status === 'graded' ? 'green' : e.status === 'pending_review' ? 'amber' : 'purple'}>
+                                {STATUS_LABEL[e.status]}
+                              </Badge>
+                            </div>
+                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-500">
+                              <span>{e.className ?? 'SİMART'}</span>
+                              <span>{e.questionCount} sual</span>
+                              {e.timeLimitMinutes && (
+                                <span className="flex items-center gap-1">
+                                  <Clock size={12} /> {e.timeLimitMinutes} dəq
+                                </span>
+                              )}
+                              {e.status === 'upcoming' && e.startsAt && e.startsInMs != null && (
+                                <StartCountdown
+                                  startsAt={e.startsAt}
+                                  startsInMs={e.startsInMs}
+                                  receivedAt={receivedAt}
+                                  onOpen={() => setReload((n) => n + 1)}
+                                />
+                              )}
+                              {e.dueAt && e.status !== 'graded' && (
+                                <span className="flex items-center gap-1">
+                                  <CalendarClock size={12} /> {formatDateTime(e.dueAt)}
+                                </span>
+                              )}
+                              {e.status === 'graded' && e.resultsVisible && (
+                                <span className="flex items-center gap-1 font-semibold text-text-900">
+                                  <Trophy size={12} /> {formatScore(e.score)} / {e.maxScore} · +{e.xpAwarded} XP
+                                </span>
+                              )}
+                              {e.status === 'pending_review' && (
+                                <span className="flex items-center gap-1">
+                                  <Hourglass size={12} /> Müəllim yoxlayır
+                                </span>
+                              )}
+                              {e.status === 'graded' && !e.resultsVisible && (
+                                <span className="flex items-center gap-1">
+                                  <Hourglass size={12} /> Nəticələr elan olunandan sonra görünəcək
+                                </span>
+                              )}
+                            </p>
                           </div>
-                          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-500">
-                            <span>{e.className ?? 'SİMART'}</span>
-                            <span>{e.questionCount} sual</span>
-                            {e.timeLimitMinutes && (
-                              <span className="flex items-center gap-1">
-                                <Clock size={12} /> {e.timeLimitMinutes} dəq
-                              </span>
-                            )}
-                            {e.dueAt && e.status !== 'graded' && (
-                              <span className="flex items-center gap-1">
-                                <CalendarClock size={12} /> {formatDateTime(e.dueAt)}
-                              </span>
-                            )}
-                            {e.status === 'graded' && e.resultsVisible && (
-                              <span className="flex items-center gap-1 font-semibold text-text-900">
-                                <Trophy size={12} /> {formatScore(e.score)} / {e.maxScore} · +{e.xpAwarded} XP
-                              </span>
-                            )}
-                            {e.status === 'pending_review' && (
-                              <span className="flex items-center gap-1">
-                                <Hourglass size={12} /> Müəllim yoxlayır
-                              </span>
-                            )}
-                            {e.status === 'graded' && !e.resultsVisible && (
-                              <span className="flex items-center gap-1">
-                                <Hourglass size={12} /> Nəticələr elan olunandan sonra görünəcək
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                        {e.status !== 'expired' && <ChevronRight size={18} className="shrink-0 text-text-400" />}
-                      </Card>
-                    </button>
-                  ))}
+                          {!locked && <ChevronRight size={18} className="shrink-0 text-text-400" />}
+                        </Card>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             );

@@ -2317,6 +2317,29 @@ Frontend:
     questions. In the browser: the editor controls, the splash on both
     screens, the bar shrinking, question 2 and the podium arriving without
     a host click.
+- **Exam start time** (requested next: "add option to give start date for
+  exam ... countdown when less than 24 hours ... automatically joinable"):
+  - The assign dialog (admin and teacher) has "Başlama vaxtı" next to "Son
+    tarix". Stored as `exam_assignments.starts_at` (exam migration `0004`).
+  - Before it, the child sees the exam under "Gələcək imtahanlar" (family
+    `/imtahanlar` and İmtahan paneli, which is now grouped too: İndi yazıla
+    bilər / Gələcək / Təhvil verilənlər / Vaxtı keçənlər). The card is locked
+    and shows the start date; in the last 24 hours it shows a live
+    "Başlamağa HH:MM:SS" (`components/exam/StartCountdown.tsx`, counting from
+    the server's `startsInMs` so the device clock doesn't matter).
+  - The exam's own page shows a big countdown with "Başla" disabled. At zero
+    the page reloads the list by itself and "Başla" turns on; the server
+    refuses an early start (409).
+  - Existing assignments can't be rescheduled: remove (allowed while nobody
+    has started) and assign again.
+  - **Verified:** unit tests for the validation, a 10-check script (past start
+    and due-before-start refused, upcoming with time left, early start 409,
+    open by itself once the time passes, then startable), and in the browser:
+    both card states, the big countdown reaching zero and "Başla" switching
+    on without a reload, the exam starting, and the new form fields. The
+    exam panel's grouping wasn't seen in the browser (only class exams were
+    used, to keep test data away from real children); it uses the same
+    component and status.
 - `formatDateTime` builds "3 dek, 10:39" by hand: browsers' `az-AZ` data has
   no short month names (it printed "M12").
 
