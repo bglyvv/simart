@@ -2,10 +2,10 @@
 //
 // Tokens are wire-compatible with the .NET backend's JwtAuthTokenService:
 // HS256 with one shared signing key, the same issuer and audience, `sub` +
-// `email`, and exactly one account claim — familyId (a parent), adminId or
-// partnerId. Those claim types are disjoint on purpose: one account type's
-// token can never pass another type's check. A token from either backend is
-// valid on both while they run side by side.
+// `email`, and exactly one account claim — familyId (a parent), adminId,
+// partnerId or teacherId (added after .NET; teachers never existed there).
+// Those claim types are disjoint on purpose: one account type's token can
+// never pass another type's check.
 package auth
 
 import (
@@ -33,6 +33,7 @@ type Claims struct {
 	FamilyID  string `json:"familyId,omitempty"`
 	AdminID   string `json:"adminId,omitempty"`
 	PartnerID string `json:"partnerId,omitempty"`
+	TeacherID string `json:"teacherId,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -66,6 +67,11 @@ func (t *Tokens) IssueAdmin(adminID uuid.UUID, email string) (string, error) {
 // IssuePartner is a partner's token: sub = partnerId, partnerId claim.
 func (t *Tokens) IssuePartner(partnerID uuid.UUID, email string) (string, error) {
 	return t.issue(partnerID, email, Claims{PartnerID: partnerID.String()})
+}
+
+// IssueTeacher is a teacher's token: sub = teacherId, teacherId claim.
+func (t *Tokens) IssueTeacher(teacherID uuid.UUID, email string) (string, error) {
+	return t.issue(teacherID, email, Claims{TeacherID: teacherID.String()})
 }
 
 func (t *Tokens) issue(subject uuid.UUID, email string, c Claims) (string, error) {
@@ -163,6 +169,11 @@ func AdminID(r *http.Request) (uuid.UUID, bool) {
 // PartnerID is the caller's partnerId claim, if it is a partner token.
 func PartnerID(r *http.Request) (uuid.UUID, bool) {
 	return claimUUID(r, func(c *Claims) string { return c.PartnerID })
+}
+
+// TeacherID is the caller's teacherId claim, if it is a teacher token.
+func TeacherID(r *http.Request) (uuid.UUID, bool) {
+	return claimUUID(r, func(c *Claims) string { return c.TeacherID })
 }
 
 // Subject is the token's sub (the parent id for a family token).

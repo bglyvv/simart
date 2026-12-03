@@ -31,6 +31,7 @@ const (
 	Family   = "family"
 	Content  = "content"
 	Partners = "partners"
+	Exam     = "exam"
 	Legacy   = "legacy"
 )
 
@@ -52,6 +53,8 @@ var DefaultRoutes = []Route{
 	{Prefix: "/api/admin/families", Upstream: Identity},
 	{Prefix: "/api/admin/parents", Upstream: Identity},
 	{Prefix: "/api/admin/children", Upstream: Identity},
+	{Prefix: "/api/teachers", Upstream: Identity},
+	{Prefix: "/api/admin/teachers", Upstream: Identity},
 
 	// site — the public website: landing-page books and the contact form
 	{Prefix: "/api/books", Upstream: Site},
@@ -73,6 +76,15 @@ var DefaultRoutes = []Route{
 	// partners — QR vouchers and reward proposals (partner login is identity's)
 	{Prefix: "/api/partners", Upstream: Partners},
 	{Prefix: "/api/admin/reward-proposals", Upstream: Partners},
+
+	// exam — exams, classes, grading and live quizzes (teacher login is identity's)
+	{Prefix: "/api/exams", Upstream: Exam},
+	{Prefix: "/api/exam-assignments", Upstream: Exam},
+	{Prefix: "/api/exam-attempts", Upstream: Exam},
+	{Prefix: "/api/exam-children", Upstream: Exam},
+	{Prefix: "/api/exam-grading", Upstream: Exam},
+	{Prefix: "/api/classes", Upstream: Exam},
+	{Prefix: "/api/quiz", Upstream: Exam},
 
 	// Every .NET route is now served by a Go service; Legacy only catches
 	// anything unexpected while both backends run.

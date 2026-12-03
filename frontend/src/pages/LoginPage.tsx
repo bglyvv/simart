@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, ShieldCheck, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -16,6 +16,9 @@ const { login } = data;
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  // ?next=/imtahan-paneli: where to go after login (only known in-app paths).
+  const [params] = useSearchParams();
+  const next = params.get('next') === '/imtahan-paneli' ? '/imtahan-paneli' : null;
   const setParent = useAppStore((s) => s.setParent);
   const setChildren = useAppStore((s) => s.setChildren);
 
@@ -68,7 +71,7 @@ export default function LoginPage() {
           }),
         );
         toast.success(`Xoş gəldiniz, ${account.fullName}!`);
-        navigate('/aile-qapisi');
+        navigate(next ?? '/aile-qapisi');
       } else {
         toast.success(`Xoş gəldiniz, ${account.fullName}!`, {
           description: 'İndi uşaq profilini əlavə edək.',

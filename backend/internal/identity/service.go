@@ -79,5 +79,14 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("PATCH /api/admin/parents/{parentId}", need(s.adminUpdateParent))
 	mux.HandleFunc("PATCH /api/admin/children/{childId}", need(s.adminUpdateChild))
 
+	// teachers (exam module authors): login, own password, admin management
+	mux.HandleFunc("POST /api/teachers/login", s.teacherLogin)
+	mux.HandleFunc("POST /api/teachers/me/password", need(s.teacherChangePassword))
+	mux.HandleFunc("GET /api/admin/teachers", need(s.adminTeachers))
+	mux.HandleFunc("POST /api/admin/teachers", need(s.adminCreateTeacher))
+	mux.HandleFunc("POST /api/admin/teachers/{teacherId}/deactivate", need(s.adminDeactivateTeacher))
+	mux.HandleFunc("POST /api/admin/teachers/{teacherId}/reactivate", need(s.adminReactivateTeacher))
+	mux.HandleFunc("POST /api/admin/teachers/{teacherId}/password", need(s.adminResetTeacherPassword))
+
 	return mux
 }

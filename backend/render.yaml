@@ -1,36 +1,29 @@
-# Render Blueprint for the Go backend, free plan. Deployed since 2026-11-30
-# (New → Blueprint, Blueprint path "backend/render.yaml"; Render looks for a
-# root render.yaml unless you set the path).
+# Render Blueprint for the Go backend, free plan (Blueprint path
+# "backend/render.yaml"; Render looks for a root render.yaml unless you set the
+# path).
 #
-# Layout: six free web services in Oregon (the Neon database's region). Free
-# instances can't receive private-network traffic, so the gateway calls the
-# services on their public URLs. They are still closed to everyone else: the
-# gateway adds INTERNAL_TOKEN to every request it forwards, and the services
-# answer 403 to anything without it (only /healthz is open, for Render).
+# One free web service runs the whole backend (cmd/all): the five services on
+# private loopback ports inside the container, the gateway in front on PORT.
+# The code is still six services; only the packaging is combined. Why: on the
+# free plan a sleeping service only wakes for requests from the internet, so a
+# gateway on Render can't wake separate free services (they answer 502). One
+# service wakes on the first visitor's request (about a minute after 15 idle
+# minutes) and runs comfortably inside the 750 free instance hours a month.
 #
-# Free-plan trade-offs:
-#   - Each service sleeps after 15 minutes without traffic and takes about a
-#     minute to wake. When the gateway wakes it pings every service at once,
-#     so the first request after a quiet period takes about a minute or two.
-#   - The workspace gets 750 free instance hours a month, shared by every free
-#     service (sleeping ones use none). If they run out, Render suspends all
-#     free services until the next month.
+# To split it back into separate deployments later, use paid private services
+# (type: pserv) with SERVICE=identity, site, family, content, partners, and a
+# gateway with SERVICE=gateway and their URLs (see README "Deploying").
 #
-# Every service builds the same Dockerfile; Render passes each service's
-# environment variables to the Docker build as build args, so SERVICE picks
-# the binary.
+# The service keeps the name simart-gateway so its URL
+# (https://simart-gateway.onrender.com, used by the frontend) stays the same.
 #
-# Values marked "sync: false" are secrets you enter in the dashboard when the
-# Blueprint is created; they are never stored in this file.
-
-envVarGroups:
-  - name: simart-internal
-    envVars:
-      - key: INTERNAL_TOKEN
-        generateValue: true
+# The Dockerfile builds ./cmd/${SERVICE}; Render passes environment variables to
+# the Docker build as build args.
+#
+# Values marked "sync: false" are secrets you enter in the dashboard; they are
+# never stored in this file.
 
 services:
-  # ------------------------------------------------------------------ gateway
   - type: web
     name: simart-gateway
     runtime: docker
@@ -43,44 +36,15 @@ services:
     healthCheckPath: /healthz
     envVars:
       - key: SERVICE
-        value: gateway
-      - fromGroup: simart-internal
-      # The services' public URLs. Render normally gives a service
-      # https://<name>.onrender.com, but adds a suffix when that name is taken:
-      # check each service's URL in the dashboard after the first deploy and
-      # correct these if needed.
-      - key: IDENTITY_URL
-        value: https://simart-identity.onrender.com
-      - key: SITE_URL
-        value: https://simart-site.onrender.com
-      - key: FAMILY_URL
-        value: https://simart-family.onrender.com
-      - key: CONTENT_URL
-        value: https://simart-content.onrender.com
-      - key: PARTNERS_URL
-        value: https://simart-partners.onrender.com
-      # The Netlify site's origin, e.g. https://<site>.netlify.app (comma-separated for several).
-      - key: CORS_ALLOWED_ORIGINS
-        sync: false
-
-  # ------------------------------------------------------------------ services
-  - type: web
-    name: simart-identity
-    runtime: docker
-    region: oregon
-    plan: free
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    buildFilter:
-      paths: ["backend/**"]
-    healthCheckPath: /healthz
-    envVars:
-      - key: SERVICE
-        value: identity
-      - fromGroup: simart-internal
+        value: all
       - key: DATABASE_URL
         sync: false
       - key: JWT_SIGNING_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      # The Netlify site's origin, e.g. https://<site>.netlify.app (comma-separated for several).
+      - key: CORS_ALLOWED_ORIGINS
         sync: false
       # Password-reset email (optional until a Resend key exists).
       - key: RESEND_API_KEY
@@ -88,82 +52,4 @@ services:
       - key: RESEND_FROM_ADDRESS
         sync: false
       - key: FRONTEND_BASE_URL
-        sync: false
-
-  - type: web
-    name: simart-site
-    runtime: docker
-    region: oregon
-    plan: free
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    buildFilter:
-      paths: ["backend/**"]
-    healthCheckPath: /healthz
-    envVars:
-      - key: SERVICE
-        value: site
-      - fromGroup: simart-internal
-      - key: DATABASE_URL
-        sync: false
-      - key: JWT_SIGNING_KEY
-        sync: false
-
-  - type: web
-    name: simart-family
-    runtime: docker
-    region: oregon
-    plan: free
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    buildFilter:
-      paths: ["backend/**"]
-    healthCheckPath: /healthz
-    envVars:
-      - key: SERVICE
-        value: family
-      - fromGroup: simart-internal
-      - key: DATABASE_URL
-        sync: false
-      - key: JWT_SIGNING_KEY
-        sync: false
-
-  - type: web
-    name: simart-content
-    runtime: docker
-    region: oregon
-    plan: free
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    buildFilter:
-      paths: ["backend/**"]
-    healthCheckPath: /healthz
-    envVars:
-      - key: SERVICE
-        value: content
-      - fromGroup: simart-internal
-      - key: DATABASE_URL
-        sync: false
-      - key: JWT_SIGNING_KEY
-        sync: false
-      - key: YOUTUBE_API_KEY
-        sync: false
-
-  - type: web
-    name: simart-partners
-    runtime: docker
-    region: oregon
-    plan: free
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    buildFilter:
-      paths: ["backend/**"]
-    healthCheckPath: /healthz
-    envVars:
-      - key: SERVICE
-        value: partners
-      - fromGroup: simart-internal
-      - key: DATABASE_URL
-        sync: false
-      - key: JWT_SIGNING_KEY
         sync: false

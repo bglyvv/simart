@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { useAdminStore } from '../store/useAdminStore';
 import { usePartnerStore } from '../store/usePartnerStore';
+import { useTeacherStore } from '../store/useTeacherStore';
 import { fetchActiveFocusLock } from '../lib/focusService';
 import LandingPage from '../pages/LandingPage';
 import { appEntryPath } from '../lib/appEntry';
@@ -88,6 +89,27 @@ export function RequireAdminAuth({ children }: { children: ReactNode }) {
 export function RequirePartnerAuth({ children }: { children: ReactNode }) {
   const authedAsPartner = usePartnerStore((s) => s.authedAsPartner);
   if (!authedAsPartner) return <Navigate to="/partners/login" replace />;
+  return <>{children}</>;
+}
+
+/** An exam-panel exam needs the family logged in and a child chosen in the
+ *  panel on this tab; otherwise back to the panel's start. */
+export function PanelExamRoute({ children }: { children: ReactNode }) {
+  const parent = useAppStore((s) => s.parent);
+  let chosen: string | null = null;
+  try {
+    chosen = sessionStorage.getItem('simart-exam-panel-child');
+  } catch {
+    chosen = null;
+  }
+  if (!parent) return <Navigate to="/giris?next=/imtahan-paneli" replace />;
+  if (!chosen) return <Navigate to="/imtahan-paneli" replace />;
+  return <>{children}</>;
+}
+
+export function RequireTeacherAuth({ children }: { children: ReactNode }) {
+  const authedAsTeacher = useTeacherStore((s) => s.authedAsTeacher);
+  if (!authedAsTeacher) return <Navigate to="/muellim/giris" replace />;
   return <>{children}</>;
 }
 

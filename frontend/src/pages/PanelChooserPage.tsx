@@ -1,19 +1,21 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Handshake, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ClipboardCheck, Handshake, GraduationCap, Users } from 'lucide-react';
 import LogoMark from '../components/LogoMark';
 import { useAppStore } from '../store/useAppStore';
 import { usePartnerStore } from '../store/usePartnerStore';
+import { useTeacherStore } from '../store/useTeacherStore';
 import { appEntryPath } from '../lib/appEntry';
 
 /** /daxil-ol — where the public header's "Daxil ol" leads: pick the family
- * panel or the partner panel. Each skips its login form when this device is
+ * panel, the exam panel, the partner panel or the teacher panel. Each skips its login form when this device is
  * already signed in to it. Styled like FamilyGatePage. */
 export default function PanelChooserPage() {
   const navigate = useNavigate();
   const hasParent = useAppStore((s) => !!s.parent);
   const childCount = useAppStore((s) => s.children.length);
   const partnerSignedIn = usePartnerStore((s) => s.authedAsPartner);
+  const teacherSignedIn = useTeacherStore((s) => s.authedAsTeacher);
 
   const options = [
     {
@@ -31,6 +33,22 @@ export default function PanelChooserPage() {
       icon: <Handshake size={24} />,
       iconClass: 'bg-surface-alt text-text-700',
       to: partnerSignedIn ? '/partners' : '/partners/login',
+    },
+    {
+      key: 'exam',
+      title: 'İmtahan paneli',
+      subtitle: 'SİMART imtahanları — tam ekranda',
+      icon: <ClipboardCheck size={24} />,
+      iconClass: 'bg-surface-alt text-text-700',
+      to: hasParent ? '/imtahan-paneli' : '/giris?next=/imtahan-paneli',
+    },
+    {
+      key: 'teacher',
+      title: 'Müəllim paneli',
+      subtitle: 'İmtahanlar, viktorinalar və siniflər',
+      icon: <GraduationCap size={24} />,
+      iconClass: 'bg-surface-alt text-text-700',
+      to: teacherSignedIn ? '/muellim' : '/muellim/giris',
     },
   ];
 

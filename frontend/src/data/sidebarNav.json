@@ -6,6 +6,7 @@
     { "key": "habits", "icon": "check-square", "label": "Vərdişlər", "path": "/vərdişlər" },
     { "key": "animation", "icon": "play", "label": "Videolar", "path": "/animasiya" },
     { "key": "games", "icon": "puzzle", "label": "Oyunlar", "path": "/oyunlar", "childOnly": true },
+    { "key": "exams", "icon": "exam", "label": "İmtahanlar", "path": "/imtahanlar", "childOnly": true },
     { "key": "social", "icon": "users", "label": "Sosial", "path": "/sosial" },
     { "key": "leagues", "icon": "trophy", "label": "Liqalar", "path": "/liqalar" },
     { "key": "goals", "icon": "target", "label": "Məqsədlər", "path": "/məqsədlər" },

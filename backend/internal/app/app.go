@@ -1,0 +1,157 @@
+// Package app builds each service's complete HTTP handler (service, seeds and
+// middleware) from the environment. The per-service commands (cmd/identity,
+// cmd/site, ...) serve one handler each; cmd/all serves all of them in one
+// process behind the gateway. Both use the same code, so a service behaves
+// the same however it is deployed.
+package app
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"simart/internal/content"
+	"simart/internal/exam"
+	"simart/internal/family"
+	"simart/internal/gateway"
+	"simart/internal/identity"
+	"simart/internal/partners"
+	"simart/internal/platform/auth"
+	"simart/internal/platform/config"
+	"simart/internal/platform/db"
+	"simart/internal/platform/httpx"
+	"simart/internal/platform/migrate"
+	"simart/internal/site"
+)
+
+// Deps is what every database-backed service needs.
+type Deps struct {
+	Pool   *pgxpool.Pool
+	Tokens *auth.Tokens
+	// InternalToken is required on every request except /healthz (empty
+	// disables the check); the gateway adds it.
+	InternalToken string
+}
+
+// Load reads DATABASE_URL and the JWT settings and opens the pool. Call the
+// returned func to close it.
+func Load(ctx context.Context, maxConns int) (Deps, func(), error) {
+	dbURL, err := config.Required("DATABASE_URL")
+	if err != nil {
+		return Deps{}, nil, err
+	}
+	signingKey, err := config.Required("JWT_SIGNING_KEY")
+	if err != nil {
+		return Deps{}, nil, err
+	}
+	tokens, err := auth.NewTokens(signingKey,
+		config.String("JWT_ISSUER", "SimartBackend"),
+		config.String("JWT_AUDIENCE", "SimartFrontend"))
+	if err != nil {
+		return Deps{}, nil, err
+	}
+	pool, err := db.Open(ctx, dbURL, int32(maxConns))
+	if err != nil {
+		return Deps{}, nil, err
+	}
+	return Deps{
+		Pool:          pool,
+		Tokens:        tokens,
+		InternalToken: config.String("INTERNAL_TOKEN", ""),
+	}, pool.Close, nil
+}
+
+// wrap adds the middleware every service shares.
+func wrap(name string, routes http.Handler, d Deps) http.Handler {
+	return httpx.Chain(routes, httpx.RequestID, httpx.Logger(name), httpx.Recover,
+		httpx.RequireInternal(d.InternalToken))
+}
+
+// Identity is the accounts service.
+func Identity(ctx context.Context, d Deps) (http.Handler, error) {
+	if err := migrate.Apply(ctx, d.Pool, "identity", identity.Migrations, "migrations"); err != nil {
+		return nil, err
+	}
+	svc := identity.New(d.Pool, d.Tokens, identity.Config{
+		ResendAPIKey:      config.String("RESEND_API_KEY", ""),
+		ResendFromAddress: config.String("RESEND_FROM_ADDRESS", ""),
+		FrontendBaseURL:   config.String("FRONTEND_BASE_URL", "http://localhost:5173"),
+	})
+	// Optional: only for a fresh database (the shared one already has the admin).
+	if email, pass := config.String("ADMIN_SEED_EMAIL", ""), config.String("ADMIN_SEED_PASSWORD", ""); email != "" && pass != "" {
+		created, err := svc.SeedAdmin(ctx, "SİMART Admin", email, pass)
+		if err != nil {
+			return nil, err
+		}
+		if created {
+			slog.Info("seeded admin account", "email", email)
+		}
+	}
+	return wrap("identity", svc.Routes(), d), nil
+}
+
+// Site is the public website's books and contact form.
+func Site(ctx context.Context, d Deps) (http.Handler, error) {
+	svc := site.New(d.Pool, d.Tokens,
+		config.Int("CONTACT_RATE_LIMIT", 5),
+		config.Duration("CONTACT_RATE_WINDOW", 15*time.Minute))
+	seeded, err := svc.SeedBooks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if seeded {
+		slog.Info("seeded the starter books")
+	}
+	return wrap("site", svc.Routes(), d), nil
+}
+
+// Family is the parental-control dashboard service.
+func Family(ctx context.Context, d Deps) (http.Handler, error) {
+	svc := family.New(d.Pool, d.Tokens)
+	seeded, err := svc.SeedCatalogs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(seeded) > 0 {
+		slog.Info("seeded catalogs", "tables", seeded)
+	}
+	return wrap("family", svc.Routes(), d), nil
+}
+
+// Content is playlists, videos and the YouTube sync.
+func Content(d Deps) http.Handler {
+	return wrap("content", content.New(d.Pool, d.Tokens, config.String("YOUTUBE_API_KEY", "")).Routes(), d)
+}
+
+// Partners is vouchers and reward proposals.
+func Partners(d Deps) http.Handler {
+	return wrap("partners", partners.New(d.Pool, d.Tokens).Routes(), d)
+}
+
+// Exam is exams, classes, grading and live quizzes. It applies its own
+// migrations first. The live quiz state is in memory: run one instance.
+func Exam(ctx context.Context, d Deps) (http.Handler, error) {
+	if err := migrate.Apply(ctx, d.Pool, "exam", exam.Migrations, "migrations"); err != nil {
+		return nil, err
+	}
+	return wrap("exam", exam.New(d.Pool, d.Tokens).Routes(), d), nil
+}
+
+// Gateway builds the gateway in front of the given upstreams (keyed by
+// gateway.Identity, gateway.Site, ...). It returns the *gateway.Gateway too,
+// so the caller can WarmUp.
+func Gateway(upstreams map[string]string, internalToken string) (http.Handler, *gateway.Gateway, error) {
+	gw, err := gateway.New(gateway.Config{
+		Upstreams:      upstreams,
+		Routes:         gateway.DefaultRoutes,
+		AllowedOrigins: config.List("CORS_ALLOWED_ORIGINS", []string{"http://localhost:5173"}),
+		InternalToken:  internalToken,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return httpx.Chain(gw, httpx.RequestID, httpx.Logger("gateway"), httpx.Recover), gw, nil
+}

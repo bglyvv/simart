@@ -23,16 +23,21 @@ to the gateway.
                                     Neon Postgres (shared, same tables)
 ```
 
+A sixth service, **exam** (:8087), serves `/api/exams*`, `/api/exam-*`,
+`/api/classes*` and `/api/quiz*` (see "Exam module" below). In production all
+six run in one process (`cmd/all`, see "Deploying").
+
 ## Services
 
 | Service | Owns (tables) | Routes |
 |---|---|---|
 | **gateway** | — | everything; routes by prefix (optional `LEGACY_URL` fallback, unused now) |
-| **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
+| **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
 | **site** — the public website (index page) | `books`, `book_authors`, `book_store_links`, `book_images`, `contact_messages` | `/api/books*`, `POST /api/contact/messages`, `/api/admin/contact-messages*` |
 | **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
 | **partners** | `vouchers`, `reward_proposals`, `reward_proposal_events` | `/api/partners/vouchers*`, `/api/partners/reward-proposals*`, `/api/admin/reward-proposals*` (partner login is identity's) |
+| **exam** — exams, classes, live quizzes | `exams`, `exam_questions`, `exam_options`, `classes`, `class_members`, `exam_assignments`, `exam_attempts`, `exam_answers`, `quiz_sessions`, `quiz_players` | `/api/exams*`, `/api/exam-assignments*`, `/api/exam-attempts*`, `/api/exam-children*`, `/api/exam-grading`, `/api/classes*`, `/api/quiz*` (teacher login is identity's) |
 
 ### Service boundaries
 
@@ -56,6 +61,11 @@ listed here, so they can be removed as the migration finishes:
 - **partners reads `children` and `reward_redemptions`**: a voucher shows the
   child's name, and a reward voucher can only be fulfilled once the parent
   approved the redemption.
+- **exam reads `children`** (ownership, name, age for admin exams' age range)
+  **and `teachers`** (a class's teacher name for parents), and **writes
+  `xp_transactions`** (family's): a finished exam's XP is paid in the same
+  transaction that marks the attempt graded, keyed by the attempt id so it is
+  paid once. Same fix as above if the databases are split: an outbox event.
 
 ### Improvements over the .NET behaviour
 
@@ -74,11 +84,10 @@ listed here, so they can be removed as the migration finishes:
 
 ## Compatibility with the .NET backend
 
-- **Same database and tables.** The schema was created by the .NET backend's
-  EF Core migrations (now only in git history); the Go services never change
-  it. **There is no migration tool in this repo yet**: before the next schema
-  change, add per-service SQL migrations (e.g. golang-migrate), starting from
-  the current Neon schema.
+- **Same database and tables.** The tables from before 2026-12 were created by
+  the .NET backend's EF Core migrations (now only in git history); the Go
+  services don't change them. Tables added since are created by the services'
+  own SQL migrations (`internal/platform/migrate`, see "Migrations").
 - **Same API.** Paths, status codes, JSON shapes (camelCase) and error bodies
   (`{"error": "..."}`, English or Azerbaijani exactly as before) match. Empty
   401/403/404 bodies match too. Before .NET was removed, 270 parity checks
@@ -103,10 +112,21 @@ Needs Go 1.25+. From this folder:
 
 ```bash
 cp .env.example .env        # then fill in DATABASE_URL and JWT_SIGNING_KEY
-go build -o bin/ ./cmd/...
 ```
 
-Start each in its own terminal (`.env` is read from the working directory):
+The quickest way is the whole backend in one process (the gateway on
+`GATEWAY_PORT`, default 8080; the services on free loopback ports):
+
+```bash
+go run ./cmd/all
+```
+
+Or as separate processes, closer to a split deployment. Build them, then
+start each in its own terminal (`.env` is read from the working directory):
+
+```bash
+go build -o bin/ ./cmd/...
+```
 
 ```bash
 ./bin/identity
@@ -165,21 +185,102 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `FRONTEND_BASE_URL` | identity | password-reset email |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional, fresh databases only |
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
-| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL` | gateway | the services' base URLs |
+| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
 | `LEGACY_URL` | gateway | optional fallback for unmatched routes; unset since .NET was retired |
 | `INTERNAL_TOKEN` | all | shared secret: the gateway adds it, services require it (empty = off) |
 | `CORS_ALLOWED_ORIGINS` | gateway | comma-separated |
 
+## Migrations
+
+`internal/platform/migrate` applies a service's SQL files at start-up. Each
+service embeds its own (`//go:embed migrations/*.sql`): `identity` has
+`0001_teachers.sql`, `exam` has `0001_exam.sql` and
+`0002_visibility_and_focus.sql`. Files run in name order, each
+in one transaction under an advisory lock, and are recorded in
+`schema_migrations (service, version)`, so each runs once even when several
+processes start together. To change the schema, add the next numbered file
+(`0002_...sql`) to the owning service; never edit an applied one. The tables
+from the .NET era aren't managed here (they already exist).
+
+## Exam module
+
+Exams (single choice, multiple choice and open questions) that children take
+in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
+
+- **Authors** are the admin and **teachers**. Teacher accounts live in
+  identity (`teachers`, `teacherId` JWT claim); the admin creates them
+  (`/api/admin/teachers`), there is no signup. Each author sees and edits only
+  their own exams.
+- **Reaching children:** a teacher's class has a 6-character join code (no
+  0/O/1/I/L); a parent enters it for a child (`POST /api/classes/join`). A
+  teacher assigns a published exam to a class; the admin assigns to all
+  children, optionally an age range (from `children.date_of_birth`).
+- **Taking:** `POST /api/exam-assignments/{id}/start` returns the questions
+  without the answers; one attempt per assignment; an optional time limit and
+  due date are enforced on the server (30 s grace).
+- **Scoring:** single choice is all or nothing; multiple choice gets partial
+  credit, `max(0, (right picked − wrong picked) / right total) × points`; open
+  answers wait for the author's points (`/api/exam-grading`, then
+  `POST /api/exam-attempts/{id}/grade`). An empty open answer is 0 at once.
+- **XP:** when an attempt is fully graded, `round(5 + percent/5)` (5–25, the
+  mini-games' curve) goes into `xp_transactions` (`source_type
+  'exam_attempt'`), once.
+- **Lost connections:** answers are autosaved while the child works
+  (`PUT /api/exam-attempts/{id}/answers`, stored as `exam_answers` rows
+  without points), and `start` returns them, so another tab or device
+  resumes. When the time limit or due date (+30 s) passes, the server hands the
+  attempt in from what was saved, stamped with the deadline, and scores it
+  (XP included). This happens when the child's list, the attempt, the
+  author's results or grading queue is opened, and in a background sweep
+  every 2 minutes, so it happens even if the device never returns. A hand-in
+  that arrives after the deadline is answered with the result graded from the
+  saved answers (the late payload doesn't count); a repeated hand-in returns
+  the result instead of an error, so a client can safely retry.
+- **Result visibility:** `showResultsImmediately = false` keeps the score,
+  per-question points, correct answers, feedback **and XP** hidden from the
+  child until the author declares the results (`POST /api/exams/{id}/release`,
+  which also pays the XP held back meanwhile; attempts graded later show and
+  pay at once). Quizzes have `quizRevealEach` (right answer and points after
+  each question) and `quizRevealEnd` (podium and answer review at the end);
+  with either off, nothing that gives the result away is sent to the screens,
+  and with `quizRevealEnd` off the host declares them
+  (`POST /api/quiz/sessions/{id}/release`). Results are saved either way.
+- **Exam panel:** `GET /api/exam-children/{id}?source=admin` lists the
+  admin's exams (the full-screen İmtahan paneli), `?source=class` the
+  teachers' (the family app). `POST /api/exam-attempts/{id}/violations`
+  counts exits from the panel (`exam_attempts.focus_violations`, shown to the
+  author); the panel hands the exam in at 3.
+- **Locking:** once anyone has started an exam its questions can't change
+  (title and description can); "copy" makes an editable draft.
+- **Live quiz:** single/multiple choice with 5–120 s per question. The host
+  (admin or teacher) creates a session and gets a 6-digit PIN; players join
+  with a nickname and no account (`POST /api/quiz/join/{pin}` returns a token
+  for the `X-Player-Token` header; joins are rate-limited per IP). A correct
+  answer scores 500–1000 by speed (time measured on the server); multiple
+  choice is all or nothing; the reveal comes when time is up or everyone has
+  answered. **State lives in memory** (`internal/exam/quiz.go`, the hub), so
+  the exam service must run as **one instance**; a restart loses running
+  quizzes. Only final standings are saved (`quiz_sessions`, `quiz_players`).
+- **Updates are long-polls**, not SSE: `GET .../state?after=<version>`
+  answers as soon as the session changes, or after 25 s (well under the
+  servers' 60 s write timeout).
+- Error messages from this service are Azerbaijani.
+
 ## Code layout
 
 ```
-cmd/<service>/main.go        wiring: config, DB pool, routes, graceful shutdown
+cmd/<service>/main.go        one service per process (config, DB pool, serve)
+cmd/all/main.go              the whole backend in one process (production on Render)
+internal/app                 builds each service's handler; shared by every cmd
 internal/gateway             routing table, reverse proxies, CORS
 internal/identity            accounts service (handlers, store, Resend mailer)
 internal/site                books + contact (validation, handlers, store, seed)
 internal/family              habits/XP, focus, leagues, wallet, games, social, watch progress
 internal/content             playlists, videos, YouTube Data API client
 internal/partners            vouchers, reward proposals
+internal/exam                exams, classes, grading, XP, the live-quiz hub (+ migrations/)
+internal/identity/migrations teachers table
+internal/platform/migrate    per-service SQL migrations (embedded, applied at start-up)
 internal/platform/auth       JWT issue/verify + Require middleware
 internal/platform/password   ASP.NET Identity-compatible PBKDF2
 internal/platform/httpx      JSON helpers, middleware, server runner
@@ -201,61 +302,49 @@ go test ./...
 Unit tests cover routing, CORS, tokens, password-hash compatibility (including
 a hash produced by .NET), book and contact validation, price rounding, the
 rate limiter, social handles (.NET byte order), game XP, the streak bonus,
-the weekly streak, video durations (ISO 8601 and display format) and the
-reward-proposal validation and change note. There are no end-to-end tests
-against the database any more: the parity scripts needed a running .NET
-backend and were removed with it.
+the weekly streak, video durations (ISO 8601 and display format), the
+reward-proposal validation and change note, the migration runner's file
+ordering, and the exam module: scoring (partial credit), exam XP, quiz points,
+exam/quiz/assignment/grade validation, join codes and PINs, route
+registration, and the live-quiz hub (a full game with a fake clock, ties,
+long-poll wake-up, cleanup). There are no automated end-to-end tests against
+the database; the exam module was checked end to end by hand (see CLAUDE.md).
 
 ## Deploying (Render)
 
-`render.yaml` in this folder is a Render Blueprint for the whole backend,
-deployed since 2026-11-30 (created with **New → Blueprint**, Blueprint path
-`backend/render.yaml`; Render looks for a root `render.yaml` unless you set
-the path).
+`render.yaml` in this folder is the Render Blueprint (Blueprint path
+`backend/render.yaml`; Render looks for a root `render.yaml` unless you set the
+path). It deploys the backend as **one free web service**, `simart-gateway`,
+running `cmd/all`: the five services on private loopback ports inside the
+container and the gateway in front on Render's `PORT`. Its URL,
+`https://simart-gateway.onrender.com`, is what the frontend calls.
 
-- **All six are free web services.** Free instances can't receive
-  private-network traffic, so the gateway calls the services on their public
-  `onrender.com` URLs. `INTERNAL_TOKEN` keeps those URLs closed: a service
-  answers 403 to anything that didn't come through the gateway. Check the
-  services' real URLs after the first deploy: Render adds a suffix when a name
-  is taken. If so, correct the gateway's `*_URL` values.
-- **Sleeping:** a free service sleeps after 15 minutes without traffic and
-  takes about a minute to wake. When the gateway wakes, it pings every service
-  at once (`WarmUp`), so the first request after a quiet period takes about one
-  to two minutes. The gateway waits up to 120 s for an upstream.
-- **Free hours:** the workspace gets 750 free instance hours a month, shared
-  by all free services; sleeping ones use none. If they run out, Render
-  suspends every free service until the next month. With steady all-day
-  traffic, six services would run out. Moving the five services to paid
-  private services (`type: pserv`, `plan: 0.5c-512mb`, URLs from
-  `fromService … property: hostport`) fixes both the hours and the sleeping.
-- Everything runs in **Oregon**, the Neon database's region (`us-west-2`), so
-  a database round trip is a few milliseconds instead of ~220 ms.
-- One Dockerfile for all of them: Render passes each service's environment
-  variables to the Docker build as build args, so `SERVICE` picks the binary.
-- `INTERNAL_TOKEN` is generated once in a shared env group.
-- When you create the Blueprint, the dashboard asks for each `sync: false`
-  value:
-  - `DATABASE_URL`: the same database as the .NET service's
-    `ConnectionStrings__SimartDb`, written as a
-    `postgres://…?sslmode=require&channel_binding=disable` URL.
-  - `JWT_SIGNING_KEY`: must equal the .NET service's `Jwt__SigningKey`, so
-    tokens already issued keep working.
-  - `YOUTUBE_API_KEY`
-  - `CORS_ALLOWED_ORIGINS`: the Netlify origin.
-  - The optional Resend settings.
+Why one service: on the free plan, a sleeping service only wakes for requests
+from the internet. The first deployment (2026-11-30) ran six free services,
+and once they went to sleep the gateway's calls got an immediate 502 from
+Render and never woke them, so the site broke after 15 idle minutes. With one
+service, the visitor's own request wakes it.
 
-Cut-over order:
+- **Sleeping:** after 15 minutes without traffic the service sleeps; the next
+  request takes about a minute while it starts.
+- **Free hours:** 750 free instance hours a month per workspace, enough for
+  one service running all month.
+- **Region:** Oregon, next to the Neon database (`us-west-2`).
+- **Secrets** (`sync: false`, entered in the dashboard): `DATABASE_URL` (a
+  `postgres://…?sslmode=require&channel_binding=disable` URL),
+  `JWT_SIGNING_KEY`, `YOUTUBE_API_KEY`, `CORS_ALLOWED_ORIGINS` (the Netlify
+  origin), `FRONTEND_BASE_URL` and the optional Resend settings.
+  `INTERNAL_TOKEN` isn't needed: `cmd/all` makes a random one per start.
 
-1. Create the Blueprint. Check `https://<gateway>/readyz` shows every
-   service `ok`.
-2. Point the frontend at the gateway (`VITE_API_BASE_URL` in
-   `frontend/.env.production`) and redeploy Netlify.
-3. Retire .NET: remove `LEGACY_URL` and delete the `simart-backend` service.
+To split it into separate deployments later (when paying): the five services
+as Render **private services** (`type: pserv`, `SERVICE=identity`, `site`, …),
+which never sleep and use the private network, and the gateway as a web
+service with `SERVICE=gateway`, their addresses in `*_URL` (e.g. from
+`fromService … property: hostport`) and one shared `INTERNAL_TOKEN`.
 
-All three steps were done on 2026-11-30. There is no rollback target any more:
-the .NET service is deleted. To bring it back, redeploy commit `ae8b65a`'s
-`backend/` (same database and tokens, so nothing would need migrating).
+History: production switched from .NET to this backend on 2026-11-30, and the
+.NET service was deleted the same day (its code is in git history at
+`ae8b65a`).
 
 ## Security notes
 
@@ -278,5 +367,5 @@ the .NET service is deleted. To bring it back, redeploy commit `ae8b65a`'s
 2. **Phase 2 (done):** family dashboard service (habits, focus, leagues, wallet, games, social, watch progress).
 3. **Phase 3 (done):** content (YouTube) and partners (vouchers, proposals). Every route is now served by Go.
 4. **Phase 4 (live since 2026-11-30):** the free-plan Blueprint runs on Render and production calls the gateway (`https://simart-gateway.onrender.com`). The .NET backend is retired (service deleted, `LEGACY_URL` removed).
-   Remaining: move schema ownership to per-service migrations, drop the legacy `books.author_*` columns, and replace the
-   cross-service writes above with outbox events.
+   Remaining: drop the legacy `books.author_*` columns, and replace the cross-service writes above with outbox events.
+5. **Exam module (2026-12-03):** the sixth service, `exam`, plus teacher accounts in identity and the first per-service migrations.

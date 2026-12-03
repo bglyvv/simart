@@ -100,13 +100,17 @@ scripts they mention were removed with .NET (git history, `ae8b65a`).
   (redeploying `ae8b65a`'s `backend/` would bring .NET back). `simart-game.netlify.app`
   is only the landing page's game link, not this app. Windows curl needs
   `--ssl-no-revoke` to reach `onrender.com` from the dev machine.
-  - **Layout**: six free web services in Oregon next to Neon (the user
-    chose free over paid private services). Free instances can't receive
-    private-network traffic, so the gateway calls the services' public
-    `onrender.com` URLs.
-  - **Free-plan trade-offs**: the gateway waits up to 120 s for an upstream
-    and wakes every service at once when it starts (`WarmUp`). The 750 free
-    instance hours a month are shared by all free services.
+  - **Layout (changed the same day)**: first six free web services, but on
+    the free plan a sleeping service only wakes for requests from the
+    internet; the gateway's calls to sleeping services got an immediate 502
+    from Render and never woke them, so the site broke after 15 idle minutes.
+    Asked to choose, the user picked **one free service**: `simart-gateway`
+    now runs `cmd/all` (`SERVICE=all`), the five services on loopback ports
+    plus the gateway in one process, sharing one DB pool. The code is still
+    six services (`internal/app` builds each handler for both `cmd/all` and
+    the per-service commands); splitting back out means paid private
+    services (see "Deploying" in `backend/README.md`). The five separate
+    Render services and the `simart-internal` env group are no longer used.
   - **Build**: one Dockerfile; Render turns env vars into build args, so
     `SERVICE` picks the binary.
   - **Internal token**: services require `INTERNAL_TOKEN` (the gateway adds
@@ -117,10 +121,20 @@ scripts they mention were removed with .NET (git history, `ae8b65a`).
     Render, where it worked.
   - **Cut-over steps and rollback**: "Deploying (Render)" in
     `backend/README.md`.
-  - **Still to do**: add per-service schema migrations (no
-    migration tool exists in the repo now that EF is gone).
-  - **Local dev**: `frontend/.env.development` now points at the gateway
-    (`http://localhost:8080`), so run the six Go services for `npm run dev`.
+  - **Migrations**: new tables come from per-service SQL migrations
+    (`internal/platform/migrate`, embedded `migrations/*.sql`, recorded in
+    `schema_migrations`); the first are `identity/0001_teachers` and
+    `exam/0001_exam` (applied to Neon on 2026-12-03). Older tables are the
+    .NET era's and unmanaged.
+  - **Local dev**: `frontend/.env.development` points at the gateway
+    (`http://localhost:8080`); run the whole backend with `go run ./cmd/all`
+    from `backend/` (the separate `cmd/<service>` commands still work).
+  - **The one-service change** (`cmd/all`, `internal/app`, single-service
+    `render.yaml`) was built and verified locally but, as of 2026-12-03, not
+    yet committed or deployed: the user first has to add `DATABASE_URL`,
+    `JWT_SIGNING_KEY`, `YOUTUBE_API_KEY`, `FRONTEND_BASE_URL` (and Resend) to
+    `simart-gateway` in Render. Until it ships, production runs six free
+    services and breaks after 15 idle minutes.
 - Seen during phase 3 testing, left as found: the real "Tədbirlər" playlist
   is soft-deleted (since 2026-11-24, before this work), so admin shows 4
   playlists, not 5.
@@ -2153,6 +2167,146 @@ this theme swaps in the mockups' actual artwork.
   stays sharp up to 200% screen scaling. Pages size images by CSS height, so
   swapping files never changes layout.
 
+## Exam module — exams, classes, hand grading, live QR quiz
+
+Requested explicitly: "a separate exam module" with multiple-choice exams
+(including more than one correct answer), open-ended exams, and a Kahoot-like
+quiz joined by QR with no account. Decided with the user up front:
+- **Authors:** the admin and a **new teacher role**; the admin creates teacher
+  accounts (no signup).
+- **Takers:** children inside the family app. Teachers reach them through
+  **classes with a join code** that a parent enters in Settings; admin exams
+  go to all children, optionally an age range.
+- **Grading:** open answers are graded **by hand** by the exam's author.
+- **XP:** children earn XP from their score (real ledger); anonymous quiz
+  players get none.
+
+Backend (full design in `backend/README.md` "Exam module" and "Migrations"):
+- A sixth Go service, `exam` (`internal/exam`, `cmd/exam`, port 8087, also
+  inside `cmd/all`), owning ten new tables created by its own migration.
+- Teachers live in identity (`teachers` table, `teacherId` JWT claim,
+  `/api/teachers/*`, `/api/admin/teachers*`).
+- Cross-service exceptions: exam reads `children` and `teachers`, and writes
+  `xp_transactions`.
+- **The live quiz keeps its state in memory** (the hub in
+  `internal/exam/quiz.go`), so the exam service must run as one instance; a
+  restart loses running quizzes. Updates are long-polls (`?after=<version>`,
+  25 s), not SSE.
+- Scoring: multiple choice gets partial credit in exams, all-or-nothing in
+  the live quiz; quiz points 500–1000 by speed. Exam XP uses the mini-games'
+  curve, `round(5 + percent/5)`, paid once when an attempt is fully graded.
+- Once an exam has been started its questions are locked; "Kopyala" makes an
+  editable copy.
+
+Frontend:
+- **Teacher panel** (`/muellim/giris`, `/muellim`, `/muellim/viktorinalar`,
+  `/muellim/sinifler`, `/muellim/qiymetlendirme`, `/muellim/sifre`):
+  `TeacherShell` (a fork of AdminShell/AdminSidebar with a logout button),
+  `useTeacherStore`, `RequireTeacherAuth`. `/daxil-ol` gained "Müəllim
+  paneli".
+- **Admin**: `/admin/exams` (İmtahanlar | Viktorinalar tabs), `/admin/grading`,
+  `/admin/teachers` (create, deactivate/reactivate, reset password).
+- **Shared** (`components/exam/`): `ExamEditor`, `ExamsManager`,
+  `AssignModal`, `ResultsModal`, `AttemptReview`, `GradingQueue`,
+  `QuizHost`, `ClassesCard`. Host screens: `/admin/quiz/:id`,
+  `/muellim/quiz/:id`.
+- **Child**: `/imtahanlar` (list by status) and `/imtahanlar/:assignmentId`
+  (one question per screen, countdown that auto-submits, answers kept in
+  sessionStorage, result with confetti and an XP burst). A `childOnly` nav
+  item.
+- **Parent**: the "Siniflər və imtahanlar" card in Settings (join with a code,
+  leave, latest results).
+- **Public quiz**: `/quiz` (PIN) and `/quiz/:pin` (what the host's QR opens):
+  nickname, then lobby, question, answered, reveal and final rank screens.
+  The player token is in sessionStorage.
+- Services: `lib/examService.ts`, `lib/teacherService.ts`,
+  `lib/quizService.ts` (`useLongPoll`, `ordinalAz` for "3-cü yer"),
+  `lib/useCountdown.ts`.
+- **Lost connections** (asked right after the module was built: "what if the
+  internet is lost during a quiz or exam?"):
+  - **Exams:** answers autosave to the server 1.5 s after each change (with a
+    localStorage backup). Another tab or device resumes them. When time runs
+    out, the server hands the attempt in from what was saved, even if the
+    device never comes back (it also runs a 2-minute sweep). A hand-in made
+    offline retries every 5 s and on reconnect; after time's up the inputs
+    lock.
+  - **Quiz:** the long-poll retries every 2 s, or immediately on the
+    browser's `online` event, and catches up to the current phase. Questions
+    missed meanwhile score 0. The player token keeps the score.
+  - **Both:** a red "Bağlantı kəsildi" banner (`ConnectionBanner`) shows,
+    and network failures say "İnternet bağlantısı yoxdur…"
+    (`lib/net.ts` `fetchOrOffline`) instead of the browser's "Failed to
+    fetch".
+  - **Verified** with a 13-check script (autosave and resume, late hand-in
+    graded from saved answers only, expired attempts handed in, idempotent
+    retry), plus in the browser: stopping the backend mid-exam showed the
+    banner and "Cihazda saxlanılıb"; the offline hand-in went through on its
+    own once the server returned (4/4, +25 XP, including the answer given
+    offline). A player tab with its network cut showed the banner and the
+    Azerbaijani error, then reconnected and scored after the network
+    returned.
+  - **Not covered:** restarting the server mid-quiz still loses the game
+    (in-memory), and the host screen's banner wasn't seen in the browser (it
+    uses the same hook and component as the player's).
+- **İmtahan paneli and result visibility** (requested next, decided with
+  the user):
+  - **The panel:** `/daxil-ol` now offers four panels (Ailə, Partnyor,
+    İmtahan, Müəllim). The İmtahan paneli (`/imtahan-paneli`,
+    `ExamPanelPage`) uses the family login (`/giris?next=/imtahan-paneli`)
+    and asks the child to pick their profile (child PIN if set). It lists
+    **only the admin's exams**; teachers' class exams stay in the family
+    app's `/imtahanlar`, and admin exams no longer appear there.
+  - **Taking an exam:** `/imtahan-paneli/:id` runs `ExamTakePage
+    mode="panel"` in `ExamPanelShell`, with no sidebar. It requests full
+    screen at "Başla" and counts every exit: tab or app switch (visibility,
+    window blur) or leaving full screen. Each exit shows a warning with
+    "İmtahana qayıt" and is recorded on the server; **the 3rd exit hands the
+    exam in**. Authors see the exit count in the results.
+  - **Limits:** browsers can't block switching, only detect it. iPhone
+    Safari has no full-screen API, so there only switches are counted.
+  - **Result visibility:** the user's rule is *"don't show points either;
+    after the results are officially declared, all answers and points
+    should be visible."*
+    - Exams: a "Təhvildən dərhal sonra nəticəni göstər" switch. When off,
+      the child sees only their own picks (no score, points, correct marks,
+      feedback or XP) until "Nəticələri elan et". XP is paid at that moment,
+      since its amount would give the score away.
+    - Quizzes: two switches, after each question and at the end. When off,
+      the phones and the projected host screen show no correct marks,
+      points, score or rank. With the end switch off, the host presses
+      "Nəticələri elan et" on the final screen, and the waiting phones show
+      the podium and an answer review.
+  - **Verified:**
+    - a 22-check script (hidden results, XP paid only on release, the
+      admin/class split, exit counting, hidden quiz until release), plus the
+      earlier 66 and 13 checks;
+    - in the browser: the chooser's four panels, the login redirect into the
+      panel, child pick, only the admin exam listed, three simulated exits
+      (1/3, 2/3, then automatic hand-in, 3 exits in the database, XP held),
+      and a hidden-results quiz on a phone through to release.
+  - **Not verified in the browser:** the real full-screen switch (the
+    embedded test browser refuses full screen), and the host's release
+    button and teacher editor switches (same code paths, covered by the
+    script).
+- `formatDateTime` builds "3 dek, 10:39" by hand: browsers' `az-AZ` data has
+  no short month names (it printed "M12").
+
+Verified:
+- Unit tests for scoring, XP, quiz points, validation, codes, route
+  registration and the hub (a full game on a fake clock).
+- An end-to-end script against the local backend and Neon (66 checks: every
+  flow and guard), with disposable data deleted afterwards.
+- In the real app: teacher login, class creation, building and publishing an
+  exam in the editor, assigning it; parent login and joining with the code
+  (lower case); the child taking it with the countdown; the teacher grading
+  (4.5/5 → +23 XP, synced into the child's XP); a live quiz with two players
+  (one via the QR link, one typing the PIN), automatic reveal, multiple-choice
+  rules, podium and the saved past game.
+- No console errors. All test rows deleted (0 leftovers).
+- **Not verified in the browser**: the admin exam/grading/teacher pages (no
+  admin password available here). They reuse the same components as the
+  teacher pages, and their endpoints passed the end-to-end script.
+
 ## Open items / natural next steps
 
 1. ~~Fill in the real "Tədbirlər" video list (14 of 15 are missing
@@ -2284,3 +2438,6 @@ this theme swaps in the mockups' actual artwork.
     and a bundled-books fallback on `/` when the API is slow or down.
 19. A public "Əlaqə" page whose form messages land on `/admin/messages` — done.
     See "Contact page" above.
+20. An exam module (exams with single/multiple/open questions, teacher
+    classes with join codes, hand grading, XP, live QR quizzes) — done. See
+    "Exam module" above.

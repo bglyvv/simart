@@ -1,0 +1,103 @@
+// Command all runs the whole backend in one process: the six services on
+// private loopback ports and the gateway in front of them on PORT. The code is
+// the same as the separate deployments (cmd/identity, cmd/site, ...); only the
+// packaging differs. This is how the backend runs on Render's free plan, where
+// one service can't wake another that has gone to sleep.
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+
+	"simart/internal/app"
+	"simart/internal/gateway"
+	"simart/internal/platform/config"
+	"simart/internal/platform/httpx"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("backend stopped", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	_ = config.LoadDotEnv(".env")
+	httpx.InitLogger("all")
+
+	ctx := context.Background()
+	// One pool shared by the six services (fewer Neon connections, one
+	// database round trip at start-up instead of six).
+	d, closeDB, err := app.Load(ctx, config.Int("DB_MAX_CONNS", 10))
+	if err != nil {
+		return err
+	}
+	defer closeDB()
+	// The services only listen on loopback, but keep the gateway-only check
+	// on anyway: with no INTERNAL_TOKEN set, use a random one per start.
+	if d.InternalToken == "" {
+		b := make([]byte, 32)
+		if _, err := rand.Read(b); err != nil {
+			return err
+		}
+		d.InternalToken = hex.EncodeToString(b)
+	}
+
+	identityH, err := app.Identity(ctx, d)
+	if err != nil {
+		return err
+	}
+	siteH, err := app.Site(ctx, d)
+	if err != nil {
+		return err
+	}
+	familyH, err := app.Family(ctx, d)
+	if err != nil {
+		return err
+	}
+	examH, err := app.Exam(ctx, d)
+	if err != nil {
+		return err
+	}
+	services := []struct {
+		name    string
+		handler http.Handler
+	}{
+		{gateway.Identity, identityH},
+		{gateway.Site, siteH},
+		{gateway.Family, familyH},
+		{gateway.Content, app.Content(d)},
+		{gateway.Partners, app.Partners(d)},
+		{gateway.Exam, examH},
+	}
+
+	var listeners []httpx.Listener
+	upstreams := map[string]string{}
+	for _, s := range services {
+		// Port 0: the OS picks a free loopback port, so nothing here can clash
+		// with PORT or a reserved range.
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return err
+		}
+		listeners = append(listeners, httpx.Listener{Name: s.name, Listener: ln, Handler: s.handler})
+		upstreams[s.name] = "http://" + ln.Addr().String()
+	}
+
+	gwHandler, _, err := app.Gateway(upstreams, d.InternalToken)
+	if err != nil {
+		return err
+	}
+	gwLn, err := net.Listen("tcp", ":"+config.String("PORT", config.String("GATEWAY_PORT", "8080")))
+	if err != nil {
+		return err
+	}
+	listeners = append(listeners, httpx.Listener{Name: "gateway", Listener: gwLn, Handler: gwHandler})
+	return httpx.ServeAll(listeners)
+}

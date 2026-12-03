@@ -1,0 +1,177 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import Modal from '../ui/Modal';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import {
+  createAssignment,
+  deleteAssignment,
+  formatDateTime,
+  listAssignments,
+  listClasses,
+  type Assignment,
+  type AssignmentInput,
+  type ClassSummary,
+  type ExamSummary,
+} from '../../lib/examService';
+
+const selectClass =
+  'h-12 w-full rounded-sm border border-border bg-surface px-3 text-body text-text-900 outline-none focus:border-primary';
+
+/** Assign a published exam. A teacher picks one of their classes; the admin
+ *  assigns to all children, optionally only an age range. Both can set a due
+ *  date. Existing assignments are listed (removable until someone starts). */
+export default function AssignModal({
+  exam,
+  role,
+  token,
+  onClose,
+  onChanged,
+}: {
+  exam: ExamSummary;
+  role: 'admin' | 'teacher';
+  token: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [assignments, setAssignments] = useState<Assignment[] | null>(null);
+  const [classes, setClasses] = useState<ClassSummary[]>([]);
+  const [classId, setClassId] = useState('');
+  const [minAge, setMinAge] = useState('');
+  const [maxAge, setMaxAge] = useState('');
+  const [dueAt, setDueAt] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    listAssignments(exam.id, token)
+      .then((a) => !cancelled && setAssignments(a))
+      .catch((err) => toast.error(err.message));
+    if (role === 'teacher') {
+      listClasses(token)
+        .then((c) => !cancelled && setClasses(c))
+        .catch((err) => toast.error(err.message));
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [exam.id, role, token]);
+
+  const assignedClassIds = new Set((assignments ?? []).map((a) => a.classId));
+  const freeClasses = classes.filter((c) => !assignedClassIds.has(c.id));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const input: AssignmentInput = {};
+    if (role === 'teacher') {
+      if (!classId) {
+        toast.error('Sinif seçin.');
+        return;
+      }
+      input.classId = classId;
+    } else {
+      if (minAge) input.minAge = Number(minAge);
+      if (maxAge) input.maxAge = Number(maxAge);
+    }
+    if (dueAt) input.dueAt = new Date(dueAt).toISOString();
+    setSaving(true);
+    try {
+      const a = await createAssignment(exam.id, input, token);
+      const className = classes.find((c) => c.id === a.classId)?.name ?? null;
+      setAssignments((list) => [...(list ?? []), { ...a, className }]);
+      setClassId('');
+      toast.success('İmtahan təyin olundu.');
+      onChanged();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Təyin etmək alınmadı.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(a: Assignment) {
+    try {
+      await deleteAssignment(a.id, token);
+      setAssignments((list) => (list ?? []).filter((x) => x.id !== a.id));
+      onChanged();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Silmək alınmadı.');
+    }
+  }
+
+  function label(a: Assignment) {
+    if (a.className) return a.className;
+    if (a.minAge || a.maxAge) return `Bütün uşaqlar · ${a.minAge ?? 3}–${a.maxAge ?? 18} yaş`;
+    return 'Bütün uşaqlar';
+  }
+
+  return (
+    <Modal open onClose={onClose} title={`Təyin et: ${exam.title}`}>
+      <div className="flex flex-col gap-5">
+        <div>
+          <p className="mb-2 text-caption font-bold tracking-wide text-text-500">MÖVCUD TƏYİNATLAR</p>
+          {assignments === null ? (
+            <p className="text-body-sm text-text-500">Yüklənir...</p>
+          ) : assignments.length === 0 ? (
+            <p className="text-body-sm text-text-500">Hələ təyin olunmayıb.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {assignments.map((a) => (
+                <li key={a.id} className="flex items-center gap-3 rounded-sm border border-border p-3 text-body-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-text-900">{label(a)}</p>
+                    <p className="text-caption text-text-500">
+                      {a.dueAt ? `Son tarix: ${formatDateTime(a.dueAt)} · ` : ''}
+                      {a.submittedCount} təhvil / {a.startedCount} başlayıb
+                    </p>
+                  </div>
+                  {a.startedCount === 0 && (
+                    <button onClick={() => remove(a)} aria-label="Təyinatı sil" className="flex size-9 items-center justify-center rounded-sm text-error hover:bg-error-tint">
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <form onSubmit={submit} className="flex flex-col gap-3 border-t border-border pt-4">
+          <p className="text-caption font-bold tracking-wide text-text-500">YENİ TƏYİNAT</p>
+          {role === 'teacher' ? (
+            freeClasses.length === 0 && classes.length === 0 ? (
+              <p className="text-body-sm text-text-500">Əvvəlcə "Siniflər" bölməsində sinif yaradın.</p>
+            ) : (
+              <select value={classId} onChange={(e) => setClassId(e.target.value)} className={selectClass}>
+                <option value="">Sinif seçin</option>
+                {freeClasses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.memberCount} şagird)
+                  </option>
+                ))}
+              </select>
+            )
+          ) : (
+            <div className="flex items-center gap-3">
+              <span className="text-body-sm text-text-700">Yaş:</span>
+              <Input type="number" min={3} max={18} value={minAge} onChange={(e) => setMinAge(e.target.value)} placeholder="ən az" className="w-24" />
+              <span className="text-text-400">–</span>
+              <Input type="number" min={3} max={18} value={maxAge} onChange={(e) => setMaxAge(e.target.value)} placeholder="ən çox" className="w-24" />
+            </div>
+          )}
+          <label className="block">
+            <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Son tarix (istəyə bağlı)</span>
+            <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+          </label>
+          {role === 'admin' && (
+            <p className="text-caption text-text-500">Admin imtahanı bütün uşaqlara (seçilsə, yalnız bu yaşda olanlara) görünür.</p>
+          )}
+          <Button type="submit" disabled={saving}>
+            {saving ? 'Təyin olunur...' : 'Təyin et'}
+          </Button>
+        </form>
+      </div>
+    </Modal>
+  );
+}

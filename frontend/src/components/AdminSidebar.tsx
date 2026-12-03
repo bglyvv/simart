@@ -12,6 +12,9 @@ const NAV_ITEMS = [
   { key: 'proposals', icon: 'gift', label: 'Mükafat Təklifləri', path: '/admin/proposals' },
   { key: 'books', icon: 'books', label: 'Kitablar', path: '/admin/books' },
   { key: 'messages', icon: 'mail', label: 'Mesajlar', path: '/admin/messages' },
+  { key: 'exams', icon: 'exam', label: 'İmtahanlar', path: '/admin/exams' },
+  { key: 'grading', icon: 'grading', label: 'Qiymətləndirmə', path: '/admin/grading' },
+  { key: 'teachers', icon: 'teacher', label: 'Müəllimlər', path: '/admin/teachers' },
 ];
 
 const navItemBase =

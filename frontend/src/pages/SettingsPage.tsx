@@ -15,6 +15,7 @@ import {
   type RewardRedemption,
 } from '../lib/leaguesService';
 import { grantAllowance } from '../lib/walletService';
+import ClassesCard from '../components/exam/ClassesCard';
 import {
   requestProfileChange,
   fetchPendingProfileChangeRequest,
@@ -117,6 +118,10 @@ export default function SettingsPage() {
 
               {parent?.familyId && backendChildren.length > 0 && (
                 <AllowanceCard childOptions={backendChildren} token={parent.token} />
+              )}
+
+              {parent?.familyId && backendChildren.length > 0 && (
+                <ClassesCard childOptions={backendChildren} token={parent.token} />
               )}
 
               {backendChildren.length > 0 && <ChildPinsCard childOptions={backendChildren} />}

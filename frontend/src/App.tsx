@@ -6,7 +6,7 @@ import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 import PanelChooserPage from './pages/PanelChooserPage';
 import AdminMessagesPage from './pages/AdminMessagesPage';
-import { RequireFamily, RequireParentAuth, RequireAdminAuth, RequirePartnerAuth, RequireNotFocusLocked, RootRedirect } from './routes/Guards';
+import { RequireFamily, RequireParentAuth, RequireAdminAuth, RequirePartnerAuth, RequireTeacherAuth, RequireNotFocusLocked, RootRedirect } from './routes/Guards';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -35,6 +35,20 @@ import AdminRewardProposalsPage from './pages/AdminRewardProposalsPage';
 import AdminBooksPage from './pages/AdminBooksPage';
 import PartnerLoginPage from './pages/PartnerLoginPage';
 import PartnerDashboardPage from './pages/PartnerDashboardPage';
+import TeacherLoginPage from './pages/TeacherLoginPage';
+import TeacherExamsPage from './pages/TeacherExamsPage';
+import TeacherClassesPage from './pages/TeacherClassesPage';
+import TeacherGradingPage from './pages/TeacherGradingPage';
+import TeacherPasswordPage from './pages/TeacherPasswordPage';
+import QuizHostPage from './pages/QuizHostPage';
+import QuizPlayPage from './pages/QuizPlayPage';
+import AdminExamsPage from './pages/AdminExamsPage';
+import AdminGradingPage from './pages/AdminGradingPage';
+import AdminTeachersPage from './pages/AdminTeachersPage';
+import ExamsPage from './pages/ExamsPage';
+import ExamTakePage from './pages/ExamTakePage';
+import ExamPanelPage from './pages/ExamPanelPage';
+import { PanelExamRoute } from './routes/Guards';
 
 export default function App() {
   return (
@@ -79,6 +93,8 @@ export default function App() {
           <Route path="/məqsədlər" element={<RequireFamily><GoalsPage /></RequireFamily>} />
           <Route path="/oyunlar" element={<RequireFamily><GamesPage /></RequireFamily>} />
           <Route path="/cüzdan" element={<RequireFamily><WalletPage /></RequireFamily>} />
+          <Route path="/imtahanlar" element={<RequireFamily><ExamsPage /></RequireFamily>} />
+          <Route path="/imtahanlar/:assignmentId" element={<RequireFamily><ExamTakePage /></RequireFamily>} />
           <Route path="/bildirişlər" element={<RequireFamily><NotificationsPage /></RequireFamily>} />
 
           <Route path="/analitika" element={<RequireParentAuth><ParentDashboardPage /></RequireParentAuth>} />
@@ -91,9 +107,27 @@ export default function App() {
           <Route path="/admin/proposals" element={<RequireAdminAuth><AdminRewardProposalsPage /></RequireAdminAuth>} />
           <Route path="/admin/books" element={<RequireAdminAuth><AdminBooksPage /></RequireAdminAuth>} />
           <Route path="/admin/messages" element={<RequireAdminAuth><AdminMessagesPage /></RequireAdminAuth>} />
+          <Route path="/admin/exams" element={<RequireAdminAuth><AdminExamsPage /></RequireAdminAuth>} />
+          <Route path="/admin/grading" element={<RequireAdminAuth><AdminGradingPage /></RequireAdminAuth>} />
+          <Route path="/admin/teachers" element={<RequireAdminAuth><AdminTeachersPage /></RequireAdminAuth>} />
+          <Route path="/admin/quiz/:sessionId" element={<RequireAdminAuth><QuizHostPage role="admin" /></RequireAdminAuth>} />
 
           <Route path="/partners/login" element={<PartnerLoginPage />} />
           <Route path="/partners" element={<RequirePartnerAuth><PartnerDashboardPage /></RequirePartnerAuth>} />
+
+          <Route path="/muellim/giris" element={<TeacherLoginPage />} />
+          <Route path="/muellim" element={<RequireTeacherAuth><TeacherExamsPage kind="exam" /></RequireTeacherAuth>} />
+          <Route path="/muellim/viktorinalar" element={<RequireTeacherAuth><TeacherExamsPage kind="quiz" /></RequireTeacherAuth>} />
+          <Route path="/muellim/sinifler" element={<RequireTeacherAuth><TeacherClassesPage /></RequireTeacherAuth>} />
+          <Route path="/muellim/qiymetlendirme" element={<RequireTeacherAuth><TeacherGradingPage /></RequireTeacherAuth>} />
+          <Route path="/muellim/sifre" element={<RequireTeacherAuth><TeacherPasswordPage /></RequireTeacherAuth>} />
+          <Route path="/muellim/quiz/:sessionId" element={<RequireTeacherAuth><QuizHostPage role="teacher" /></RequireTeacherAuth>} />
+
+          <Route path="/imtahan-paneli" element={<ExamPanelPage />} />
+          <Route path="/imtahan-paneli/:assignmentId" element={<PanelExamRoute><ExamTakePage mode="panel" /></PanelExamRoute>} />
+
+          <Route path="/quiz" element={<QuizPlayPage />} />
+          <Route path="/quiz/:pin" element={<QuizPlayPage />} />
 
           <Route path="*" element={<RootRedirect />} />
         </Routes>

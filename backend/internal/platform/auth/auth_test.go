@@ -99,3 +99,22 @@ func TestRequireMiddleware(t *testing.T) {
 		t.Errorf("admin token: %d, want 204", rec.Code)
 	}
 }
+
+func TestTeacherTokenIsDisjoint(t *testing.T) {
+	tk, err := NewTokens(testKey, "SimartBackend", "SimartFrontend")
+	if err != nil {
+		t.Fatal(err)
+	}
+	teacher := uuid.New()
+	raw, err := tk.IssueTeacher(teacher, "t@b.az")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := tk.Parse(raw)
+	if err != nil || c.TeacherID != teacher.String() || c.Subject != teacher.String() {
+		t.Fatalf("parse: %v %+v", err, c)
+	}
+	if c.FamilyID != "" || c.AdminID != "" || c.PartnerID != "" {
+		t.Fatalf("teacher token carries another account claim: %+v", c)
+	}
+}

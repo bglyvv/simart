@@ -42,6 +42,11 @@ import {
   Bell,
   HelpCircle,
   Flame,
+  ClipboardCheck,
+  Zap,
+  GraduationCap,
+  School,
+  PenLine,
 } from 'lucide-react';
 
 /** Central registry mapping a semantic slug (stored in the mock-data JSON) to a
@@ -105,6 +110,13 @@ export const ICONS: Record<string, LucideIcon> = {
   // parent dashboard
   'trend-up': TrendingUp,
   lightbulb: Lightbulb,
+
+  // exam module
+  exam: ClipboardCheck,
+  quiz: Zap,
+  teacher: GraduationCap,
+  classes: School,
+  grading: PenLine,
 };
 
 /** Renders the icon registered under `name`, falling back to a help-circle

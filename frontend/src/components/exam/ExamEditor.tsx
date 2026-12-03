@@ -1,0 +1,397 @@
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, Lock, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import Modal from '../ui/Modal';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import {
+  createExam,
+  updateExam,
+  type ExamDetail,
+  type ExamInput,
+  type ExamKind,
+  type ExamQuestion,
+  type QuestionType,
+} from '../../lib/examService';
+
+const textareaClass =
+  'w-full rounded-sm border border-border bg-surface px-4 py-3 text-body text-text-900 outline-none placeholder:text-text-400 focus:border-primary';
+const selectClass =
+  'h-11 rounded-sm border border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-primary';
+
+const TYPE_LABEL: Record<QuestionType, string> = {
+  single: 'Tək düzgün cavab',
+  multiple: 'Bir neçə düzgün cavab',
+  open: 'Açıq sual (yazılı cavab)',
+};
+
+function blankQuestion(kind: ExamKind, type: QuestionType = 'single'): ExamQuestion {
+  return {
+    type,
+    text: '',
+    points: 1,
+    timeLimitSeconds: kind === 'quiz' ? 20 : undefined,
+    modelAnswer: '',
+    options: type === 'open' ? [] : [{ text: '', isCorrect: true }, { text: '', isCorrect: false }],
+  };
+}
+
+/** Client-side check, so the form can point at the problem before saving.
+ *  The backend validates the same rules and has the final word. */
+function problem(kind: ExamKind, title: string, questions: ExamQuestion[]): string {
+  if (!title.trim()) return 'Başlıq daxil edin.';
+  if (questions.length === 0) return 'Ən azı bir sual əlavə edin.';
+  for (const [i, q] of questions.entries()) {
+    const n = `Sual ${i + 1}`;
+    if (!q.text.trim()) return `${n}: mətn daxil edin.`;
+    if (q.type === 'open') continue;
+    if (q.options.some((o) => !o.text.trim())) return `${n}: boş variant var.`;
+    const correct = q.options.filter((o) => o.isCorrect).length;
+    if (q.type === 'single' && correct !== 1) return `${n}: bir düzgün variant seçin.`;
+    if (q.type === 'multiple' && correct < 1) return `${n}: ən azı bir düzgün variant seçin.`;
+    if (kind === 'exam' && (q.points < 1 || q.points > 100)) return `${n}: bal 1–100 olmalıdır.`;
+  }
+  return '';
+}
+
+export default function ExamEditor({
+  kind,
+  exam,
+  token,
+  onClose,
+  onSaved,
+}: {
+  kind: ExamKind;
+  /** null = a new exam/quiz. */
+  exam: ExamDetail | null;
+  token: string;
+  onClose: () => void;
+  onSaved: (exam: ExamDetail) => void;
+}) {
+  const [title, setTitle] = useState(exam?.title ?? '');
+  const [description, setDescription] = useState(exam?.description ?? '');
+  const [timeLimit, setTimeLimit] = useState(exam?.timeLimitMinutes ? String(exam.timeLimitMinutes) : '');
+  const [questions, setQuestions] = useState<ExamQuestion[]>(
+    exam?.questions.length ? exam.questions.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) })) : [blankQuestion(kind)],
+  );
+  const [showResults, setShowResults] = useState(exam?.showResultsImmediately ?? true);
+  const [revealEach, setRevealEach] = useState(exam?.quizRevealEach ?? true);
+  const [revealEnd, setRevealEnd] = useState(exam?.quizRevealEnd ?? true);
+  const [saving, setSaving] = useState(false);
+  const locked = !!exam?.locked;
+  const noun = kind === 'quiz' ? 'viktorina' : 'imtahan';
+
+  const setQ = (i: number, patch: Partial<ExamQuestion>) =>
+    setQuestions((qs) => qs.map((q, j) => (j === i ? { ...q, ...patch } : q)));
+
+  function changeType(i: number, type: QuestionType) {
+    const q = questions[i];
+    let options = q.options;
+    if (type === 'open') options = [];
+    else if (q.type === 'open' || options.length < 2) options = blankQuestion(kind, type).options;
+    else if (type === 'single') {
+      const first = options.findIndex((o) => o.isCorrect);
+      options = options.map((o, j) => ({ ...o, isCorrect: j === Math.max(first, 0) }));
+    }
+    setQ(i, { type, options });
+  }
+
+  function toggleCorrect(i: number, j: number) {
+    const q = questions[i];
+    const options = q.options.map((o, k) =>
+      q.type === 'single' ? { ...o, isCorrect: k === j } : k === j ? { ...o, isCorrect: !o.isCorrect } : o,
+    );
+    setQ(i, { options });
+  }
+
+  function move(i: number, d: -1 | 1) {
+    setQuestions((qs) => {
+      const next = [...qs];
+      [next[i], next[i + d]] = [next[i + d], next[i]];
+      return next;
+    });
+  }
+
+  async function save() {
+    const msg = locked ? (title.trim() ? '' : 'Başlıq daxil edin.') : problem(kind, title, questions);
+    if (msg) {
+      toast.error(msg);
+      return;
+    }
+    const minutes = timeLimit.trim() ? Number(timeLimit) : null;
+    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 300)) {
+      toast.error('Vaxt limiti 1–300 dəqiqə olmalıdır.');
+      return;
+    }
+    const input: ExamInput = {
+      kind,
+      title: title.trim(),
+      description: description.trim(),
+      timeLimitMinutes: kind === 'exam' ? minutes : null,
+      showResultsImmediately: showResults,
+      quizRevealEach: revealEach,
+      quizRevealEnd: revealEnd,
+      questions: questions.map((q) => ({
+        type: q.type,
+        text: q.text.trim(),
+        points: kind === 'exam' ? q.points : 1,
+        timeLimitSeconds: kind === 'quiz' ? q.timeLimitSeconds : undefined,
+        modelAnswer: q.type === 'open' ? (q.modelAnswer ?? '').trim() : '',
+        options: q.options.map((o) => ({ text: o.text.trim(), isCorrect: !!o.isCorrect })),
+      })),
+    };
+    setSaving(true);
+    try {
+      const saved = exam ? await updateExam(exam.id, input, token) : await createExam(input, token);
+      toast.success(exam ? 'Yadda saxlanıldı.' : `Yeni ${noun} yaradıldı.`);
+      onSaved(saved);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Yadda saxlamaq alınmadı.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const totalPoints = questions.reduce((sum, q) => sum + (q.points || 0), 0);
+
+  return (
+    <Modal open onClose={onClose} size="lg" title={exam ? `${kind === 'quiz' ? 'Viktorinanı' : 'İmtahanı'} redaktə et` : `Yeni ${noun}`}>
+      <div className="flex flex-col gap-4">
+        {locked && (
+          <div className="flex items-start gap-3 rounded-md bg-sand-tint p-4 text-body-sm text-sand-text">
+            <Lock size={16} className="mt-0.5 shrink-0" />
+            <span>
+              Bu imtahana artıq başlanılıb, ona görə suallar dəyişdirilə bilməz — yalnız başlıq və təsvir. Sualları dəyişmək
+              üçün siyahıda "Kopyala" ilə yeni nüsxə yaradın.
+            </span>
+          </div>
+        )}
+        <label className="block">
+          <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Başlıq</span>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Başlıq" maxLength={150} />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Təsvir (istəyə bağlı)</span>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Qısa təsvir"
+            rows={2}
+            className={textareaClass}
+          />
+        </label>
+        {kind === 'exam' && (
+          <label className="block max-w-xs">
+            <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Vaxt limiti, dəqiqə (istəyə bağlı)</span>
+            <Input
+              value={timeLimit}
+              onChange={(e) => setTimeLimit(e.target.value)}
+              type="number"
+              min={1}
+              max={300}
+              placeholder="Limitsiz"
+              disabled={locked}
+            />
+          </label>
+        )}
+
+        <div className="flex flex-col gap-2 rounded-md border border-border p-4">
+          <p className="text-body-sm font-semibold text-text-900">Nəticələr</p>
+          {kind === 'exam' ? (
+            <Switch
+              checked={showResults}
+              onChange={setShowResults}
+              label="Təhvildən dərhal sonra nəticəni göstər"
+              hint={
+                showResults
+                  ? 'Uşaq təhvil verən kimi balını, düzgün cavabları və XP-ni görür (açıq suallar yoxlanandan sonra).'
+                  : 'Bal, düzgün cavablar, rəylər və XP gizli qalır — siz "Nəticələri elan et" düyməsini basana qədər.'
+              }
+            />
+          ) : (
+            <>
+              <Switch
+                checked={revealEach}
+                onChange={setRevealEach}
+                label="Hər sualdan sonra düzgün cavabı və xalları göstər"
+                hint={revealEach ? 'Kahoot kimi: hər sualdan sonra düzgün cavab və liderlər.' : 'Oyun boyu nə düzgün cavab, nə xal, nə də sıra görünür.'}
+              />
+              <Switch
+                checked={revealEnd}
+                onChange={setRevealEnd}
+                label="Sonda nəticələri və bütün cavabları avtomatik göstər"
+                hint={revealEnd ? 'Oyun bitən kimi qaliblər və hər sualın düzgün cavabı görünür.' : 'Oyun bitəndə nəticələr gizli qalır; siz ekranda "Nəticələri elan et" basanda görünür.'}
+              />
+            </>
+          )}
+        </div>
+
+        <div className="mt-2 flex items-center justify-between">
+          <h4 className="font-display text-body-lg font-semibold text-text-900">Suallar ({questions.length})</h4>
+          {kind === 'exam' && <span className="text-body-sm text-text-500">Cəmi: {totalPoints} bal</span>}
+        </div>
+
+        <fieldset disabled={locked} className="flex flex-col gap-4 disabled:opacity-70">
+          {questions.map((q, i) => (
+            <div key={i} className="rounded-md border border-border bg-surface-alt p-4">
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <span className="flex size-8 items-center justify-center rounded-full bg-primary text-body-sm font-bold text-white">
+                  {i + 1}
+                </span>
+                <select value={q.type} onChange={(e) => changeType(i, e.target.value as QuestionType)} className={selectClass}>
+                  {(kind === 'quiz' ? (['single', 'multiple'] as const) : (['single', 'multiple', 'open'] as const)).map((t) => (
+                    <option key={t} value={t}>
+                      {TYPE_LABEL[t]}
+                    </option>
+                  ))}
+                </select>
+                {kind === 'exam' ? (
+                  <label className="flex items-center gap-2 text-body-sm text-text-700">
+                    Bal
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={q.points}
+                      onChange={(e) => setQ(i, { points: Number(e.target.value) })}
+                      className={`${selectClass} w-20`}
+                    />
+                  </label>
+                ) : (
+                  <label className="flex items-center gap-2 text-body-sm text-text-700">
+                    Vaxt
+                    <select
+                      value={q.timeLimitSeconds ?? 20}
+                      onChange={(e) => setQ(i, { timeLimitSeconds: Number(e.target.value) })}
+                      className={selectClass}
+                    >
+                      {[5, 10, 20, 30, 60, 90, 120].map((s) => (
+                        <option key={s} value={s}>
+                          {s} san
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="ml-auto flex gap-1">
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Yuxarı" className="flex size-9 items-center justify-center rounded-sm text-text-500 hover:bg-surface disabled:opacity-30">
+                    <ArrowUp size={16} />
+                  </button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === questions.length - 1} aria-label="Aşağı" className="flex size-9 items-center justify-center rounded-sm text-text-500 hover:bg-surface disabled:opacity-30">
+                    <ArrowDown size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuestions((qs) => qs.filter((_, j) => j !== i))}
+                    disabled={questions.length === 1}
+                    aria-label="Sualı sil"
+                    className="flex size-9 items-center justify-center rounded-sm text-error hover:bg-error-tint disabled:opacity-30"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+
+              <textarea
+                value={q.text}
+                onChange={(e) => setQ(i, { text: e.target.value })}
+                placeholder="Sualın mətni"
+                rows={2}
+                className={textareaClass}
+              />
+
+              {q.type === 'open' ? (
+                <textarea
+                  value={q.modelAnswer ?? ''}
+                  onChange={(e) => setQ(i, { modelAnswer: e.target.value })}
+                  placeholder="Nümunə cavab (yalnız yoxlayan görür, istəyə bağlı)"
+                  rows={2}
+                  className={`${textareaClass} mt-3`}
+                />
+              ) : (
+                <div className="mt-3 flex flex-col gap-2">
+                  <p className="text-caption text-text-500">
+                    {q.type === 'single' ? 'Düzgün variantı seçin.' : 'Bütün düzgün variantları işarələyin.'}
+                  </p>
+                  {q.options.map((o, j) => (
+                    <div key={j} className="flex items-center gap-2">
+                      <input
+                        type={q.type === 'single' ? 'radio' : 'checkbox'}
+                        name={`correct-${i}`}
+                        checked={!!o.isCorrect}
+                        onChange={() => toggleCorrect(i, j)}
+                        aria-label="Düzgün cavab"
+                        className="size-5 shrink-0 accent-success"
+                      />
+                      <Input
+                        value={o.text}
+                        onChange={(e) =>
+                          setQ(i, { options: q.options.map((x, k) => (k === j ? { ...x, text: e.target.value } : x)) })
+                        }
+                        placeholder={`Variant ${j + 1}`}
+                        className="h-11"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setQ(i, { options: q.options.filter((_, k) => k !== j) })}
+                        disabled={q.options.length <= 2}
+                        aria-label="Variantı sil"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-sm text-text-400 hover:bg-surface disabled:opacity-30"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ))}
+                  {q.options.length < 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setQ(i, { options: [...q.options, { text: '', isCorrect: false }] })}
+                      className="self-start text-body-sm font-semibold text-text-700 hover:underline"
+                    >
+                      + Variant əlavə et
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+          {questions.length < 100 && (
+            <Button type="button" variant="secondary" onClick={() => setQuestions((qs) => [...qs, blankQuestion(kind)])}>
+              <Plus size={16} /> Sual əlavə et
+            </Button>
+          )}
+        </fieldset>
+
+        <div className="mt-2 flex justify-end gap-3">
+          <Button variant="outline" onClick={onClose}>
+            Ləğv et
+          </Button>
+          <Button onClick={save} disabled={saving}>
+            {saving ? 'Saxlanılır...' : 'Yadda saxla'}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** A labelled on/off switch with a one-line explanation. */
+function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-success' : 'bg-border'}`}
+      >
+        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+      </button>
+      <span className="flex flex-col">
+        <span className="text-body-sm font-medium text-text-900">{label}</span>
+        <span className="text-caption text-text-500">{hint}</span>
+      </span>
+    </label>
+  );
+}
