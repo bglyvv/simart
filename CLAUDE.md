@@ -129,12 +129,14 @@ scripts they mention were removed with .NET (git history, `ae8b65a`).
   - **Local dev**: `frontend/.env.development` points at the gateway
     (`http://localhost:8080`); run the whole backend with `go run ./cmd/all`
     from `backend/` (the separate `cmd/<service>` commands still work).
-  - **The one-service change** (`cmd/all`, `internal/app`, single-service
-    `render.yaml`) was built and verified locally but, as of 2026-12-03, not
-    yet committed or deployed: the user first has to add `DATABASE_URL`,
-    `JWT_SIGNING_KEY`, `YOUTUBE_API_KEY`, `FRONTEND_BASE_URL` (and Resend) to
-    `simart-gateway` in Render. Until it ships, production runs six free
-    services and breaks after 15 idle minutes.
+  - **The one-service change is live (2026-12-03, commit `c1a9541`)**:
+    `simart-gateway` runs `cmd/all` (`SERVICE=all`) with the database and API
+    secrets on that one service, and `/readyz` lists all six services `ok`
+    (exam included). The frontend with the exam module was deployed to
+    Netlify the same day. The five old Render services (`simart-identity`,
+    `simart-site`, `simart-family`, `simart-content`, `simart-partners`) and
+    the `simart-internal` env group are no longer used and can be deleted
+    in the dashboard.
 - Seen during phase 3 testing, left as found: the real "Tədbirlər" playlist
   is soft-deleted (since 2026-11-24, before this work), so admin shows 4
   playlists, not 5.
