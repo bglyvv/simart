@@ -2290,6 +2290,33 @@ Frontend:
     embedded test browser refuses full screen), and the host's release
     button and teacher editor switches (same code paths, covered by the
     script).
+- **Quiz auto-advance, time bar, double points** (requested with
+  screenshots of the host screen, the phone and the editor):
+  - **Auto-advance:** "Vaxt bitəndə avtomatik növbəti suala keç" is a
+    per-quiz switch. Once time is up or everyone answered, the results show
+    for 5 s ("Növbəti sual N saniyəyə…"), then the next question starts, or
+    the quiz ends after the last one.
+  - **Time bar:** a green bar (`components/exam/TimeBar.tsx`, Web
+    Animations API, started from the server's remaining time) empties under
+    the question on both the host screen and the phones.
+  - **Double points:** "2× xal" is a per-question toggle in the editor; a
+    correct answer scores 2×. Asked next for "a bomb animation that explodes
+    between questions", so the server now holds a double-points question in
+    phase `intro` for 4 s; the timer starts only after it. During the intro,
+    the big screen and the phones play `BombIntro` (in
+    `components/exam/DoublePoints.tsx`): the bomb drops in, the fuse burns
+    with a spark, a red glow builds, it shakes and explodes (white flash,
+    shock rings, sparks), and a gold "2× İKİQAT XAL!" bursts out. Then the
+    question shows with a "2× xal" badge, and the reveal shows "+N 2×".
+    The bomb, glow, blast and 2× reveal were each seen in the browser on the
+    host screen; the phone uses the same component smaller.
+  - **Backend:** migration `0003`, plus hub `autoNext` guarded by
+    phase/index.
+  - **Verified:** unit tests (auto-advance, double points, a stale timer
+    yielding to the host) and a 7-check real-time script with 5 s
+    questions. In the browser: the editor controls, the splash on both
+    screens, the bar shrinking, question 2 and the podium arriving without
+    a host click.
 - `formatDateTime` builds "3 dek, 10:39" by hand: browsers' `az-AZ` data has
   no short month names (it printed "M12").
 

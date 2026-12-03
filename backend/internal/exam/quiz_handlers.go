@@ -91,7 +91,8 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 		if q.TimeLimitSeconds != nil {
 			limit = *q.TimeLimitSeconds
 		}
-		lq := liveQuestion{ID: q.ID, Type: q.Type, Text: q.Text, Limit: time.Duration(limit) * time.Second}
+		lq := liveQuestion{ID: q.ID, Type: q.Type, Text: q.Text, Limit: time.Duration(limit) * time.Second,
+			DoublePoints: q.DoublePoints}
 		for _, opt := range q.Options {
 			lq.Options = append(lq.Options, liveOption{ID: opt.ID, Text: opt.Text, Correct: opt.IsCorrect})
 		}
@@ -102,7 +103,7 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := uuid.New()
-	sess := s.hub.create(id, e.ID, o, e.Title, live, quizSettings{RevealEach: e.QuizRevealEach, RevealEnd: e.QuizRevealEnd})
+	sess := s.hub.create(id, e.ID, o, e.Title, live, quizSettings{RevealEach: e.QuizRevealEach, RevealEnd: e.QuizRevealEnd, AutoAdvance: e.QuizAutoAdvance})
 	if _, err := s.pool.Exec(ctx,
 		`INSERT INTO quiz_sessions (id, exam_id, host_type, host_id, pin, started_at) VALUES ($1, $2, $3, $4, $5, $6)`,
 		id, e.ID, o.Type, o.ID, sess.Pin, now()); err != nil {

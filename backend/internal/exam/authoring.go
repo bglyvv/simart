@@ -28,6 +28,7 @@ type questionDTO struct {
 	TimeLimitSeconds *int        `json:"timeLimitSeconds,omitempty"`
 	ModelAnswer      string      `json:"modelAnswer,omitempty"`
 	Options          []optionDTO `json:"options"`
+	DoublePoints     bool        `json:"doublePoints,omitempty"`
 }
 
 type examDTO struct {
@@ -48,6 +49,7 @@ type examDTO struct {
 	ResultsReleasedAt      *time.Time    `json:"resultsReleasedAt"`
 	QuizRevealEach         bool          `json:"quizRevealEach"`
 	QuizRevealEnd          bool          `json:"quizRevealEnd"`
+	QuizAutoAdvance        bool          `json:"quizAutoAdvance"`
 	Questions              []questionDTO `json:"questions,omitempty"`
 	ownerType              string
 	ownerID                uuid.UUID
@@ -62,6 +64,7 @@ type questionFull struct {
 	TimeLimitSeconds *int
 	ModelAnswer      string
 	Options          []optionFull
+	DoublePoints     bool
 }
 
 type optionFull struct {
@@ -83,7 +86,7 @@ func (q questionFull) correctSet() map[uuid.UUID]bool {
 // authorView includes correct answers and model answers.
 func (q questionFull) authorView() questionDTO {
 	d := questionDTO{ID: q.ID, Type: q.Type, Text: q.Text, Points: q.Points,
-		TimeLimitSeconds: q.TimeLimitSeconds, ModelAnswer: q.ModelAnswer, Options: []optionDTO{}}
+		TimeLimitSeconds: q.TimeLimitSeconds, ModelAnswer: q.ModelAnswer, Options: []optionDTO{}, DoublePoints: q.DoublePoints}
 	for _, o := range q.Options {
 		ok := o.IsCorrect
 		d.Options = append(d.Options, optionDTO{ID: o.ID, Text: o.Text, IsCorrect: &ok})
@@ -106,13 +109,13 @@ const examSummaryCols = `e.id, e.kind, e.title, e.description, e.time_limit_minu
 	EXISTS (SELECT 1 FROM exam_attempts t JOIN exam_assignments a ON a.id = t.assignment_id WHERE a.exam_id = e.id),
 	(SELECT count(*) FROM exam_assignments a WHERE a.exam_id = e.id),
 	e.owner_type, e.owner_id,
-	e.show_results_immediately, e.results_released_at, e.quiz_reveal_each, e.quiz_reveal_end`
+	e.show_results_immediately, e.results_released_at, e.quiz_reveal_each, e.quiz_reveal_end, e.quiz_auto_advance`
 
 func scanExam(row pgx.Row) (examDTO, error) {
 	var e examDTO
 	err := row.Scan(&e.ID, &e.Kind, &e.Title, &e.Description, &e.TimeLimitMinutes, &e.Status, &e.CreatedAt,
 		&e.UpdatedAt, &e.QuestionCount, &e.MaxScore, &e.Locked, &e.AssignmentCount, &e.ownerType, &e.ownerID,
-		&e.ShowResultsImmediately, &e.ResultsReleasedAt, &e.QuizRevealEach, &e.QuizRevealEnd)
+		&e.ShowResultsImmediately, &e.ResultsReleasedAt, &e.QuizRevealEach, &e.QuizRevealEnd, &e.QuizAutoAdvance)
 	if e.Kind == kindQuiz {
 		e.Locked = false // quiz results keep only nicknames and scores; editing is always safe
 	}
@@ -156,14 +159,14 @@ func (s *Service) ownedExam(w http.ResponseWriter, r *http.Request) (*examDTO, o
 
 func loadQuestions(ctx context.Context, q querier, examID uuid.UUID) ([]questionFull, error) {
 	rows, err := q.Query(ctx,
-		`SELECT id, type, text, points, time_limit_seconds, model_answer
+		`SELECT id, type, text, points, time_limit_seconds, model_answer, double_points
 		 FROM exam_questions WHERE exam_id = $1 ORDER BY position`, examID)
 	if err != nil {
 		return nil, err
 	}
 	questions, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (questionFull, error) {
 		var x questionFull
-		err := row.Scan(&x.ID, &x.Type, &x.Text, &x.Points, &x.TimeLimitSeconds, &x.ModelAnswer)
+		err := row.Scan(&x.ID, &x.Type, &x.Text, &x.Points, &x.TimeLimitSeconds, &x.ModelAnswer, &x.DoublePoints)
 		return x, err
 	})
 	if err != nil {
@@ -199,9 +202,9 @@ func insertQuestions(ctx context.Context, tx pgx.Tx, examID uuid.UUID, questions
 	b := &pgx.Batch{}
 	for i, q := range questions {
 		qid := uuid.New()
-		b.Queue(`INSERT INTO exam_questions (id, exam_id, position, type, text, points, time_limit_seconds, model_answer)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-			qid, examID, i, q.Type, q.Text, q.Points, q.TimeLimitSeconds, q.ModelAnswer)
+		b.Queue(`INSERT INTO exam_questions (id, exam_id, position, type, text, points, time_limit_seconds, model_answer, double_points)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			qid, examID, i, q.Type, q.Text, q.Points, q.TimeLimitSeconds, q.ModelAnswer, q.DoublePoints)
 		for j, o := range q.Options {
 			b.Queue(`INSERT INTO exam_options (id, question_id, position, text, is_correct) VALUES ($1, $2, $3, $4, $5)`,
 				uuid.New(), qid, j, o.Text, o.IsCorrect)
@@ -256,10 +259,11 @@ func (s *Service) createExam(w http.ResponseWriter, r *http.Request) {
 	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO exams (id, kind, owner_type, owner_id, title, description, time_limit_minutes, status, created_at, updated_at,
-			                    show_results_immediately, quiz_reveal_each, quiz_reveal_end)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $8, $9, $10, $11)`,
+			                    show_results_immediately, quiz_reveal_each, quiz_reveal_end, quiz_auto_advance)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $8, $9, $10, $11, $12)`,
 			id, in.Kind, o.Type, o.ID, in.Title, in.Description, in.TimeLimitMinutes, t,
-			boolOr(in.ShowResultsImmediately, true), boolOr(in.QuizRevealEach, true), boolOr(in.QuizRevealEnd, true)); err != nil {
+			boolOr(in.ShowResultsImmediately, true), boolOr(in.QuizRevealEach, true), boolOr(in.QuizRevealEnd, true),
+			boolOr(in.QuizAutoAdvance, false)); err != nil {
 			return err
 		}
 		return insertQuestions(ctx, tx, id, in.Questions)
@@ -330,9 +334,10 @@ func (s *Service) updateExam(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, err := s.pool.Exec(ctx,
 			`UPDATE exams SET title = $2, description = $3, updated_at = $4,
-			        show_results_immediately = $5, quiz_reveal_each = $6, quiz_reveal_end = $7 WHERE id = $1`,
+			        show_results_immediately = $5, quiz_reveal_each = $6, quiz_reveal_end = $7, quiz_auto_advance = $8 WHERE id = $1`,
 			e.ID, in.Title, in.Description, now(), boolOr(in.ShowResultsImmediately, e.ShowResultsImmediately),
-			boolOr(in.QuizRevealEach, e.QuizRevealEach), boolOr(in.QuizRevealEnd, e.QuizRevealEnd)); err != nil {
+			boolOr(in.QuizRevealEach, e.QuizRevealEach), boolOr(in.QuizRevealEnd, e.QuizRevealEnd),
+			boolOr(in.QuizAutoAdvance, e.QuizAutoAdvance)); err != nil {
 			httpx.Internal(w, r, err)
 			return
 		}
@@ -346,9 +351,10 @@ func (s *Service) updateExam(w http.ResponseWriter, r *http.Request) {
 	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx,
 			`UPDATE exams SET title = $2, description = $3, time_limit_minutes = $4, updated_at = $5,
-			        show_results_immediately = $6, quiz_reveal_each = $7, quiz_reveal_end = $8 WHERE id = $1`,
+			        show_results_immediately = $6, quiz_reveal_each = $7, quiz_reveal_end = $8, quiz_auto_advance = $9 WHERE id = $1`,
 			e.ID, in.Title, in.Description, in.TimeLimitMinutes, now(), boolOr(in.ShowResultsImmediately, e.ShowResultsImmediately),
-			boolOr(in.QuizRevealEach, e.QuizRevealEach), boolOr(in.QuizRevealEnd, e.QuizRevealEnd)); err != nil {
+			boolOr(in.QuizRevealEach, e.QuizRevealEach), boolOr(in.QuizRevealEnd, e.QuizRevealEnd),
+			boolOr(in.QuizAutoAdvance, e.QuizAutoAdvance)); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM exam_questions WHERE exam_id = $1`, e.ID); err != nil {
@@ -403,7 +409,8 @@ func (s *Service) copyExam(w http.ResponseWriter, r *http.Request) {
 	}
 	in := make([]questionIn, 0, len(questions))
 	for _, q := range questions {
-		qi := questionIn{Type: q.Type, Text: q.Text, Points: q.Points, TimeLimitSeconds: q.TimeLimitSeconds, ModelAnswer: q.ModelAnswer}
+		qi := questionIn{Type: q.Type, Text: q.Text, Points: q.Points, TimeLimitSeconds: q.TimeLimitSeconds,
+			ModelAnswer: q.ModelAnswer, DoublePoints: q.DoublePoints}
 		for _, opt := range q.Options {
 			qi.Options = append(qi.Options, optionIn{Text: opt.Text, IsCorrect: opt.IsCorrect})
 		}
@@ -417,10 +424,10 @@ func (s *Service) copyExam(w http.ResponseWriter, r *http.Request) {
 	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO exams (id, kind, owner_type, owner_id, title, description, time_limit_minutes, status, created_at, updated_at,
-			                    show_results_immediately, quiz_reveal_each, quiz_reveal_end)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $8, $9, $10, $11)`,
+			                    show_results_immediately, quiz_reveal_each, quiz_reveal_end, quiz_auto_advance)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $8, $9, $10, $11, $12)`,
 			id, e.Kind, o.Type, o.ID, title, e.Description, e.TimeLimitMinutes, t,
-			e.ShowResultsImmediately, e.QuizRevealEach, e.QuizRevealEnd); err != nil {
+			e.ShowResultsImmediately, e.QuizRevealEach, e.QuizRevealEnd, e.QuizAutoAdvance); err != nil {
 			return err
 		}
 		return insertQuestions(ctx, tx, id, in)

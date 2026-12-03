@@ -29,13 +29,16 @@ async function request<T>(path: string, init?: RequestInit & { token?: string; p
   return (await response.json()) as T;
 }
 
-export type QuizPhase = 'lobby' | 'question' | 'reveal' | 'ended';
+/** intro: a double-points question is being announced (the bomb), its timer starts after. */
+export type QuizPhase = 'lobby' | 'intro' | 'question' | 'reveal' | 'ended';
 
 export interface LiveQuestion {
   text: string;
   type: 'single' | 'multiple';
   timeLimitSeconds: number;
   options: { id: string; text: string; correct?: boolean }[];
+  /** A correct answer scores twice. */
+  doublePoints: boolean;
 }
 
 export interface RankRow {
@@ -64,6 +67,9 @@ export interface HostView {
   /** Ended with hidden results: the host may declare them. */
   canRelease: boolean;
   review: { text: string; options: { id: string; text: string; correct?: boolean }[]; distribution: number[] }[];
+  /** The next question starts by itself in nextInMs (during the reveal). */
+  autoAdvance: boolean;
+  nextInMs: number;
 }
 
 export interface PlayerView {
@@ -92,6 +98,8 @@ export interface PlayerView {
     yourCorrect: boolean;
     yourPoints: number;
   }[];
+  autoAdvance: boolean;
+  nextInMs: number;
 }
 
 export interface PastSession {

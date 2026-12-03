@@ -67,6 +67,8 @@ type questionIn struct {
 	TimeLimitSeconds *int       `json:"timeLimitSeconds"`
 	ModelAnswer      string     `json:"modelAnswer"`
 	Options          []optionIn `json:"options"`
+	// DoublePoints: a live-quiz question worth twice the points.
+	DoublePoints bool `json:"doublePoints"`
 }
 
 type examIn struct {
@@ -82,6 +84,9 @@ type examIn struct {
 	ShowResultsImmediately *bool `json:"showResultsImmediately"`
 	QuizRevealEach         *bool `json:"quizRevealEach"`
 	QuizRevealEnd          *bool `json:"quizRevealEnd"`
+	// QuizAutoAdvance: when a question's time is up (or everyone answered),
+	// show the results briefly and move on without the host.
+	QuizAutoAdvance *bool `json:"quizAutoAdvance"`
 }
 
 func boolOr(p *bool, def bool) bool {
@@ -116,6 +121,7 @@ func (e *examIn) normalize() {
 			}
 		} else {
 			q.TimeLimitSeconds = nil
+			q.DoublePoints = false // exams score by points, not speed
 		}
 		if q.Type == typeOpen {
 			q.Options = nil

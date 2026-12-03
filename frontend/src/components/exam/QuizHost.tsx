@@ -6,6 +6,8 @@ import { ArrowLeft, Check, EyeOff, Megaphone, Play, SkipForward, Square, Users }
 import { toast } from 'sonner';
 import LogoMark from '../LogoMark';
 import ConnectionBanner from '../ui/ConnectionBanner';
+import TimeBar from './TimeBar';
+import { BombIntro, DoublePointsBadge } from './DoublePoints';
 import { useOnline } from '../../lib/useOnline';
 import { bigCelebrate } from '../../lib/confetti';
 import { useCountdown } from '../../lib/useCountdown';
@@ -22,6 +24,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
   const online = useOnline();
   const [busy, setBusy] = useState(false);
   const seconds = useCountdown(state?.remainingMs ?? 0, receivedAt, state?.phase === 'question');
+  const nextSeconds = useCountdown(state?.nextInMs ?? 0, receivedAt, state?.phase === 'reveal' && !!state?.autoAdvance);
 
   const phase = state?.phase;
   const endVisible = phase === 'ended' && !state?.resultsHidden;
@@ -112,11 +115,19 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
               </button>
             </div>
           </div>
+        ) : state.phase === 'intro' ? (
+          <div className="flex w-full flex-1 flex-col items-center">
+            <p className="text-lg font-semibold text-white/70">
+              Sual {state.questionIndex + 1} / {state.questionCount}
+            </p>
+            <BombIntro key={`bomb-${state.questionIndex}`} />
+          </div>
         ) : state.phase === 'question' || state.phase === 'reveal' ? (
           <div className="flex w-full max-w-5xl flex-col gap-6">
             <div className="flex items-center justify-between text-white/70">
-              <span className="text-lg font-semibold">
+              <span className="flex items-center gap-3 text-lg font-semibold">
                 Sual {state.questionIndex + 1} / {state.questionCount}
+                {state.question?.doublePoints && <DoublePointsBadge key={`dpb-${state.questionIndex}`} />}
               </span>
               {state.phase === 'question' && (
                 <span className="text-lg font-semibold">
@@ -130,6 +141,9 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                 <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-primary text-3xl font-black text-white">{seconds}</span>
               )}
             </div>
+            {state.phase === 'question' && state.question && (
+              <TimeBar remainingMs={state.remainingMs} limitSeconds={state.question.timeLimitSeconds} receivedAt={receivedAt} />
+            )}
             {state.question?.type === 'multiple' && state.phase === 'question' && (
               <p className="text-center text-white/75">Bir neçə düzgün cavab var</p>
             )}
@@ -181,6 +195,11 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                         </div>
                       ))}
                     </div>
+                  )}
+                  {state.autoAdvance && (
+                    <p className="text-white/80">
+                      {state.questionIndex + 1 < state.questionCount ? 'Növbəti sual' : 'Nəticələr'} {nextSeconds} saniyəyə başlayır…
+                    </p>
                   )}
                   <button onClick={() => act('next')} disabled={busy} className={`${btn} bg-white text-text-900`}>
                     <SkipForward size={20} /> {state.questionIndex + 1 < state.questionCount ? 'Növbəti sual' : 'Nəticələr'}

@@ -15,8 +15,11 @@ import (
 const (
 	phaseLobby    = "lobby"
 	phaseQuestion = "question"
-	phaseReveal   = "reveal"
-	phaseEnded    = "ended"
+	// phaseIntro: the screens announce a double-points question (the bomb
+	// animation); the question and its timer start after introDuration.
+	phaseIntro  = "intro"
+	phaseReveal = "reveal"
+	phaseEnded  = "ended"
 )
 
 // Host actions.
@@ -35,8 +38,13 @@ const (
 	answerGrace     = 500 * time.Millisecond
 	longPollTimeout = 25 * time.Second
 	leaderboardSize = 5
-	endedKeep       = 30 * time.Minute // players can still see the podium
-	idleKeep        = 3 * time.Hour
+	// revealPause: with auto-advance, how long the results of a question stay
+	// up before the next question starts by itself.
+	revealPause = 5 * time.Second
+	// introDuration: how long a double-points question is announced first.
+	introDuration = 4 * time.Second
+	endedKeep     = 30 * time.Minute // players can still see the podium
+	idleKeep      = 3 * time.Hour
 )
 
 // Hub errors carry the Azerbaijani message shown to the user.
@@ -66,6 +74,8 @@ type liveQuestion struct {
 	Text    string
 	Limit   time.Duration
 	Options []liveOption
+	// DoublePoints: a correct answer scores twice.
+	DoublePoints bool
 }
 
 func (q liveQuestion) correctSet() map[uuid.UUID]bool {
@@ -113,15 +123,18 @@ type session struct {
 	endedAt       time.Time
 	timer         *time.Timer
 	// Settings copied from the quiz when the session starts.
-	RevealEach bool // right answer + points after each question
-	RevealEnd  bool // podium + answer review at the end without the host declaring
-	released   bool // the host declared the results at the end
+	RevealEach  bool // right answer + points after each question
+	RevealEnd   bool // podium + answer review at the end without the host declaring
+	AutoAdvance bool // next question by itself after the reveal pause
+	released    bool // the host declared the results at the end
+	nextAt      time.Time
 }
 
 // quizSettings are the reveal switches of a quiz.
 type quizSettings struct {
-	RevealEach bool
-	RevealEnd  bool
+	RevealEach  bool
+	RevealEnd   bool
+	AutoAdvance bool
 }
 
 // endVisible: may everyone see the final standings and the answer review?
@@ -182,7 +195,7 @@ func (h *hub) create(id, examID uuid.UUID, host owner, title string, questions [
 	}
 	s := &session{ID: id, Pin: pin, ExamID: examID, Host: host, Title: title, Questions: questions,
 		Phase: phaseLobby, answers: map[uuid.UUID]liveAnswer{}, changed: make(chan struct{}), lastActive: h.now(),
-		RevealEach: settings.RevealEach, RevealEnd: settings.RevealEnd}
+		RevealEach: settings.RevealEach, RevealEnd: settings.RevealEnd, AutoAdvance: settings.AutoAdvance}
 	h.sessions[id] = s
 	h.pins[pin] = s
 	return s
@@ -286,17 +299,40 @@ func (h *hub) act(id uuid.UUID, host owner, action string) error {
 	return err
 }
 
+// askQuestion moves to question `index`. A double-points question is
+// announced first (phaseIntro), so its timer starts only once it's shown.
 func (h *hub) askQuestion(s *session, index int) {
-	s.Phase = phaseQuestion
-	s.Index = index
-	s.QuestionStart = h.now()
-	s.answers = map[uuid.UUID]liveAnswer{}
 	if s.timer != nil {
 		s.timer.Stop()
 	}
+	s.Index = index
+	s.answers = map[uuid.UUID]liveAnswer{}
+	if s.Questions[index].DoublePoints {
+		s.Phase = phaseIntro
+		s.timer = h.afterFunc(introDuration, func() { h.introDone(s.ID, index) })
+		h.bump(s)
+		return
+	}
+	h.beginQuestion(s, index)
+}
+
+// beginQuestion shows the question and starts its timer.
+func (h *hub) beginQuestion(s *session, index int) {
+	s.Phase = phaseQuestion
+	s.Index = index
+	s.QuestionStart = h.now()
 	limit := s.Questions[index].Limit
 	s.timer = h.afterFunc(limit+answerGrace, func() { h.timeUp(s.ID, index) })
 	h.bump(s)
+}
+
+// introDone ends a double-points announcement (if still on it).
+func (h *hub) introDone(id uuid.UUID, index int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if s := h.sessions[id]; s != nil && s.Phase == phaseIntro && s.Index == index {
+		h.beginQuestion(s, index)
+	}
 }
 
 // timeUp reveals the question when its time runs out (if still on it).
@@ -323,7 +359,35 @@ func (h *hub) reveal(s *session) {
 		}
 	}
 	s.Phase = phaseReveal
+	if s.AutoAdvance {
+		index := s.Index
+		s.nextAt = h.now().Add(revealPause)
+		s.timer = h.afterFunc(revealPause, func() { h.autoNext(s.ID, index) })
+	}
 	h.bump(s)
+}
+
+// autoNext moves an auto-advancing quiz on after the reveal pause: the next
+// question, or the end after the last one (saving the results).
+func (h *hub) autoNext(id uuid.UUID, index int) {
+	h.mu.Lock()
+	s := h.sessions[id]
+	if s == nil || s.Phase != phaseReveal || s.Index != index {
+		h.mu.Unlock()
+		return // the host moved on already
+	}
+	var results []QuizResult
+	if index+1 < len(s.Questions) {
+		h.askQuestion(s, index+1)
+	} else {
+		h.end(s)
+		results = standings(s)
+	}
+	endedAt := s.endedAt
+	h.mu.Unlock()
+	if results != nil && h.persist != nil {
+		h.persist(s.ID, endedAt, results)
+	}
 }
 
 func (h *hub) end(s *session) {
@@ -363,6 +427,9 @@ func (h *hub) answer(token string, optionIDs []uuid.UUID) error {
 	}
 	if a.Correct {
 		a.Points = quizPoints(elapsed, q.Limit)
+		if q.DoublePoints {
+			a.Points *= 2
+		}
 	}
 	s.answers[p.ID] = a
 	p.history[s.Index] = a
@@ -408,6 +475,7 @@ type liveQuestionView struct {
 	Type             string           `json:"type"`
 	TimeLimitSeconds int              `json:"timeLimitSeconds"`
 	Options          []liveOptionView `json:"options"`
+	DoublePoints     bool             `json:"doublePoints"`
 }
 
 type rankView struct {
@@ -437,6 +505,9 @@ type hostView struct {
 	// CanRelease: the quiz ended with hidden results; the host may declare them.
 	CanRelease bool             `json:"canRelease"`
 	Review     []hostReviewItem `json:"review"`
+	// AutoAdvance and NextInMs: the next question starts by itself in NextInMs.
+	AutoAdvance bool  `json:"autoAdvance"`
+	NextInMs    int64 `json:"nextInMs"`
 }
 
 // hostReviewItem is one question in the end review: right answers and how
@@ -476,6 +547,16 @@ type playerView struct {
 	// ResultsHidden: right answers, points, score and rank are withheld now.
 	ResultsHidden bool               `json:"resultsHidden"`
 	Review        []playerReviewItem `json:"review"`
+	AutoAdvance   bool               `json:"autoAdvance"`
+	NextInMs      int64              `json:"nextInMs"`
+}
+
+// nextInMs: time until an auto-advancing quiz leaves the reveal.
+func (h *hub) nextInMs(s *session) int64 {
+	if !s.AutoAdvance || s.Phase != phaseReveal {
+		return 0
+	}
+	return max(int64(s.nextAt.Sub(h.now())/time.Millisecond), 0)
 }
 
 // optionsWithCorrect lists a question's options with their correct marks.
@@ -494,7 +575,8 @@ func (h *hub) questionView(s *session, showCorrect bool) (*liveQuestionView, int
 		return nil, 0
 	}
 	q := s.Questions[s.Index]
-	v := &liveQuestionView{Text: q.Text, Type: q.Type, TimeLimitSeconds: int(q.Limit / time.Second), Options: []liveOptionView{}}
+	v := &liveQuestionView{Text: q.Text, Type: q.Type, TimeLimitSeconds: int(q.Limit / time.Second),
+		Options: []liveOptionView{}, DoublePoints: q.DoublePoints}
 	for _, o := range q.Options {
 		ov := liveOptionView{ID: o.ID, Text: o.Text}
 		if showCorrect {
@@ -525,7 +607,7 @@ func (h *hub) hostViewLocked(s *session) hostView {
 	v := hostView{SessionID: s.ID, Pin: s.Pin, Title: s.Title, Phase: s.Phase, Version: s.version,
 		QuestionIndex: s.Index, QuestionCount: len(s.Questions), AnsweredCount: len(s.answers),
 		PlayerCount: len(s.Players), Players: []string{}, Distribution: []int{}, Leaderboard: []rankView{},
-		Review: []hostReviewItem{}}
+		Review: []hostReviewItem{}, AutoAdvance: s.AutoAdvance, NextInMs: h.nextInMs(s)}
 	// The host screen is usually projected for the players, so it follows the
 	// same reveal settings as the phones.
 	v.Question, v.RemainingMs = h.questionView(s, s.Phase == phaseReveal && s.RevealEach)
@@ -577,7 +659,8 @@ func (h *hub) playerViewLocked(ref playerRef) playerView {
 	s, p := ref.s, ref.p
 	v := playerView{Phase: s.Phase, Version: s.version, Title: s.Title, Nickname: p.Nickname, Score: p.Score,
 		PlayerCount: len(s.Players), QuestionIndex: s.Index, QuestionCount: len(s.Questions),
-		CorrectOptionIDs: []uuid.UUID{}, Leaderboard: []rankView{}, Review: []playerReviewItem{}}
+		CorrectOptionIDs: []uuid.UUID{}, Leaderboard: []rankView{}, Review: []playerReviewItem{},
+		AutoAdvance: s.AutoAdvance, NextInMs: h.nextInMs(s)}
 	v.Question, v.RemainingMs = h.questionView(s, false)
 	_, v.Answered = s.answers[p.ID]
 	results := standings(s)

@@ -55,6 +55,8 @@ export interface ExamQuestion {
   timeLimitSeconds?: number;
   modelAnswer?: string;
   options: ExamOption[];
+  /** Live quiz: a correct answer scores twice. */
+  doublePoints?: boolean;
 }
 
 export interface ExamSummary {
@@ -77,6 +79,8 @@ export interface ExamSummary {
   /** Quizzes: right answer + points after each question / podium + review at the end. */
   quizRevealEach: boolean;
   quizRevealEnd: boolean;
+  /** Quizzes: after the time is up, show the results briefly and move on. */
+  quizAutoAdvance: boolean;
 }
 
 export interface ExamDetail extends ExamSummary {
@@ -92,6 +96,7 @@ export interface ExamInput {
   showResultsImmediately: boolean;
   quizRevealEach: boolean;
   quizRevealEnd: boolean;
+  quizAutoAdvance: boolean;
 }
 
 export interface Assignment {

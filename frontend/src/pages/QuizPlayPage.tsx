@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import { Check, Hourglass, Loader2, X } from 'lucide-react';
 import LogoMark from '../components/LogoMark';
 import ConnectionBanner from '../components/ui/ConnectionBanner';
+import TimeBar from '../components/exam/TimeBar';
+import { BombIntro, DoublePointsBadge } from '../components/exam/DoublePoints';
 import { useOnline } from '../lib/useOnline';
 import { bigCelebrate } from '../lib/confetti';
 import { useCountdown } from '../lib/useCountdown';
@@ -216,6 +218,7 @@ function Game({
   }, [offline, onOfflineChange]);
   const [sending, setSending] = useState(false);
   const seconds = useCountdown(state?.remainingMs ?? 0, receivedAt, state?.phase === 'question');
+  const nextSeconds = useCountdown(state?.nextInMs ?? 0, receivedAt, state?.phase === 'reveal' && !!state?.autoAdvance);
   // Picks and errors belong to one question screen; keyed so a new question starts clean.
   const questionKey = state ? `${state.questionIndex}-${state.phase}` : '';
   const [pickedFor, setPickedFor] = useState({ key: '', ids: [] as string[] });
@@ -273,6 +276,16 @@ function Game({
       </div>
     );
 
+  if (state.phase === 'intro')
+    return (
+      <div className="flex min-h-[70vh] w-full flex-col items-center">
+        <p className="font-semibold text-white/70">
+          Sual {state.questionIndex + 1} / {state.questionCount}
+        </p>
+        <BombIntro key={`bomb-${state.questionIndex}`} big={false} />
+      </div>
+    );
+
   if (state.phase === 'question' && state.question) {
     if (state.answered)
       return (
@@ -286,12 +299,14 @@ function Game({
     return (
       <div className="flex w-full max-w-lg flex-col gap-4">
         <div className="flex items-center justify-between text-white/80">
-          <span className="font-semibold">
+          <span className="flex items-center gap-2 font-semibold">
             Sual {state.questionIndex + 1} / {state.questionCount}
+            {state.question.doublePoints && <DoublePointsBadge key={`dpb-${state.questionIndex}`} />}
           </span>
           <span className="flex size-12 items-center justify-center rounded-full bg-white text-xl font-black text-text-900">{seconds}</span>
         </div>
         <p className="rounded-2xl bg-white p-5 text-center font-display text-xl font-bold text-text-900">{state.question.text}</p>
+        <TimeBar remainingMs={state.remainingMs} limitSeconds={state.question.timeLimitSeconds} receivedAt={receivedAt} />
         {multiple && <p className="text-center text-white/80">Bir neçə düzgün cavab var — hamısını seç, sonra göndər.</p>}
         <div className="grid grid-cols-2 gap-3">
           {state.question.options.map((o, i) => {
@@ -332,7 +347,10 @@ function Game({
       <div className="text-center">
         <Hourglass size={44} className="mx-auto text-white/80" />
         <p className="mt-4 font-display text-2xl font-bold">{state.answered ? 'Cavabın qəbul olundu' : 'Vaxt bitdi'}</p>
-        <p className="mt-2 text-white/75">Düzgün cavablar və xallar sonda göstəriləcək. Növbəti sual gözlənilir…</p>
+        <p className="mt-2 text-white/75">
+          Düzgün cavablar və xallar sonda göstəriləcək.{' '}
+          {state.autoAdvance ? `Növbəti sual ${nextSeconds} saniyəyə…` : 'Növbəti sual gözlənilir…'}
+        </p>
         {scoreLine}
       </div>
     );
@@ -344,8 +362,18 @@ function Game({
           {state.lastCorrect ? <Check size={52} /> : <X size={52} />}
         </div>
         <p className="mt-5 font-display text-3xl font-bold">{state.lastCorrect ? 'Düzdür!' : state.answered ? 'Səhvdir' : 'Vaxt bitdi'}</p>
-        {state.lastCorrect && <p className="mt-2 text-2xl font-bold">+{state.lastPoints}</p>}
+        {state.lastCorrect && (
+          <p className="mt-2 text-2xl font-bold">
+            +{state.lastPoints}
+            {state.question?.doublePoints && <span className="ml-2 rounded-full bg-[#d89e00] px-2 py-0.5 text-base">2×</span>}
+          </p>
+        )}
         {scoreLine}
+        {state.autoAdvance && (
+          <p className="mt-4 text-white/70">
+            {state.questionIndex + 1 < state.questionCount ? 'Növbəti sual' : 'Nəticələr'} {nextSeconds} saniyəyə…
+          </p>
+        )}
       </motion.div>
     );
 

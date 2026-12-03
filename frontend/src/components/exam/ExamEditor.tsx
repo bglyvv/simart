@@ -77,6 +77,7 @@ export default function ExamEditor({
   const [showResults, setShowResults] = useState(exam?.showResultsImmediately ?? true);
   const [revealEach, setRevealEach] = useState(exam?.quizRevealEach ?? true);
   const [revealEnd, setRevealEnd] = useState(exam?.quizRevealEnd ?? true);
+  const [autoAdvance, setAutoAdvance] = useState(exam?.quizAutoAdvance ?? false);
   const [saving, setSaving] = useState(false);
   const locked = !!exam?.locked;
   const noun = kind === 'quiz' ? 'viktorina' : 'imtahan';
@@ -131,6 +132,7 @@ export default function ExamEditor({
       showResultsImmediately: showResults,
       quizRevealEach: revealEach,
       quizRevealEnd: revealEnd,
+      quizAutoAdvance: autoAdvance,
       questions: questions.map((q) => ({
         type: q.type,
         text: q.text.trim(),
@@ -138,6 +140,7 @@ export default function ExamEditor({
         timeLimitSeconds: kind === 'quiz' ? q.timeLimitSeconds : undefined,
         modelAnswer: q.type === 'open' ? (q.modelAnswer ?? '').trim() : '',
         options: q.options.map((o) => ({ text: o.text.trim(), isCorrect: !!o.isCorrect })),
+        doublePoints: kind === 'quiz' ? !!q.doublePoints : false,
       })),
     };
     setSaving(true);
@@ -217,6 +220,16 @@ export default function ExamEditor({
                 hint={revealEach ? 'Kahoot kimi: hər sualdan sonra düzgün cavab və liderlər.' : 'Oyun boyu nə düzgün cavab, nə xal, nə də sıra görünür.'}
               />
               <Switch
+                checked={autoAdvance}
+                onChange={setAutoAdvance}
+                label="Vaxt bitəndə avtomatik növbəti suala keç"
+                hint={
+                  autoAdvance
+                    ? 'Vaxt bitəndə (və ya hamı cavab verəndə) nəticə 5 saniyə göstərilir, sonra növbəti sual özü başlayır.'
+                    : 'Vaxt bitəndə oyun dayanır; növbəti suala siz keçirsiniz.'
+                }
+              />
+              <Switch
                 checked={revealEnd}
                 onChange={setRevealEnd}
                 label="Sonda nəticələri və bütün cavabları avtomatik göstər"
@@ -272,6 +285,19 @@ export default function ExamEditor({
                       ))}
                     </select>
                   </label>
+                )}
+                {kind === 'quiz' && (
+                  <button
+                    type="button"
+                    onClick={() => setQ(i, { doublePoints: !q.doublePoints })}
+                    aria-pressed={!!q.doublePoints}
+                    title="Düzgün cavab iki qat xal qazandırır"
+                    className={`h-11 rounded-sm border px-3 text-body-sm font-bold transition-colors ${
+                      q.doublePoints ? 'border-[#d89e00] bg-[#d89e00] text-white' : 'border-border bg-surface text-text-500 hover:text-text-900'
+                    }`}
+                  >
+                    2× xal
+                  </button>
                 )}
                 <div className="ml-auto flex gap-1">
                   <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Yuxarı" className="flex size-9 items-center justify-center rounded-sm text-text-500 hover:bg-surface disabled:opacity-30">

@@ -37,6 +37,20 @@ type quizFixture struct {
 	q1Right uuid.UUID
 	q1Wrong uuid.UUID
 	q2Right uuid.UUID
+	// scheduled holds the timers the hub set (question time-up, auto-advance),
+	// so a test can fire them by hand.
+	scheduled []func()
+}
+
+// fire runs the most recently scheduled timer.
+func (f *quizFixture) fire(t *testing.T) {
+	t.Helper()
+	if len(f.scheduled) == 0 {
+		t.Fatal("nothing scheduled")
+	}
+	fn := f.scheduled[len(f.scheduled)-1]
+	f.scheduled = f.scheduled[:len(f.scheduled)-1]
+	fn()
 }
 
 func newQuizFixture(t *testing.T) *quizFixture {
@@ -48,7 +62,10 @@ func newQuizFixtureWith(t *testing.T, settings quizSettings) *quizFixture {
 	f := &quizFixture{clock: &fakeClock{t: time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)},
 		host: owner{ownerTeacher, uuid.New()}, q1Right: uuid.New(), q1Wrong: uuid.New(), q2Right: uuid.New()}
 	f.h = newHub(f.clock.now, func(_ uuid.UUID, _ time.Time, r []QuizResult) { f.saved = r })
-	f.h.afterFunc = func(time.Duration, func()) *time.Timer { return time.NewTimer(time.Hour) } // no real auto-reveal
+	f.h.afterFunc = func(_ time.Duration, fn func()) *time.Timer { // no real timers: tests fire them
+		f.scheduled = append(f.scheduled, fn)
+		return time.NewTimer(time.Hour)
+	}
 	questions := []liveQuestion{
 		{ID: uuid.New(), Type: typeSingle, Text: "1", Limit: 20 * time.Second,
 			Options: []liveOption{{ID: f.q1Right, Correct: true}, {ID: f.q1Wrong}}},
@@ -228,5 +245,63 @@ func TestQuizHiddenResultsUntilReleased(t *testing.T) {
 	}
 	if saves != 1 {
 		t.Fatalf("release must not save the results again: %d", saves)
+	}
+}
+
+func TestQuizAutoAdvanceAndDoublePoints(t *testing.T) {
+	f := newQuizFixtureWith(t, quizSettings{RevealEach: true, RevealEnd: true, AutoAdvance: true})
+	f.session.Questions[0].DoublePoints = true
+	a, _ := f.h.join(f.session.Pin, "Tural")
+	b, _ := f.h.join(f.session.Pin, "Səbinə")
+	f.mustAct(t, actionStart)
+	if f.session.Phase != phaseIntro {
+		t.Fatalf("a double-points question is announced first, got %s", f.session.Phase)
+	}
+	if err := f.h.answer(a, []uuid.UUID{f.q1Right}); !errors.Is(err, errNotQuestion) {
+		t.Fatalf("answering during the announcement: %v", err)
+	}
+	f.clock.advance(introDuration)
+	f.fire(t) // the announcement ends: the question and its timer start
+	if f.session.Phase != phaseQuestion {
+		t.Fatalf("after the announcement the question starts, got %s", f.session.Phase)
+	}
+	_ = f.h.answer(a, []uuid.UUID{f.q1Right}) // instantly: 1000 × 2
+	f.clock.advance(21 * time.Second)
+	f.fire(t) // question 1's time is up: reveal (b never answered)
+	if f.session.Phase != phaseReveal {
+		t.Fatalf("time-up should reveal, got %s", f.session.Phase)
+	}
+	pv, _ := f.h.playerState(context.Background(), a, -1)
+	if pv.LastPoints != 2000 || !pv.AutoAdvance || pv.NextInMs != revealPause.Milliseconds() {
+		t.Fatalf("double points / auto-advance info: %+v", pv)
+	}
+	f.fire(t) // the reveal pause ends: question 2 by itself
+	if f.session.Phase != phaseQuestion || f.session.Index != 1 {
+		t.Fatalf("auto-advance should start question 2, got %s #%d", f.session.Phase, f.session.Index)
+	}
+	_ = f.h.answer(a, []uuid.UUID{f.q2Right})
+	_ = f.h.answer(b, []uuid.UUID{f.q2Right}) // everyone answered: reveal at once
+	if f.session.Phase != phaseReveal {
+		t.Fatalf("all answered should reveal, got %s", f.session.Phase)
+	}
+	f.fire(t) // pause ends after the last question: the quiz ends and saves
+	if f.session.Phase != phaseEnded || len(f.saved) != 2 || f.saved[0].Nickname != "Tural" || f.saved[0].Score != 3000 {
+		t.Fatalf("auto end: phase %s saved %+v", f.session.Phase, f.saved)
+	}
+}
+
+func TestQuizAutoAdvanceYieldsToHost(t *testing.T) {
+	f := newQuizFixtureWith(t, quizSettings{RevealEach: true, RevealEnd: true, AutoAdvance: true})
+	a, _ := f.h.join(f.session.Pin, "Nərmin")
+	f.mustAct(t, actionStart)
+	_ = f.h.answer(a, []uuid.UUID{f.q1Right}) // reveal; auto-advance scheduled for question 1
+	pending := f.scheduled[len(f.scheduled)-1]
+	f.mustAct(t, actionNext) // the host skips ahead first
+	if f.session.Index != 1 {
+		t.Fatal("host next should move to question 2")
+	}
+	pending() // the stale auto-advance must not skip question 2
+	if f.session.Phase != phaseQuestion || f.session.Index != 1 {
+		t.Fatalf("stale auto-advance moved the game: %s #%d", f.session.Phase, f.session.Index)
 	}
 }

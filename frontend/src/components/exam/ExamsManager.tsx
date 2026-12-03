@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Copy, EyeOff, Lock, Megaphone, Pencil, Play, Plus, Send, Trash2, Users } from 'lucide-react';
+import { BarChart3, Copy, EyeOff, Lock, Megaphone, Pencil, Play, Plus, Send, SkipForward, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import Button from '../ui/Button';
 import Card from '../ui/Card';
@@ -149,6 +149,11 @@ export default function ExamsManager({
                       <EyeOff size={12} /> Nəticələr uşaqlardan gizlidir
                     </>
                   )}
+                </p>
+              )}
+              {isQuiz && e.quizAutoAdvance && (
+                <p className="flex items-center gap-1.5 text-caption text-text-500">
+                  <SkipForward size={12} /> Vaxt bitəndə avtomatik növbəti suala keçir
                 </p>
               )}
               {isQuiz && (!e.quizRevealEach || !e.quizRevealEnd) && (

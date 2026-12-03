@@ -195,7 +195,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 `internal/platform/migrate` applies a service's SQL files at start-up. Each
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
 `0001_teachers.sql`, `exam` has `0001_exam.sql` and
-`0002_visibility_and_focus.sql`. Files run in name order, each
+`0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql`. Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -261,6 +261,15 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   answered. **State lives in memory** (`internal/exam/quiz.go`, the hub), so
   the exam service must run as **one instance**; a restart loses running
   quizzes. Only final standings are saved (`quiz_sessions`, `quiz_players`).
+- **Auto-advance and double points:** `quizAutoAdvance` (per quiz) shows a
+  question's results for 5 s once its time is up (or everyone answered), then
+  starts the next question, or ends the quiz after the last, saving the
+  results. The host can still skip ahead, and a stale timer never skips a
+  question. `doublePoints` (per quiz question) doubles a correct answer's
+  points (1000–2000). A double-points question is announced first: the
+  session spends 4 s in phase `intro` (the screens play the bomb animation),
+  and the question and its timer start only after it; answers sent during the
+  intro are refused.
 - **Updates are long-polls**, not SSE: `GET .../state?after=<version>`
   answers as soon as the session changes, or after 25 s (well under the
   servers' 60 s write timeout).
