@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import LogoMark from './LogoMark';
@@ -6,6 +7,7 @@ import navData from '../data/sidebarNav.json';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { Icon } from '../lib/icons';
 import ThemeAvatar from './illustrations/ThemeAvatar';
+import { unreadTotal, useChatInbox, type Viewer } from '../lib/chatService';
 
 // "SaaS + gamification" redesign: the active nav item is a solid primary
 // pill with a white icon/label, matching every desktop mockup in the PDF —
@@ -24,6 +26,26 @@ function NavIcon({ icon, isActive = false }: { icon: string; isActive?: boolean 
   );
 }
 
+/** The child's unread messages, kept live (the messages page shares the
+ *  same long-poll). Idle for a parent session or a local-only child. */
+function useChildUnread(enabled: boolean): number {
+  const token = useAppStore((s) => s.parent?.token);
+  const childId = useActiveChild()?.childId;
+  const viewer = useMemo<Viewer | null>(
+    () => (enabled && token && childId ? { kind: 'child', token, id: childId } : null),
+    [enabled, token, childId],
+  );
+  return unreadTotal(useChatInbox(viewer).conversations);
+}
+
+export function UnreadBadge({ count }: { count: number }) {
+  return (
+    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-error px-1.5 text-[11px] font-bold text-white">
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
 /** `parentOnly` items (Analitika Paneli, Ailə Üzvləri) only make sense for a
  * parent reviewing the family — a plain child session doesn't see them at
  * all, not greyed out, same as every other parent-only control in this app.
@@ -31,6 +53,7 @@ function NavIcon({ icon, isActive = false }: { icon: string; isActive?: boolean 
  * not something a parent reviewing data needs cluttering their nav. */
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const authedAsParent = useAppStore((s) => s.authedAsParent);
+  const unread = useChildUnread(!authedAsParent);
   const items = navData.nav.filter((item) => {
     if (item.parentOnly) return authedAsParent;
     if (item.childOnly) return !authedAsParent;
@@ -49,7 +72,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           {({ isActive }) => (
             <>
               <NavIcon icon={item.icon} isActive={isActive} />
-              <span>{item.label}</span>
+              <span className="flex-1">{item.label}</span>
+              {item.key === 'messages' && unread > 0 && <UnreadBadge count={unread} />}
             </>
           )}
         </NavLink>

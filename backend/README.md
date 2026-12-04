@@ -24,8 +24,9 @@ to the gateway.
 ```
 
 A sixth service, **exam** (:8087), serves `/api/exams*`, `/api/exam-*`,
-`/api/classes*` and `/api/quiz*` (see "Exam module" below). In production all
-six run in one process (`cmd/all`, see "Deploying").
+`/api/classes*` and `/api/quiz*` (see "Exam module" below), and a seventh,
+**chat** (:8088), serves `/api/chat*` (see "Teacher messaging" below). In
+production all seven run in one process (`cmd/all`, see "Deploying").
 
 ## Services
 
@@ -37,6 +38,7 @@ six run in one process (`cmd/all`, see "Deploying").
 | **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
 | **partners** | `vouchers`, `reward_proposals`, `reward_proposal_events` | `/api/partners/vouchers*`, `/api/partners/reward-proposals*`, `/api/admin/reward-proposals*` (partner login is identity's) |
+| **chat** — teacher messaging | `chat_conversations`, `chat_members`, `chat_messages` | `/api/chat/teacher/*` (teacher token), `/api/chat/children/{childId}/*` (family token) |
 | **exam** — exams, classes, live quizzes | `exams`, `exam_questions`, `exam_options`, `classes`, `class_members`, `exam_assignments`, `exam_attempts`, `exam_answers`, `quiz_sessions`, `quiz_players` | `/api/exams*`, `/api/exam-assignments*`, `/api/exam-attempts*`, `/api/exam-children*`, `/api/exam-grading`, `/api/classes*`, `/api/quiz*` (teacher login is identity's) |
 
 ### Service boundaries
@@ -66,6 +68,10 @@ listed here, so they can be removed as the migration finishes:
   `xp_transactions`** (family's): a finished exam's XP is paid in the same
   transaction that marks the attempt graded, keyed by the attempt id so it is
   paid once. Same fix as above if the databases are split: an outbox event.
+- **chat reads `classes` and `class_members`** (exam's; a teacher and a
+  student may talk only while the student is in one of the teacher's
+  classes), **`teachers`** and **`children`** (identity's; names, avatars,
+  ownership). Read-only; no writes outside its own tables.
 
 ### Improvements over the .NET behaviour
 
@@ -185,7 +191,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `FRONTEND_BASE_URL` | identity | password-reset email |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional, fresh databases only |
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
-| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
+| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL`, `CHAT_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
 | `LEGACY_URL` | gateway | optional fallback for unmatched routes; unset since .NET was retired |
 | `INTERNAL_TOKEN` | all | shared secret: the gateway adds it, services require it (empty = off) |
 | `CORS_ALLOWED_ORIGINS` | gateway | comma-separated |
@@ -196,7 +202,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
 `0001_teachers.sql`, `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
-`0004_assignment_starts_at.sql`. Files run in name order, each
+`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`. Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -282,6 +288,44 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   servers' 60 s write timeout).
 - Error messages from this service are Azerbaijani.
 
+## Teacher messaging
+
+WhatsApp-style chats between teachers and students (`internal/chat`).
+Decided with the user: **teachers create the groups** (from students in their
+classes); **no student-to-student private chats**; **parents can read**
+their child's chats; **text only**.
+
+- **Who can talk:** a teacher and a student share a chat only while the
+  student is in one of the teacher's classes (checked on every request, so
+  leaving a class or a deleted class ends access). A student who leaves loses
+  the chat; the teacher keeps it read-only (sending answers 409).
+- **Direct chats:** one per teacher and student (`POST .../direct` returns the
+  existing one); either side can open it. An empty direct chat isn't listed
+  until its first message.
+- **Groups:** the teacher names them, picks students (a whole class with one
+  click in the UI) and can switch on "only the teacher writes" (announcements;
+  a student's send answers 403). `PUT /api/chat/teacher/groups/{id}` replaces
+  name, setting and students; removed students lose the group at once.
+- **Moderation:** the teacher can remove any message in their chats; it stays
+  as "Mesaj silindi" and its text is never sent again. Students can't delete.
+- **Read state:** each student has a read position per conversation
+  (`chat_members.last_read_seq`), the teacher one per conversation
+  (`chat_conversations.teacher_last_read_seq`). Lists carry unread counts;
+  the frontend shows ✓/✓✓ from the others' positions.
+- **Parents** use the family token like the child (the server can't tell
+  them apart, the same trust level as the rest of the family app); the
+  frontend's parent page is read-only and never marks messages read.
+- **Live updates:** `GET .../sync?after=<version>` is a long-poll woken by an
+  in-memory notifier (`notify.go`): every teacher and child has a version that
+  changes when something they can see changes. Messages are in the database,
+  so a restart loses nothing (clients see a new version and reload), but the
+  service must run as **one instance**.
+- **Limits:** 1–2000 characters per message, 30 messages a minute per sender,
+  group names 1–60 characters, 1–100 students per group. Errors are in
+  Azerbaijani.
+- Checked with a 27-check end-to-end script against the local backend and the
+  shared database (disposable data, deleted afterwards).
+
 ## Code layout
 
 ```
@@ -295,6 +339,7 @@ internal/family              habits/XP, focus, leagues, wallet, games, social, w
 internal/content             playlists, videos, YouTube Data API client
 internal/partners            vouchers, reward proposals
 internal/exam                exams, classes, grading, XP, the live-quiz hub (+ migrations/)
+internal/chat                teacher messaging: direct chats, groups, long-poll notifier (+ migrations/)
 internal/identity/migrations teachers table
 internal/platform/migrate    per-service SQL migrations (embedded, applied at start-up)
 internal/platform/auth       JWT issue/verify + Require middleware
@@ -323,7 +368,8 @@ reward-proposal validation and change note, the migration runner's file
 ordering, and the exam module: scoring (partial credit), exam XP, quiz points,
 exam/quiz/assignment/grade validation, join codes and PINs, route
 registration, and the live-quiz hub (a full game with a fake clock, ties,
-long-poll wake-up, cleanup). There are no automated end-to-end tests against
+long-poll wake-up, cleanup), and chat: route roles, the notifier (wakes only
+the right keys, times out, restart), message and group validation. There are no automated end-to-end tests against
 the database; the exam module was checked end to end by hand (see CLAUDE.md).
 
 ## Deploying (Render)

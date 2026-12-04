@@ -47,6 +47,7 @@ import {
   GraduationCap,
   School,
   PenLine,
+  MessagesSquare,
 } from 'lucide-react';
 
 /** Central registry mapping a semantic slug (stored in the mock-data JSON) to a
@@ -117,6 +118,9 @@ export const ICONS: Record<string, LucideIcon> = {
   teacher: GraduationCap,
   classes: School,
   grading: PenLine,
+
+  // teacher messaging
+  chat: MessagesSquare,
 };
 
 /** Renders the icon registered under `name`, falling back to a help-circle

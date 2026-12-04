@@ -2359,6 +2359,67 @@ Verified:
   admin password available here). They reuse the same components as the
   teacher pages, and their endpoints passed the end-to-end script.
 
+## Teacher messaging ("Mesajlar") — direct chats and groups, live
+
+Requested explicitly: "teacher real time can send and receive message from
+students. And they can create groups as whatsapp and write in groups as
+well". Decided with the user up front:
+- **Groups:** only the teacher creates them, from students in their classes.
+- **No student-to-student private chats:** one-to-one chats are always
+  teacher ↔ student; students meet each other only in teacher-made groups.
+- **Parents can read** their child's chats, read-only.
+- **Text and emoji only.**
+
+Backend: a seventh Go service, `chat` (`internal/chat`, `cmd/chat`, port
+8088, inside `cmd/all`), gateway prefix `/api/chat`, its own migration
+`chat/0001_chat.sql` (`chat_conversations`, `chat_members`, `chat_messages`;
+applied to Neon on 2026-12-04 by a local run). Full design in
+`backend/README.md` "Teacher messaging". In short:
+- **Access:** a teacher and a student can talk only while the student is in
+  one of the teacher's classes (checked on every request). Leaving the class
+  hides the chats from the student; the teacher keeps a direct chat
+  read-only.
+- **Groups** have a "Yalnız müəllim yaza bilər" switch (announcements). The
+  teacher can remove any message ("Mesaj silindi"); students can't delete.
+- **Live:** `GET .../sync?after=<version>` long-polls an in-memory notifier
+  (one instance only, like the quiz). Messages live in the database, so a
+  restart loses nothing.
+- **Read state:** per-member read positions give unread counts and ✓/✓✓.
+
+Frontend:
+- **Shared UI:** `components/chat/ChatView.tsx` (list + chat; one pane at a
+  time on phones), `ChatModals.tsx` (new chat, group editor with
+  whole-class chips, confirm), `ChatAvatars.tsx`.
+- **Data:** `lib/chatService.ts`. `useChatInbox(viewer)` keeps **one
+  long-poll per viewer** shared by every component (sidebar badge and page),
+  via `useSyncExternalStore`.
+- **Pages:** `/muellim/mesajlar` (teacher, "Mesajlar" in `TeacherShell` with
+  an unread badge); `/mesajlar` (child, `childOnly` nav item with an unread
+  badge in `Sidebar.tsx`); `/usaq-mesajlari` (parent PIN, `parentOnly`,
+  child picker, read-only: no composer, nothing is marked read).
+
+Verified:
+- Go unit tests (route roles, notifier, validation).
+- A 27-check end-to-end script against the local backend and Neon:
+  - access rules and 403/404/409/400s, cross-family and cross-teacher refusals;
+  - a waiting poll waking within the same second;
+  - unread and read positions;
+  - teacher-only groups, removing a student, moderation;
+  - leaving the class, deleting a group.
+  Disposable data was deleted afterwards (0 leftovers).
+- In the browser, two tabs (teacher and student) on one machine:
+  - a student's message appeared in the teacher's open chat without a reload,
+    and a new group appeared on the student's side with badges;
+  - ✓✓ marks showed once read;
+  - group creation with the class chip, the teacher-only bar, the removed
+    message placeholder;
+  - the parent view stayed read-only and didn't clear the child's unread;
+  - the phone layout had no sideways scroll.
+
+**Not built:** images or files, editing messages, typing indicators, push or
+email notifications, admin access to chats, students deleting their own
+messages.
+
 ## Open items / natural next steps
 
 1. ~~Fill in the real "Tədbirlər" video list (14 of 15 are missing
@@ -2493,3 +2554,5 @@ Verified:
 20. An exam module (exams with single/multiple/open questions, teacher
     classes with join codes, hand grading, XP, live QR quizzes) — done. See
     "Exam module" above.
+21. Live teacher ↔ student messaging with teacher-made groups and a
+    read-only parent view — done. See "Teacher messaging" above.

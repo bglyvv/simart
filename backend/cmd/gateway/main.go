@@ -29,6 +29,7 @@ func run() error {
 		gateway.Content:  config.String("CONTENT_URL", "http://localhost:8085"),
 		gateway.Partners: config.String("PARTNERS_URL", "http://localhost:8086"),
 		gateway.Exam:     config.String("EXAM_URL", "http://localhost:8087"),
+		gateway.Chat:     config.String("CHAT_URL", "http://localhost:8088"),
 		// Optional fallback for unmatched routes; empty disables it.
 		gateway.Legacy: config.String("LEGACY_URL", ""),
 	}, config.String("INTERNAL_TOKEN", ""))

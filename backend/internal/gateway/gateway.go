@@ -32,6 +32,7 @@ const (
 	Content  = "content"
 	Partners = "partners"
 	Exam     = "exam"
+	Chat     = "chat"
 	Legacy   = "legacy"
 )
 
@@ -85,6 +86,9 @@ var DefaultRoutes = []Route{
 	{Prefix: "/api/exam-grading", Upstream: Exam},
 	{Prefix: "/api/classes", Upstream: Exam},
 	{Prefix: "/api/quiz", Upstream: Exam},
+
+	// chat — teacher messaging: direct chats and groups
+	{Prefix: "/api/chat", Upstream: Chat},
 
 	// Every .NET route is now served by a Go service; Legacy only catches
 	// anything unexpected while both backends run.

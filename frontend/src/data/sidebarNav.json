@@ -7,6 +7,8 @@
     { "key": "animation", "icon": "play", "label": "Videolar", "path": "/animasiya" },
     { "key": "games", "icon": "puzzle", "label": "Oyunlar", "path": "/oyunlar", "childOnly": true },
     { "key": "exams", "icon": "exam", "label": "İmtahanlar", "path": "/imtahanlar", "childOnly": true },
+    { "key": "messages", "icon": "chat", "label": "Mesajlar", "path": "/mesajlar", "childOnly": true },
+    { "key": "child-messages", "icon": "chat", "label": "Uşaq Mesajları", "path": "/usaq-mesajlari", "parentOnly": true },
     { "key": "social", "icon": "users", "label": "Sosial", "path": "/sosial" },
     { "key": "leagues", "icon": "trophy", "label": "Liqalar", "path": "/liqalar" },
     { "key": "goals", "icon": "target", "label": "Məqsədlər", "path": "/məqsədlər" },

@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"simart/internal/chat"
 	"simart/internal/content"
 	"simart/internal/exam"
 	"simart/internal/family"
@@ -138,6 +139,15 @@ func Exam(ctx context.Context, d Deps) (http.Handler, error) {
 		return nil, err
 	}
 	return wrap("exam", exam.New(d.Pool, d.Tokens).Routes(), d), nil
+}
+
+// Chat is teacher messaging (direct chats and groups). It applies its own
+// migrations first. Live updates are woken in memory: run one instance.
+func Chat(ctx context.Context, d Deps) (http.Handler, error) {
+	if err := migrate.Apply(ctx, d.Pool, "chat", chat.Migrations, "migrations"); err != nil {
+		return nil, err
+	}
+	return wrap("chat", chat.New(d.Pool, d.Tokens).Routes(), d), nil
 }
 
 // Gateway builds the gateway in front of the given upstreams (keyed by

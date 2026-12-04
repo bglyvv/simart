@@ -46,6 +46,9 @@ import AdminExamsPage from './pages/AdminExamsPage';
 import AdminGradingPage from './pages/AdminGradingPage';
 import AdminTeachersPage from './pages/AdminTeachersPage';
 import ExamsPage from './pages/ExamsPage';
+import MessagesPage from './pages/MessagesPage';
+import ParentMessagesPage from './pages/ParentMessagesPage';
+import TeacherMessagesPage from './pages/TeacherMessagesPage';
 import ExamTakePage from './pages/ExamTakePage';
 import ExamPanelPage from './pages/ExamPanelPage';
 import { PanelExamRoute } from './routes/Guards';
@@ -94,6 +97,8 @@ export default function App() {
           <Route path="/oyunlar" element={<RequireFamily><GamesPage /></RequireFamily>} />
           <Route path="/cüzdan" element={<RequireFamily><WalletPage /></RequireFamily>} />
           <Route path="/imtahanlar" element={<RequireFamily><ExamsPage /></RequireFamily>} />
+          <Route path="/mesajlar" element={<RequireFamily><MessagesPage /></RequireFamily>} />
+          <Route path="/usaq-mesajlari" element={<RequireParentAuth><ParentMessagesPage /></RequireParentAuth>} />
           <Route path="/imtahanlar/:assignmentId" element={<RequireFamily><ExamTakePage /></RequireFamily>} />
           <Route path="/bildirişlər" element={<RequireFamily><NotificationsPage /></RequireFamily>} />
 
@@ -120,6 +125,7 @@ export default function App() {
           <Route path="/muellim/viktorinalar" element={<RequireTeacherAuth><TeacherExamsPage kind="quiz" /></RequireTeacherAuth>} />
           <Route path="/muellim/sinifler" element={<RequireTeacherAuth><TeacherClassesPage /></RequireTeacherAuth>} />
           <Route path="/muellim/qiymetlendirme" element={<RequireTeacherAuth><TeacherGradingPage /></RequireTeacherAuth>} />
+          <Route path="/muellim/mesajlar" element={<RequireTeacherAuth><TeacherMessagesPage /></RequireTeacherAuth>} />
           <Route path="/muellim/sifre" element={<RequireTeacherAuth><TeacherPasswordPage /></RequireTeacherAuth>} />
           <Route path="/muellim/quiz/:sessionId" element={<RequireTeacherAuth><QuizHostPage role="teacher" /></RequireTeacherAuth>} />
 

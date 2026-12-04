@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { GraduationCap, LogOut } from 'lucide-react';
@@ -6,11 +6,14 @@ import LogoMark from './LogoMark';
 import { useUiStore } from '../store/useUiStore';
 import { useTeacherStore } from '../store/useTeacherStore';
 import { Icon } from '../lib/icons';
+import { unreadTotal, useChatInbox, type Viewer } from '../lib/chatService';
+import { UnreadBadge } from './Sidebar';
 
 const NAV_ITEMS = [
   { key: 'exams', icon: 'exam', label: 'İmtahanlar', path: '/muellim' },
   { key: 'quizzes', icon: 'quiz', label: 'Viktorinalar', path: '/muellim/viktorinalar' },
   { key: 'classes', icon: 'classes', label: 'Siniflər', path: '/muellim/sinifler' },
+  { key: 'messages', icon: 'chat', label: 'Mesajlar', path: '/muellim/mesajlar' },
   { key: 'grading', icon: 'grading', label: 'Qiymətləndirmə', path: '/muellim/qiymetlendirme' },
   { key: 'password', icon: 'gear', label: 'Şifrə', path: '/muellim/sifre' },
 ];
@@ -23,6 +26,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const teacher = useTeacherStore((s) => s.teacher);
   const logout = useTeacherStore((s) => s.logoutTeacher);
   const navigate = useNavigate();
+  const viewer = useMemo<Viewer | null>(
+    () => (teacher ? { kind: 'teacher', token: teacher.token, id: teacher.teacherId } : null),
+    [teacher],
+  );
+  const unread = unreadTotal(useChatInbox(viewer).conversations);
 
   return (
     <div className="flex h-full flex-col border-r border-border bg-surface px-5 py-6">
@@ -46,7 +54,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-surface-alt text-text-700">
                 <Icon name={item.icon} size={16} />
               </span>
-              <span>{item.label}</span>
+              <span className="flex-1">{item.label}</span>
+              {item.key === 'messages' && unread > 0 && <UnreadBadge count={unread} />}
             </NavLink>
           ))}
         </nav>
