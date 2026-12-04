@@ -19,6 +19,7 @@ import (
 	"simart/internal/family"
 	"simart/internal/gateway"
 	"simart/internal/identity"
+	"simart/internal/lesson"
 	"simart/internal/partners"
 	"simart/internal/platform/auth"
 	"simart/internal/platform/config"
@@ -148,6 +149,24 @@ func Chat(ctx context.Context, d Deps) (http.Handler, error) {
 		return nil, err
 	}
 	return wrap("chat", chat.New(d.Pool, d.Tokens).Routes(), d), nil
+}
+
+// Lesson is live lessons (whiteboard and voice between browsers; this
+// service coordinates them and keeps the board pictures). It applies its own
+// migrations first. The live state is in memory: run one instance.
+func Lesson(ctx context.Context, d Deps) (http.Handler, error) {
+	if err := migrate.Apply(ctx, d.Pool, "lesson", lesson.Migrations, "migrations"); err != nil {
+		return nil, err
+	}
+	svc := lesson.New(d.Pool, d.Tokens, lesson.Config{
+		TURNURLs:       config.List("LESSON_TURN_URLS", nil),
+		TURNUsername:   config.String("LESSON_TURN_USERNAME", ""),
+		TURNCredential: config.String("LESSON_TURN_CREDENTIAL", ""),
+	})
+	if err := svc.Restore(ctx); err != nil {
+		return nil, err
+	}
+	return wrap("lesson", svc.Routes(), d), nil
 }
 
 // Gateway builds the gateway in front of the given upstreams (keyed by

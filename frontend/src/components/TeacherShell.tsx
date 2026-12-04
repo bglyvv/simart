@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { key: 'quizzes', icon: 'quiz', label: 'Viktorinalar', path: '/muellim/viktorinalar' },
   { key: 'classes', icon: 'classes', label: 'Siniflər', path: '/muellim/sinifler' },
   { key: 'messages', icon: 'chat', label: 'Mesajlar', path: '/muellim/mesajlar' },
+  { key: 'lessons', icon: 'lesson', label: 'Dərslər', path: '/muellim/dersler' },
   { key: 'grading', icon: 'grading', label: 'Qiymətləndirmə', path: '/muellim/qiymetlendirme' },
   { key: 'password', icon: 'gear', label: 'Şifrə', path: '/muellim/sifre' },
 ];

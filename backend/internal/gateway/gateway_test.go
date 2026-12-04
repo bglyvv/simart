@@ -12,7 +12,7 @@ import (
 func newTestGateway(t *testing.T, legacy bool) *Gateway {
 	t.Helper()
 	ups := map[string]string{Identity: "http://identity.test", Site: "http://site.test", Family: "http://family.test",
-		Content: "http://content.test", Partners: "http://partners.test", Exam: "http://exam.test", Chat: "http://chat.test"}
+		Content: "http://content.test", Partners: "http://partners.test", Exam: "http://exam.test", Chat: "http://chat.test", Lesson: "http://lesson.test"}
 	if legacy {
 		ups[Legacy] = "http://legacy.test"
 	}
@@ -59,6 +59,7 @@ func TestMatch(t *testing.T) {
 		"/api/classes/join":                      Exam,
 		"/api/quiz/play/state":                   Exam,
 		"/api/chat/teacher/sync":                 Chat,
+		"/api/lessons/teacher/lessons":           Lesson,
 		"/api/examsx":                            Legacy, // prefix boundary
 		"/api/unknown/thing":                     Legacy, // not owned by any service
 		"/api/booksx":                            Legacy, // prefix boundary
@@ -93,7 +94,7 @@ func TestProxyAndCORS(t *testing.T) {
 	defer upstream.Close()
 
 	g, err := New(Config{
-		Upstreams:      map[string]string{Identity: upstream.URL, Site: upstream.URL, Family: upstream.URL, Content: upstream.URL, Partners: upstream.URL, Exam: upstream.URL, Chat: upstream.URL},
+		Upstreams:      map[string]string{Identity: upstream.URL, Site: upstream.URL, Family: upstream.URL, Content: upstream.URL, Partners: upstream.URL, Exam: upstream.URL, Chat: upstream.URL, Lesson: upstream.URL},
 		Routes:         DefaultRoutes,
 		AllowedOrigins: []string{"http://localhost:5173"},
 	})
@@ -165,7 +166,7 @@ func TestInternalToken(t *testing.T) {
 	// A service given as host:port (Render's private-network hostport) means http.
 	host := strings.TrimPrefix(svc.URL, "http://")
 	g, err := New(Config{
-		Upstreams:     map[string]string{Identity: host, Site: host, Family: host, Content: host, Partners: host, Exam: host, Chat: host, Legacy: legacy.URL},
+		Upstreams:     map[string]string{Identity: host, Site: host, Family: host, Content: host, Partners: host, Exam: host, Chat: host, Lesson: host, Legacy: legacy.URL},
 		Routes:        DefaultRoutes,
 		InternalToken: "s3cret",
 	})
@@ -190,7 +191,7 @@ func TestWarmUpPingsServices(t *testing.T) {
 	svc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hit <- r.URL.Path }))
 	defer svc.Close()
 	g, err := New(Config{
-		Upstreams: map[string]string{Identity: svc.URL, Site: svc.URL, Family: svc.URL, Content: svc.URL, Partners: svc.URL, Exam: svc.URL, Chat: svc.URL},
+		Upstreams: map[string]string{Identity: svc.URL, Site: svc.URL, Family: svc.URL, Content: svc.URL, Partners: svc.URL, Exam: svc.URL, Chat: svc.URL, Lesson: svc.URL},
 		Routes:    DefaultRoutes,
 	})
 	if err != nil {

@@ -2420,6 +2420,82 @@ Verified:
 email notifications, admin access to chats, students deleting their own
 messages.
 
+## Live lessons ("Dərslər") — whiteboard, voice, board pictures
+
+Requested explicitly: "teacher can conduct lesson ... live whiteboard ...
+voice chat ... at the end screenshot of the board should be taken." Decided
+with the user up front:
+- **Voice:** built-in, the teacher's browser as the hub. No outside service.
+- **Control:** the teacher controls it. Students start muted and view-only,
+  raise a hand, and the teacher gives the mic or the pen.
+- **Audience:** one of the teacher's classes, started live.
+- **Pictures:** saved to the class's lesson history.
+
+Backend: an eighth Go service, `lesson` (`internal/lesson`, `cmd/lesson`,
+port 8089, inside `cmd/all`), gateway prefix `/api/lessons`, migration
+`lesson/0001_lesson.sql` (`lessons`, `lesson_boards`; applied to Neon on
+2026-12-04 by a local run). Full design in `backend/README.md`, "Live
+lessons". In short:
+- **The server never carries media.** It handles presence, hands,
+  permissions, WebRTC offer/answer mailboxes, a board copy for students
+  without a direct link, and the PNGs.
+- **Live state is in memory:** one instance only, like the chat and the quiz.
+- **Optional TURN:** `LESSON_TURN_*` adds a relay for strict networks.
+
+Frontend:
+- **Browser connections:** `lib/lessonRtc.ts`.
+  - `TeacherHub` builds a per-student Web Audio mix (the teacher plus the
+    other students, never the student's own voice), plays the students, and
+    relays the board over data channels.
+  - `StudentLink` handles one offer and swaps the mic track in and out.
+  - Chrome needs a muted `<audio>` element per remote stream for Web Audio
+    to receive it (`keepFlowing`).
+- **Board:** `lib/whiteboard.ts` holds the board model: ops in 0..1
+  coordinates on a fixed 1600×900 board, `boardPng` for the pictures.
+  `components/lesson/Whiteboard.tsx` is the canvas, with pen, marker,
+  eraser, line, rectangle, ellipse, text, six colours, four sizes, and
+  in-progress strokes streamed live.
+- **API:** `lib/lessonService.ts`, with the `useLessonState` long-poll.
+- **Teacher pages:** `/muellim/dersler` (start a lesson for a class,
+  history) and `/muellim/ders/:id` (the room: board with undo and clear,
+  students with ✋, mic and pen switches, the teacher's mic, "Dərsi bitir").
+  Clearing and ending both save a picture first.
+- **Student pages:** `/dersler` (live lessons and history) and `/ders/:id`
+  (a "Dərsə qoşul" click first, so the browser lets audio play).
+- **Live banner:** `LiveLessonBanner` (in `AppShell`) shows a red "Canlı
+  dərs" strip on the child's pages, checked every 30 s.
+- **History:** `LessonHistory` loads the pictures with the token (as blob
+  URLs), with zoom and download.
+
+Verified:
+- Go unit tests (room logic with a fake clock).
+- A 27-check end-to-end script. Disposable data was deleted afterwards (0
+  leftovers).
+- In the browser, with the teacher and two students in three tabs:
+  - **Board:** the banner, joining, the teacher's strokes reaching the
+    student over the direct link (no server board fetches after it opened),
+    a raised hand, handing the pen, and the student's stroke reaching the
+    teacher.
+  - **Saving:** clear (picture 1) and end (picture 2), then both pictures in
+    the student's history, with the right content.
+  - **Voice, with each mic replaced by a test tone** (440 Hz teacher, 880 Hz
+    second student):
+    - the first student heard only the teacher;
+    - a muted student wasn't heard;
+    - once the teacher unmuted the second student and muted themselves, the
+      first student heard only 880 Hz, relayed through the teacher's browser;
+    - the second student heard nothing of their own voice.
+- **Bug found and fixed:** the text tool's box closed at once (the canvas
+  click took focus back).
+
+**Not verified:** real microphones and speakers (the test browser has none),
+two different machines or networks (all tabs were on one machine, so direct
+connections always worked), the fallback for a failed direct connection
+(only the code path), and phones.
+
+**Not built:** recording, screen or camera sharing, scheduled lessons,
+several board pages, parents watching.
+
 ## Open items / natural next steps
 
 1. ~~Fill in the real "Tədbirlər" video list (14 of 15 are missing
@@ -2556,3 +2632,5 @@ messages.
     "Exam module" above.
 21. Live teacher ↔ student messaging with teacher-made groups and a
     read-only parent view — done. See "Teacher messaging" above.
+22. Live lessons (whiteboard, voice with the teacher as hub, board pictures
+    in the lesson history) — done. See "Live lessons" above.

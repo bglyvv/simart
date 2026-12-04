@@ -24,9 +24,11 @@ to the gateway.
 ```
 
 A sixth service, **exam** (:8087), serves `/api/exams*`, `/api/exam-*`,
-`/api/classes*` and `/api/quiz*` (see "Exam module" below), and a seventh,
-**chat** (:8088), serves `/api/chat*` (see "Teacher messaging" below). In
-production all seven run in one process (`cmd/all`, see "Deploying").
+`/api/classes*` and `/api/quiz*` (see "Exam module" below), a seventh,
+**chat** (:8088), serves `/api/chat*` (see "Teacher messaging" below), and an
+eighth, **lesson** (:8089), serves `/api/lessons*` (see "Live lessons"
+below). In production all eight run in one process (`cmd/all`, see
+"Deploying").
 
 ## Services
 
@@ -39,6 +41,7 @@ production all seven run in one process (`cmd/all`, see "Deploying").
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
 | **partners** | `vouchers`, `reward_proposals`, `reward_proposal_events` | `/api/partners/vouchers*`, `/api/partners/reward-proposals*`, `/api/admin/reward-proposals*` (partner login is identity's) |
 | **chat** — teacher messaging | `chat_conversations`, `chat_members`, `chat_messages` | `/api/chat/teacher/*` (teacher token), `/api/chat/children/{childId}/*` (family token) |
+| **lesson** — live lessons | `lessons`, `lesson_boards` | `/api/lessons/teacher/*` (teacher token), `/api/lessons/children/{childId}/*` (family token) |
 | **exam** — exams, classes, live quizzes | `exams`, `exam_questions`, `exam_options`, `classes`, `class_members`, `exam_assignments`, `exam_attempts`, `exam_answers`, `quiz_sessions`, `quiz_players` | `/api/exams*`, `/api/exam-assignments*`, `/api/exam-attempts*`, `/api/exam-children*`, `/api/exam-grading`, `/api/classes*`, `/api/quiz*` (teacher login is identity's) |
 
 ### Service boundaries
@@ -72,6 +75,9 @@ listed here, so they can be removed as the migration finishes:
   student may talk only while the student is in one of the teacher's
   classes), **`teachers`** and **`children`** (identity's; names, avatars,
   ownership). Read-only; no writes outside its own tables.
+- **lesson reads `classes` and `class_members`** (a lesson is for one of the
+  teacher's classes; a student may join while they're in it), **`teachers`**
+  and **`children`** (names, avatars, ownership). Read-only.
 
 ### Improvements over the .NET behaviour
 
@@ -191,10 +197,11 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `FRONTEND_BASE_URL` | identity | password-reset email |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional, fresh databases only |
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
-| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL`, `CHAT_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
+| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL`, `CHAT_URL`, `LESSON_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
 | `LEGACY_URL` | gateway | optional fallback for unmatched routes; unset since .NET was retired |
 | `INTERNAL_TOKEN` | all | shared secret: the gateway adds it, services require it (empty = off) |
 | `CORS_ALLOWED_ORIGINS` | gateway | comma-separated |
+| `LESSON_TURN_URLS`, `LESSON_TURN_USERNAME`, `LESSON_TURN_CREDENTIAL` | lesson | optional TURN relay for students on strict networks (STUN only without it) |
 
 ## Migrations
 
@@ -202,7 +209,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
 `0001_teachers.sql`, `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
-`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`. Files run in name order, each
+`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`. Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -326,6 +333,43 @@ their child's chats; **text only**.
 - Checked with a 27-check end-to-end script against the local backend and the
   shared database (disposable data, deleted afterwards).
 
+## Live lessons
+
+A teacher teaches one of their classes live: a shared whiteboard, voice, and
+the board saved as a picture (`internal/lesson`). Decided with the user:
+**built-in voice with the teacher as hub** (no outside service), **teacher
+controls** (students start muted and view-only, raise a hand, the teacher
+gives the mic or the pen), **a class, started live**, pictures in the
+**lesson history** of the class.
+
+- **Media never touches the server.** Each student's browser opens one
+  WebRTC connection, to the teacher's browser: audio both ways plus a data
+  channel for the board. The teacher's browser mixes, per student, the
+  teacher's mic plus every other student (never the student's own voice),
+  plays the students locally, and relays board strokes (including a pen
+  holder's) to everyone. Students send their mic only while allowed (the
+  track is swapped without renegotiating). Fine for a class of ~25–30; the
+  teacher's upload is about 40 kbit/s per student.
+- **The server coordinates:** presence (a student joins with their first
+  poll, counts as away 35 s after their last), raised hands, mic/pen
+  permissions, the connection-setup messages (one offer from the student, one
+  answer from the teacher, each after ICE gathering; per-person mailboxes,
+  acknowledged by the next poll), a copy of the board the teacher uploads
+  every ~2 s (for students whose direct connection fails: they see the board
+  a little late and have no voice), and the board pictures (PNG, ≤ 8 MB,
+  ≤ 50 per lesson, saved before every clear and when the lesson ends).
+- **Live state is in memory** (`hub.go`, one instance). The long-poll is
+  `GET .../lessons/{id}/state?v=<version>&s=<last signal>&epoch=<teacher page>`.
+  A new teacher epoch (a reloaded teacher page) makes students connect again.
+  After a restart, rooms for lessons still live in the database are reopened;
+  a lesson whose teacher has been away 10 minutes ends on its own.
+- **One live lesson per teacher**; starting another returns the running one.
+- **ICE:** Google STUN by default; set `LESSON_TURN_*` to add a TURN relay
+  for networks that block direct connections (no code change needed).
+- Checked with a 27-check end-to-end script (access, presence wake-up,
+  signals reach only their recipient, hands and permissions, the board copy,
+  pictures, ending, history) and in the browser (see CLAUDE.md).
+
 ## Code layout
 
 ```
@@ -340,6 +384,7 @@ internal/content             playlists, videos, YouTube Data API client
 internal/partners            vouchers, reward proposals
 internal/exam                exams, classes, grading, XP, the live-quiz hub (+ migrations/)
 internal/chat                teacher messaging: direct chats, groups, long-poll notifier (+ migrations/)
+internal/lesson              live lessons: rooms (presence, hands, permissions, signals), board pictures (+ migrations/)
 internal/identity/migrations teachers table
 internal/platform/migrate    per-service SQL migrations (embedded, applied at start-up)
 internal/platform/auth       JWT issue/verify + Require middleware
@@ -369,7 +414,9 @@ ordering, and the exam module: scoring (partial credit), exam XP, quiz points,
 exam/quiz/assignment/grade validation, join codes and PINs, route
 registration, and the live-quiz hub (a full game with a fake clock, ties,
 long-poll wake-up, cleanup), and chat: route roles, the notifier (wakes only
-the right keys, times out, restart), message and group validation. There are no automated end-to-end tests against
+the right keys, times out, restart), message and group validation, and lessons: route roles, ICE config, presence
+and away, hands and permissions, signal mailboxes (only the recipient wakes,
+acks, cap), the teacher epoch and abandoned lessons (fake clock). There are no automated end-to-end tests against
 the database; the exam module was checked end to end by hand (see CLAUDE.md).
 
 ## Deploying (Render)
