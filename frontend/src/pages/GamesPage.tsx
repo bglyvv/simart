@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Brain, Target, Flame, Zap, Sparkles, TrendingDown, TrendingUp, Dumbbell } from 'lucide-react';
+import { Brain, Target, Flame, Zap, Sparkles, TrendingDown, TrendingUp, Dumbbell, CheckCircle2, Timer } from 'lucide-react';
 import { toast } from 'sonner';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { XpPill } from '../components/Topbar';
@@ -14,7 +14,8 @@ import SkillRadarInfo from '../components/SkillRadarInfo';
 import { Icon } from '../lib/icons';
 import { useAppStore, useActiveChild, GAME_CATALOG, EMPTY_ARRAY } from '../store/useAppStore';
 import { celebrate, bigCelebrate } from '../lib/confetti';
-import { fetchGameLevels, fetchGamePlays, recordGamePlay, type GamePlay } from '../lib/gamesService';
+import { fetchGameLevels, fetchGamePlays, fetchOpenGameSessions, GameApiError, recordGamePlay, startGameSession, type GamePlay } from '../lib/gamesService';
+import { formatTime } from '../lib/formatTime';
 import {
   computeLevel,
   dailySeed,
@@ -30,7 +31,7 @@ import {
   type GameLevel,
   type GameProps,
 } from '../lib/gameDaily';
-import { MONTHS_AZ } from '../lib/dob';
+import { MONTHS_AZ, todayIso } from '../lib/dob';
 import { averageScore, DAY_MS, fromBackend, fromLocal, inWindow, playStreak, skillScores, SKILLS, strongestWeakest } from '../lib/gameStats';
 import MemoryGame from '../games/MemoryGame';
 import SudokuGame from '../games/SudokuGame';
@@ -57,6 +58,7 @@ export default function GamesPage() {
   const addXp = useAppStore((s) => s.addXp);
   const gameHistory = child?.gameHistory ?? EMPTY_ARRAY;
   const recordGameResult = useAppStore((s) => s.recordGameResult);
+  const openLocalGame = useAppStore((s) => s.openLocalGame);
 
   // A child added through the real signup/login flow has both a familyId and
   // a childId — only then does a real play history exist to read from/write
@@ -66,9 +68,14 @@ export default function GamesPage() {
   const useBackend = !!(parent?.familyId && child?.childId);
 
   const [activeGameId, setActiveGameId] = useState<string | null>(null);
-  // the round being played: its level and seed are fixed when it opens
-  const [session, setSession] = useState<{ difficulty: Difficulty; seed: string } | null>(null);
-  const [result, setResult] = useState<{ score: number; xp: number; change: 'up' | 'down' | null; level: Difficulty } | null>(null);
+  // the round being played: its level and seed are fixed when it opens, and
+  // its clock started when it was first opened (`base`, device ms)
+  const [session, setSession] = useState<{ difficulty: Difficulty; seed: string; sessionId: string | null; base: number } | null>(null);
+  const [result, setResult] = useState<{ score: number; xp: number; change: 'up' | 'down' | null; level: Difficulty; seconds: number } | null>(null);
+  // games a backend-synced child opened today and hasn't completed (clocks running)
+  const [serverOpen, setServerOpen] = useState<Record<string, OpenGame>>({});
+  // the game whose session is being opened on the server (button shows "Açılır…")
+  const [opening, setOpening] = useState<string | null>(null);
   // the server's levels for a backend-synced child (local ones are computed)
   const [serverLevels, setServerLevels] = useState<Record<string, GameLevel>>({});
 
@@ -90,6 +97,13 @@ export default function GamesPage() {
         if (!cancelled) setServerLevels(levels);
       })
       .catch((err) => console.error('Oyun səviyyələri yüklənmədi:', err));
+    fetchOpenGameSessions(child.childId, parent.token)
+      .then((list) => {
+        if (cancelled) return;
+        const at = Date.now();
+        setServerOpen(Object.fromEntries(list.map((gs) => [gs.gameId, { sessionId: gs.id, difficulty: gs.difficulty, base: at - gs.elapsedSeconds * 1000 }])));
+      })
+      .catch((err) => console.error('Açıq oyunlar yüklənmədi:', err));
     return () => {
       cancelled = true;
     };
@@ -113,15 +127,29 @@ export default function GamesPage() {
   }, [useBackend, serverLevels, gameHistory]);
   const levelOf = (id: string) => levels[id] ?? START_LEVEL;
 
-  // how many times a game was played today (each replay gets a new variant)
-  const playsToday = (id: string) => {
-    const history: readonly { gameId: string; playedAt: number | string }[] = useBackend ? backendPlays : gameHistory;
-    return history.filter((h) => h.gameId === id && isToday(h.playedAt)).length;
+  // Each game can be played once a day (the server enforces it too). This is
+  // today's play of a game, if there is one (histories are newest first).
+  const todaysPlay = (id: string) => {
+    const history: readonly { gameId: string; playedAt: number | string; score: number; durationSeconds?: number | null }[] = useBackend ? backendPlays : gameHistory;
+    return history.find((h) => h.gameId === id && isToday(h.playedAt)) ?? null;
   };
+  const playedToday = (id: string) => todaysPlay(id) !== null;
+  // a game opened today and not completed: its clock is still running
+  const openOf = (id: string): OpenGame | null => {
+    if (useBackend) return serverOpen[id] ?? null;
+    const local = child?.openGames?.[id];
+    return local && local.date === todayIso() ? { sessionId: null, difficulty: local.difficulty, base: local.startedAt } : null;
+  };
+  const playedCount = GAME_CATALOG.filter((g) => playedToday(g.id)).length;
 
-  function newSession(id: string) {
-    const difficulty = levelOf(id).difficulty;
-    return { difficulty, seed: dailySeed(childKey, id, difficulty, playsToday(id)) };
+  function begin(id: string, game: OpenGame) {
+    setActiveGameId(id);
+    setSession({ difficulty: game.difficulty, seed: dailySeed(childKey, id, game.difficulty, 0), sessionId: game.sessionId, base: game.base });
+    setResult(null);
+  }
+
+  function refreshPlays() {
+    if (child?.childId && parent) fetchGamePlays(child.childId, parent.token, 300).then(setBackendPlays).catch(() => {});
   }
 
   // this week's numbers and skill map, from the same history the page plays from
@@ -141,29 +169,58 @@ export default function GamesPage() {
       ...strongestWeakest(skills),
     };
   }, [useBackend, backendPlays, gameHistory, now]);
-  // the game to practise next: one for the weakest skill, else one not played this week
-  const practice = useMemo(() => {
-    const skill = stats.weakest ?? stats.skills.find((sk) => sk.value === null) ?? null;
-    if (!skill) return null;
-    const gameId = SKILLS.find((sk) => sk.key === skill.key)!.games[0];
-    return { skill, game: GAME_CATALOG.find((g) => g.id === gameId)! };
-  }, [stats]);
+  // the game to practise next: one for the weakest skill, else one not played
+  // this week; prefers a game of that skill not yet played today
+  const skill = stats.weakest ?? stats.skills.find((sk) => sk.value === null) ?? null;
+  const practiceGames = skill ? SKILLS.find((sk) => sk.key === skill.key)!.games : [];
+  const practiceId = practiceGames.find((id) => !playedToday(id)) ?? practiceGames[0];
+  const practice = skill ? { skill, game: GAME_CATALOG.find((g) => g.id === practiceId)! } : null;
 
-  function openGame(id: string) {
-    setActiveGameId(id);
-    setSession(newSession(id));
-    setResult(null);
+  // Opening a game starts its clock (the server's session for a synced
+  // child); opening it again the same day resumes it, clock still running.
+  async function openGame(id: string) {
+    if (playedToday(id)) {
+      toast('Bu oyunu bu gün artıq oynamısan. Sabah yeni tapşırıq olacaq.');
+      return;
+    }
+    if (useBackend && child?.childId && parent) {
+      if (opening) return;
+      setOpening(id);
+      try {
+        const gs = await startGameSession(child.childId, id, parent.token);
+        const game: OpenGame = { sessionId: gs.id, difficulty: gs.difficulty, base: Date.now() - gs.elapsedSeconds * 1000 };
+        setServerOpen((prev) => ({ ...prev, [id]: game }));
+        begin(id, game);
+        if (gs.resumed) toast(`Oyuna davam: vaxt ${formatTime(gs.elapsedSeconds)} əvvəl başlayıb.`);
+        return;
+      } catch (err) {
+        if (err instanceof GameApiError && err.status === 409) {
+          toast.error(err.message);
+          refreshPlays();
+          return;
+        }
+        // offline: play on with a device clock; the result is still saved if it can be
+        console.error('Oyun sessiyası başlamadı:', err);
+        begin(id, serverOpen[id] ?? { sessionId: null, difficulty: levelOf(id).difficulty, base: Date.now() });
+        return;
+      } finally {
+        setOpening(null);
+      }
+    }
+    const open = openOf(id);
+    if (open) {
+      begin(id, open);
+      toast(`Oyuna davam: vaxt ${formatTime((Date.now() - open.base) / 1000)} əvvəl başlayıb.`);
+      return;
+    }
+    const game: OpenGame = { sessionId: null, difficulty: levelOf(id).difficulty, base: Date.now() };
+    openLocalGame(id, { date: todayIso(), startedAt: game.base, difficulty: game.difficulty });
+    begin(id, game);
   }
 
-  function playAgain() {
-    if (!activeGameId) return;
-    setSession(newSession(activeGameId));
-    setResult(null);
-  }
-
-  function announce(score: number, xp: number, before: Difficulty, after: Difficulty) {
+  function announce(score: number, xp: number, before: Difficulty, after: Difficulty, seconds: number) {
     const change = LEVELS.indexOf(after) > LEVELS.indexOf(before) ? 'up' : LEVELS.indexOf(after) < LEVELS.indexOf(before) ? 'down' : null;
-    setResult({ score, xp, change, level: after });
+    setResult({ score, xp, change, level: after, seconds });
     if (score >= 80 || change === 'up') bigCelebrate();
     else celebrate();
     if (change === 'up') toast.success(`Təbriklər! ${activeGame?.title}: ${LEVEL_LABEL[after]} səviyyəyə keçdin 🚀`);
@@ -174,17 +231,29 @@ export default function GamesPage() {
   async function handleFinish(score: number) {
     if (!activeGame || !session) return;
     const before = session.difficulty;
+    // the game's time: from first opening it until now
+    const seconds = Math.max(0, Math.round((Date.now() - session.base) / 1000));
+    const gameId = activeGame.id;
 
     if (useBackend && child?.childId && parent) {
       try {
-        const play = await recordGamePlay(child.childId, activeGame.id, score, session.difficulty, parent.token);
+        const play = await recordGamePlay(child.childId, gameId, score, session.difficulty, parent.token, session.sessionId);
         addXp(play.xpAwarded);
         setBackendPlays((prev) => [play, ...prev]);
+        setServerOpen((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== gameId)));
         const after = play.level?.difficulty ?? before;
-        if (play.level) setServerLevels((prev) => ({ ...prev, [activeGame.id]: play.level! }));
-        announce(score, play.xpAwarded, before, after);
+        if (play.level) setServerLevels((prev) => ({ ...prev, [gameId]: play.level! }));
+        announce(score, play.xpAwarded, before, after, play.durationSeconds ?? seconds);
         return;
       } catch (err) {
+        if (err instanceof GameApiError && (err.status === 409 || err.status === 400)) {
+          // already completed (e.g. in another tab): no XP, refresh the cards
+          toast.error(err.message);
+          closeModal();
+          setServerOpen((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== gameId)));
+          refreshPlays();
+          return;
+        }
         console.error('Oyun nəticəsi backend-ə yazıla bilmədi:', err);
         // Falls through to the local-only path below so the child still
         // gets credit for the play even if the network call failed.
@@ -203,8 +272,15 @@ export default function GamesPage() {
       score,
       axis: activeGame.axis,
       difficulty: session.difficulty,
+      durationSeconds: seconds,
     });
-    announce(score, xpEarned, before, after);
+    announce(score, xpEarned, before, after, seconds);
+  }
+
+  // the child closing a game before it ends: the clock keeps running
+  function dismiss() {
+    if (session && result === null) toast('Vaxt getməyə davam edir. Oyuna bu gün qayıda bilərsən.');
+    closeModal();
   }
 
   function closeModal() {
@@ -231,14 +307,16 @@ export default function GamesPage() {
         <div className="mx-auto max-w-6xl">
           <p className="mb-6 flex items-center gap-2 text-body-sm font-semibold text-text-500">
             <InfoTip label="Oyunlar necə işləyir?">{gamesData.infoBanner}</InfoTip>
-            Bugünkü tapmacalar · {todayLabel}. Sabah yeniləri gələcək.
+            Bugünkü tapmacalar · {todayLabel} · {playedCount}/{GAME_CATALOG.length} oynanıldı. Hər oyun gündə bir dəfə, sabah yeniləri gələcək.
           </p>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {GAME_CATALOG.map((g, i) => {
               const lv = levelOf(g.id);
               const isFeatured = g.id === featured.id;
-              const today = playsToday(g.id);
+              const today = todaysPlay(g.id);
+              const open = today ? null : openOf(g.id);
+              const todayTime = today ? playSeconds(today) : null;
               return (
                 <motion.div key={g.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
                   <Card interactive padding="lg" className={`relative flex h-full flex-col ${isFeatured ? 'ring-2 ring-primary' : ''}`}>
@@ -255,13 +333,28 @@ export default function GamesPage() {
                     </div>
                     <h3 className="mt-3 font-display font-semibold text-text-900">{g.title}</h3>
                     <p className="mt-1 flex-1 text-body-sm text-text-500">{g.description}</p>
-                    <p className="mt-3 text-caption text-text-400">
-                      {levelHint(lv)}
-                      {today > 0 && ` · Bu gün ${today} dəfə`}
+                    <p className="mt-3 flex flex-wrap items-center gap-x-1 text-caption text-text-400">
+                      {today ? (
+                        <>
+                          Bugünkü nəticə: {today.score}%{todayTime !== null && ` · ⏱ ${formatTime(todayTime)}`} · sabah yeni tapşırıq
+                        </>
+                      ) : open ? (
+                        <>
+                          <Timer size={13} className="text-primary" /> Başlanıb, vaxt gedir: <GameClock base={open.base} />
+                        </>
+                      ) : (
+                        levelHint(lv)
+                      )}
                     </p>
-                    <Button variant="primary" size="sm" full className="mt-3" onClick={() => openGame(g.id)}>
-                      {today > 0 ? 'Yeni variant ▶' : 'Oynamağa Başla ▶'}
-                    </Button>
+                    {today ? (
+                      <p className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-sage-tint px-3 py-2 text-body-sm font-semibold text-sage-text">
+                        <CheckCircle2 size={16} /> Bu gün oynanıldı
+                      </p>
+                    ) : (
+                      <Button variant="primary" size="sm" full className="mt-3" disabled={opening !== null} onClick={() => openGame(g.id)}>
+                        {opening === g.id ? 'Açılır…' : open ? 'Davam et ▶' : 'Oynamağa Başla ▶'}
+                      </Button>
+                    )}
                   </Card>
                 </motion.div>
               );
@@ -290,9 +383,13 @@ export default function GamesPage() {
                       {practice.game.title} oyna{stats.strongest && stats.strongest.key !== practice.skill.key ? ` · ən güclü sahən: ${stats.strongest.label}` : ''}
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => openGame(practice.game.id)}>
-                    Oyna ▶
-                  </Button>
+                  {playedToday(practice.game.id) ? (
+                    <span className="text-caption font-semibold text-text-400">Sabah yenidən</span>
+                  ) : (
+                    <Button variant="outline" size="sm" disabled={opening !== null} onClick={() => openGame(practice.game.id)}>
+                      {openOf(practice.game.id) ? 'Davam et ▶' : 'Oyna ▶'}
+                    </Button>
+                  )}
                 </Card>
               )}
             </div>
@@ -315,17 +412,29 @@ export default function GamesPage() {
 
       <Modal
         open={!!activeGameId}
-        onClose={closeModal}
+        onClose={dismiss}
         title={activeGame && session ? `${activeGame.title} · ${LEVEL_LABEL[session.difficulty]}` : activeGame?.title}
       >
         {ActiveComponent && session && result === null && (
-          <ActiveComponent key={session.seed} onFinish={handleFinish} difficulty={session.difficulty} seed={session.seed} />
+          <>
+            <p className="-mt-2 mb-3 flex items-center gap-1.5 text-caption text-text-500">
+              <Timer size={14} className="text-primary" />
+              <span className="font-bold text-text-900">
+                <GameClock base={session.base} />
+              </span>
+              · vaxt oyunu açanda başladı, bitirəndə dayanacaq
+            </p>
+            <ActiveComponent key={session.seed} onFinish={handleFinish} difficulty={session.difficulty} seed={session.seed} />
+          </>
         )}
         {result !== null && activeGame && (
           <div className="flex flex-col items-center py-4 text-center">
             <p className="text-5xl">{result.change === 'up' ? '🚀' : result.score >= 80 ? '🏆' : result.score >= 50 ? '🎉' : '💪'}</p>
             <p className="mt-3 font-display text-h3 font-semibold text-text-900">Nəticə: {result.score}%</p>
             <p className="mt-1 text-body-sm font-semibold text-primary">+{result.xp} XP</p>
+            <p className="mt-1 flex items-center gap-1 text-body-sm text-text-500">
+              <Timer size={14} /> Vaxt: {formatTime(result.seconds)}
+            </p>
             <p className="mt-1 text-body-sm text-text-500">
               {result.score >= 80 ? 'Əla iş! Davam et!' : result.score >= 50 ? 'Yaxşı cəhd!' : 'Növbəti dəfə daha yaxşı olacaq!'}
             </p>
@@ -339,15 +448,37 @@ export default function GamesPage() {
                 {result.change === 'up' ? `Yeni səviyyə: ${LEVEL_LABEL[result.level]}` : `Səviyyə: ${LEVEL_LABEL[result.level]}`}
               </p>
             )}
-            <div className="mt-5 flex w-full gap-3">
-              <Button variant="outline" full onClick={closeModal}>Bağla</Button>
-              <Button variant="primary" full onClick={playAgain}>Yenidən Oyna</Button>
+            <p className="mt-4 text-caption text-text-400">Bu oyunu bu gün oynadın. Sabah yeni tapşırıq gələcək.</p>
+            <div className="mt-4 flex w-full gap-3">
+              <Button variant="primary" full onClick={closeModal}>Bağla</Button>
             </div>
           </div>
         )}
       </Modal>
     </AppShell>
   );
+}
+
+interface OpenGame {
+  sessionId: string | null;
+  difficulty: Difficulty;
+  /** device ms when the game's clock started */
+  base: number;
+}
+
+/** Seconds a completed play took (backend plays and local results). */
+function playSeconds(p: { durationSeconds?: number | null }): number | null {
+  return p.durationSeconds ?? null;
+}
+
+/** A clock counting up from `base` (device ms), ticking every second. */
+function GameClock({ base }: { base: number }) {
+  const [at, setAt] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAt(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="tabular-nums">{formatTime((at - base) / 1000)}</span>;
 }
 
 function StatCard({ icon, tint, value, label }: { icon: ReactNode; tint: 'purple' | 'green' | 'amber' | 'blue'; value: string; label: string }) {

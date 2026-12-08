@@ -2505,6 +2505,34 @@ or hard or medium." Decided with the user:
 - **XP:** harder levels earn more: ×1 Asan, ×1.25 Orta, ×1.5 Çətin.
 - **Daily:** a new set every day, and each replay the same day is a fresh
   variant.
+- **Later change, at the user's request ("max 1 game from each category"):
+  each of the six games can be played once a day.** The server refuses a
+  second play of the same game on the same Baku calendar day (409, no XP),
+  under the child's advisory lock. On `GamesPage` a played card shows
+  "Bu gün oynanıldı" with today's score, the header counts "N/6
+  oynanıldı", the result has no "Yenidən Oyna", and "Məşq et" prefers a game
+  of that skill not played today. A 409 (another tab or device) closes the
+  game and reloads the history. Local-only children are limited the same way,
+  from their local history. Verified: a 6-check script (second play 409,
+  other games allowed, two simultaneous plays → one accepted, XP only for
+  accepted plays, yesterday's play doesn't block) and the browser (a played
+  Tangram card locks; a play recorded elsewhere is refused with no XP).
+- **Game time (asked next: "the game time starts when he opened it and ends
+  when it completes"):** opening a game starts a server session
+  (`game_sessions`, family migration `0002`), so the clock runs from the
+  first open; closing the game half way doesn't stop it, and "Davam et"
+  resumes the same puzzle with the clock still running (also after a reload
+  or on another device). Completing it saves the time (`durationSeconds`),
+  shown live in the game window, in the result ("Vaxt: 1:12"), on the card
+  ("⏱ 1:12") and in the parent dashboard's recent results. Local-only
+  children keep their open games in `ChildProfile.openGames`. The time doesn't
+  change the score or XP. Verified: a 14-check script (open, resume with the
+  same session, wrong/unknown session 400, duration = open→complete, reopen
+  after completing 409, older clients without a session still work, 401/404)
+  and the browser (clock in the game window, closed mid-game → card counting
+  "Başlanıb, vaxt gedir", reload → "Davam et" resumed at 0:53, result
+  "Vaxt: 1:12", card "⏱ 1:12"). The parent dashboard's time label wasn't
+  seen in the browser.
 
 Backend (family service, `internal/family/game_levels.go`): `difficulty`
 column on `game_results`, added by the family service's first migration

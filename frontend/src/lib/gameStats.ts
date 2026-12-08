@@ -22,6 +22,8 @@ export interface PlayRecord {
   playedAt: number;
   difficulty: Difficulty | null;
   xp: number;
+  /** Seconds from opening the game to completing it, when known. */
+  durationSeconds: number | null;
 }
 
 export type SkillKey = 'memory' | 'logic' | 'attention' | 'spatial' | 'language';
@@ -46,6 +48,7 @@ export function fromBackend(plays: readonly GamePlay[]): PlayRecord[] {
     playedAt: new Date(p.playedAt).getTime(),
     difficulty: p.difficulty || null,
     xp: p.xpAwarded,
+    durationSeconds: p.durationSeconds ?? null,
   }));
 }
 
@@ -56,6 +59,7 @@ export function fromLocal(history: readonly GameResult[]): PlayRecord[] {
     playedAt: h.playedAt,
     difficulty: h.difficulty ?? null,
     xp: gameXpAt(h.score, h.difficulty),
+    durationSeconds: h.durationSeconds ?? null,
   }));
 }
 

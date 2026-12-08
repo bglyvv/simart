@@ -2,6 +2,7 @@ package family
 
 import (
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -128,5 +129,20 @@ func TestGameXPAtLevel(t *testing.T) {
 	}
 	if minLevel(levelHard, levelMedium) != levelMedium || minLevel(levelEasy, levelHard) != levelEasy {
 		t.Error("minLevel")
+	}
+}
+
+func TestDurationSeconds(t *testing.T) {
+	end := time.Date(2026, 12, 8, 10, 2, 15, 400_000_000, time.UTC)
+	if got := durationSeconds(nil, end); got != nil {
+		t.Errorf("no start: got %d, want nil", *got)
+	}
+	start := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	if got := durationSeconds(&start, end); got == nil || *got != 135 {
+		t.Errorf("got %v, want 135", got)
+	}
+	later := end.Add(time.Minute)
+	if got := durationSeconds(&later, end); got == nil || *got != 0 {
+		t.Errorf("start after end: got %v, want 0", got)
 	}
 }

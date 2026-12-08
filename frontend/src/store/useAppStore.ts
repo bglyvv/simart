@@ -87,6 +87,17 @@ export interface GameResult {
   playedAt: number;
   /** The level it was played at (absent on results from before levels). */
   difficulty?: 'easy' | 'medium' | 'hard';
+  /** Seconds from opening the game to completing it (absent on older results). */
+  durationSeconds?: number;
+}
+
+/** A game a local-only child opened and hasn't completed yet: its clock
+ *  started when it was opened (see GamesPage). */
+export interface OpenLocalGame {
+  /** local 'YYYY-MM-DD' it was opened on */
+  date: string;
+  startedAt: number;
+  difficulty: 'easy' | 'medium' | 'hard';
 }
 
 /** A full child profile: identity fields (from ChildProfileInput) plus all
@@ -112,6 +123,9 @@ export interface ChildProfile extends ChildProfileInput {
   likedPosts: Record<string, boolean>;
   redeemedRewards: Record<string, boolean>;
   gameHistory: GameResult[];
+  /** Games opened and not completed yet, keyed by game id (local-only
+   *  children; a backend child's open games live on the server). */
+  openGames?: Record<string, OpenLocalGame>;
   focusLockUntil: number | null;
   focusMinutes: number;
 
@@ -286,7 +300,9 @@ export interface AppState {
   recordVideoCompletion: (videoId: string, date: string) => void;
   toggleLike: (postId: string) => void;
   redeemReward: (id: string, costXp: number) => boolean;
+  /** Completing a game also closes its open entry (local-only children). */
   recordGameResult: (r: Omit<GameResult, 'playedAt'>) => void;
+  openLocalGame: (gameId: string, game: OpenLocalGame) => void;
   /** Local-only path (no backend child): starts a lock `minutes` from now. */
   startFocusLock: (minutes: number) => void;
   /** Backend-synced path: adopts a lock's real `lockedUntil` (epoch ms) from
@@ -467,8 +483,11 @@ export const useAppStore = create<AppState>()(
         set((s) =>
           withActiveChild(s, (c) => ({
             gameHistory: [{ ...r, playedAt: Date.now() }, ...c.gameHistory].slice(0, 30),
+            openGames: Object.fromEntries(Object.entries(c.openGames ?? {}).filter(([id]) => id !== r.gameId)),
           })),
         ),
+      openLocalGame: (gameId, game) =>
+        set((s) => withActiveChild(s, (c) => ({ openGames: { ...(c.openGames ?? {}), [gameId]: game } }))),
 
       startFocusLock: (minutes) =>
         set((s) => withActiveChild(s, () => ({ focusLockUntil: Date.now() + minutes * 60_000, focusMinutes: minutes }))),

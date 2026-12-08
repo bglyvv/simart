@@ -6,7 +6,7 @@
 // Data it owns: habit_categories, habit_tasks, habit_task_assignments,
 // habit_completions, xp_transactions, focus_sessions, screen_time_entries,
 // rewards, reward_redemptions, donation_campaigns, wallet_transactions,
-// games, game_results, social_posts, post_likes, social_comments,
+// games, game_results, game_sessions, social_posts, post_likes, social_comments,
 // comment_likes, watch_progresses.
 //
 // Read-only outside its own tables: children (identity's) for ownership
@@ -76,6 +76,8 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("POST /api/games/children/{childId}/plays", need(s.recordGamePlay))
 	mux.HandleFunc("GET /api/games/children/{childId}/plays", need(s.gamePlays))
 	mux.HandleFunc("GET /api/games/children/{childId}/levels", need(s.gameLevels))
+	mux.HandleFunc("POST /api/games/children/{childId}/sessions", need(s.startGameSession))
+	mux.HandleFunc("GET /api/games/children/{childId}/sessions", need(s.openGameSessions))
 
 	// social
 	mux.HandleFunc("GET /api/social/posts", need(s.posts))

@@ -14,6 +14,7 @@ import data from '../data/parentDashboard.json';
 import { formatAzTime } from '../lib/date';
 import { formatDateTime } from '../lib/examService';
 import { LEVEL_LABEL, LEVEL_STYLE } from '../lib/gameDaily';
+import { formatTime } from '../lib/formatTime';
 import {
   activeDays,
   averageScore,
@@ -230,6 +231,7 @@ export default function ParentDashboardPage() {
                                 {g.difficulty && (
                                   <span className={`rounded-full px-1.5 py-px text-[10px] font-bold ${LEVEL_STYLE[g.difficulty]}`}>{LEVEL_LABEL[g.difficulty]}</span>
                                 )}
+                                {g.durationSeconds !== null && <span title="Oyun vaxtı">⏱ {formatTime(g.durationSeconds)}</span>}
                               </p>
                             </div>
                             <span className={`text-body-sm font-bold ${g.score >= 50 ? 'text-success' : 'text-amber-text'}`}>{g.score}%</span>

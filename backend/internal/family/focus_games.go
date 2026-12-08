@@ -196,6 +196,9 @@ type gamePlayDTO struct {
 	PlayedAt  time.Time `json:"playedAt"`
 	// Difficulty the play counted at ("" for plays from before levels).
 	Difficulty string `json:"difficulty"`
+	// DurationSeconds is the time from opening the game to completing it
+	// (null for plays recorded without a session).
+	DurationSeconds *int `json:"durationSeconds"`
 	// Level is the child's level in this game after this play (only in the
 	// response to recording one).
 	Level *gameLevel `json:"level,omitempty"`
@@ -208,6 +211,20 @@ func gameXP(score int) int {
 	return min(max(xp, 5), 25)
 }
 
+// A child plays each game at most once a day. "Today" is Baku's calendar day
+// (the app is for Azerbaijan), worked out in Postgres so the service image
+// needs no time zone data.
+const playedTodaySQL = `SELECT EXISTS (SELECT 1 FROM game_results
+	WHERE child_id = $1 AND game_id = $2
+	  AND played_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Baku') AT TIME ZONE 'Asia/Baku'))`
+
+// playedTodayMessage is shown to the child as is (the frontend matches it).
+const playedTodayMessage = "Bu oyunu bu gün artıq oynamısan. Sabah yeni tapşırıq olacaq."
+
+var errPlayedToday = errors.New("game already played today")
+
+var errBadSession = errors.New("game session not found or already finished")
+
 func (s *Service) recordGamePlay(w http.ResponseWriter, r *http.Request) {
 	c, ok := s.ownedChild(w, r)
 	if !ok {
@@ -217,6 +234,10 @@ func (s *Service) recordGamePlay(w http.ResponseWriter, r *http.Request) {
 		GameID     string `json:"gameId"`
 		Score      int    `json:"score"`
 		Difficulty string `json:"difficulty"`
+		// SessionID is the session opened when the game was opened; the
+		// play's time runs from that session's start. Optional, so a client
+		// from before game time still works.
+		SessionID *uuid.UUID `json:"sessionId"`
 	}
 	if !httpx.Decode(w, r, &body) {
 		return
@@ -248,22 +269,68 @@ func (s *Service) recordGamePlay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	current := levels[body.GameID]
-	// A play counts at the level it was played at, but never above the
-	// child's current level (no claiming "hard" for an easy round's XP).
-	difficulty := body.Difficulty
-	if difficulty != "" {
-		difficulty = minLevel(difficulty, current.Difficulty)
-	}
-	play := gamePlayDTO{ID: uuid.New(), GameID: body.GameID, Axis: axis, Score: body.Score,
-		XPAwarded: gameXPAt(body.Score, difficulty), PlayedAt: now(), Difficulty: difficulty}
+	play := gamePlayDTO{ID: uuid.New(), GameID: body.GameID, Axis: axis, Score: body.Score, PlayedAt: now()}
 	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO game_results (id, child_id, game_id, score, played_at, difficulty) VALUES ($1,$2,$3,$4,$5,NULLIF($6, ''))`,
-			play.ID, c.ID, gameID, play.Score, play.PlayedAt, difficulty); err != nil {
+		// One play per game per day: the lock stops two simultaneous
+		// requests from both passing the check.
+		if err := lockChild(ctx, tx, c.ID); err != nil {
 			return err
+		}
+		var played bool
+		if err := tx.QueryRow(ctx, playedTodaySQL, c.ID, gameID).Scan(&played); err != nil {
+			return err
+		}
+		if played {
+			return errPlayedToday
+		}
+		difficulty := body.Difficulty
+		var startedAt *time.Time
+		if body.SessionID != nil {
+			// the session fixes the level and the start time
+			var sessGame uuid.UUID
+			var sessDiff string
+			var sessStart time.Time
+			err := tx.QueryRow(ctx,
+				`SELECT game_id, difficulty, started_at FROM game_sessions
+				  WHERE id = $1 AND child_id = $2 AND finished_at IS NULL`, *body.SessionID, c.ID).
+				Scan(&sessGame, &sessDiff, &sessStart)
+			if errors.Is(err, pgx.ErrNoRows) || (err == nil && sessGame != gameID) {
+				return errBadSession
+			}
+			if err != nil {
+				return err
+			}
+			difficulty, startedAt = sessDiff, &sessStart
+		}
+		// A play counts at the level it was played at, but never above the
+		// child's current level (no claiming "hard" for an easy round's XP).
+		if difficulty != "" {
+			difficulty = minLevel(difficulty, current.Difficulty)
+		}
+		play.Difficulty = difficulty
+		play.XPAwarded = gameXPAt(body.Score, difficulty)
+		play.DurationSeconds = durationSeconds(startedAt, play.PlayedAt)
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO game_results (id, child_id, game_id, score, played_at, difficulty, started_at) VALUES ($1,$2,$3,$4,$5,NULLIF($6, ''),$7)`,
+			play.ID, c.ID, gameID, play.Score, play.PlayedAt, difficulty, startedAt); err != nil {
+			return err
+		}
+		if body.SessionID != nil {
+			if _, err := tx.Exec(ctx, `UPDATE game_sessions SET finished_at = $2, result_id = $3 WHERE id = $1`,
+				*body.SessionID, play.PlayedAt, play.ID); err != nil {
+				return err
+			}
 		}
 		return addXP(ctx, tx, c.ID, play.XPAwarded, "Oyun: "+title, sourceGame, play.ID)
 	})
+	if errors.Is(err, errPlayedToday) {
+		httpx.Error(w, http.StatusConflict, playedTodayMessage)
+		return
+	}
+	if errors.Is(err, errBadSession) {
+		httpx.Error(w, http.StatusBadRequest, "Oyun sessiyası tapılmadı və ya artıq bitib.")
+		return
+	}
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
@@ -286,7 +353,7 @@ func (s *Service) gamePlays(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	rows, err := s.pool.Query(ctx,
-		`SELECT gr.id, g.slug, g.axis, gr.score, gr.played_at, coalesce(gr.difficulty, '') FROM game_results gr
+		`SELECT gr.id, g.slug, g.axis, gr.score, gr.played_at, coalesce(gr.difficulty, ''), gr.started_at FROM game_results gr
 		 JOIN games g ON g.id = gr.game_id AND NOT g.is_deleted
 		 WHERE gr.child_id = $1 ORDER BY gr.played_at DESC LIMIT $2`, c.ID, limit)
 	if err != nil {
@@ -297,11 +364,13 @@ func (s *Service) gamePlays(w http.ResponseWriter, r *http.Request) {
 	var ids []uuid.UUID
 	for rows.Next() {
 		var p gamePlayDTO
-		if err := rows.Scan(&p.ID, &p.GameID, &p.Axis, &p.Score, &p.PlayedAt, &p.Difficulty); err != nil {
+		var startedAt *time.Time
+		if err := rows.Scan(&p.ID, &p.GameID, &p.Axis, &p.Score, &p.PlayedAt, &p.Difficulty, &startedAt); err != nil {
 			rows.Close()
 			httpx.Internal(w, r, err)
 			return
 		}
+		p.DurationSeconds = durationSeconds(startedAt, p.PlayedAt)
 		out = append(out, p)
 		ids = append(ids, p.ID)
 	}

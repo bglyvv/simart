@@ -37,7 +37,7 @@ below). In production all eight run in one process (`cmd/all`, see
 | **gateway** | — | everything; routes by prefix (optional `LEGACY_URL` fallback, unused now) |
 | **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
 | **site** — the public website (index page) | `books`, `book_authors`, `book_store_links`, `book_images`, `contact_messages` | `/api/books*`, `POST /api/contact/messages`, `/api/admin/contact-messages*` |
-| **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
+| **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `game_sessions`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
 | **partners** | `vouchers`, `reward_proposals`, `reward_proposal_events` | `/api/partners/vouchers*`, `/api/partners/reward-proposals*`, `/api/admin/reward-proposals*` (partner login is identity's) |
 | **chat** — teacher messaging | `chat_conversations`, `chat_members`, `chat_messages` | `/api/chat/teacher/*` (teacher token), `/api/chat/children/{childId}/*` (family token) |
@@ -209,7 +209,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
 `0001_teachers.sql`, `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
-`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`). Files run in name order, each
+`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -313,6 +313,24 @@ where every replay is a fresh variant**.
   a client can't claim a harder level for its XP, and the response carries
   the new `level`. `GET .../plays` shows each play's `difficulty`.
 - **XP:** the existing `5 + score/5` (5–25) times 1, 1.25 or 1.5 by level.
+- **One play per game per day** (asked for later; this replaced the replays
+  above): `POST .../plays` returns 409 "Bu oyunu bu gün artıq oynamısan..."
+  when the child already has a result for that game since midnight in Baku
+  (`Asia/Baku`, worked out in Postgres). The check runs under the child's
+  advisory lock, so two simultaneous plays can't both get in.
+- **Game time** (asked next: the time starts when the game is opened and
+  ends when it's completed). `POST /api/games/children/{childId}/sessions
+  {gameId}` opens a game: it creates a `game_sessions` row (level fixed at
+  the child's current level, `started_at` now), or returns today's
+  unfinished one with `resumed: true`; 409 when the game was already
+  completed today. `GET .../sessions` lists today's unfinished sessions.
+  Both return `elapsedSeconds` measured on the server. `POST .../plays`
+  takes an optional `sessionId`: the play then counts at the session's
+  level, `game_results.started_at` is the session's start, and the session
+  is closed (400 for an unknown, finished or other-game session). Plays
+  carry `durationSeconds` (played_at − started_at; null without a session,
+  so older clients keep working). Closing a game half way doesn't stop the
+  clock.
 - **Daily content is generated in the frontend** from a seed (date, child,
   game, level, replay number); the server only stores results and levels.
 
