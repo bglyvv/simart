@@ -209,7 +209,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
 `0001_teachers.sql`, `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
-`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`. Files run in name order, each
+`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -294,6 +294,27 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   answers as soon as the session changes, or after 25 s (well under the
   servers' 60 s write timeout).
 - Error messages from this service are Azerbaijani.
+
+## Adaptive mini-games
+
+The six mini-games change every day and adapt to each child (family
+service, `internal/family/game_levels.go`). Decided with the user: **fully
+automatic levels**, **more XP for harder levels**, and **a new daily set
+where every replay is a fresh variant**.
+
+- **Levels:** each game has Asan/Orta/Çətin (`easy`/`medium`/`hard`). A
+  child's level in a game is worked out from their last 30 results there:
+  two in a row at the current level scoring 85%+ move up, two in a row under
+  50% move down; everyone starts at easy. Results from before levels
+  (`difficulty` NULL) count at the level the child was at.
+- **Routes:** `GET /api/games/children/{childId}/levels` returns the level
+  per game slug (with the current good/bad run). `POST .../plays` takes an
+  optional `difficulty`; the play counts at `min(sent, current level)`, so
+  a client can't claim a harder level for its XP, and the response carries
+  the new `level`. `GET .../plays` shows each play's `difficulty`.
+- **XP:** the existing `5 + score/5` (5–25) times 1, 1.25 or 1.5 by level.
+- **Daily content is generated in the frontend** from a seed (date, child,
+  game, level, replay number); the server only stores results and levels.
 
 ## Teacher messaging
 
@@ -407,7 +428,7 @@ go test ./...
 
 Unit tests cover routing, CORS, tokens, password-hash compatibility (including
 a hash produced by .NET), book and contact validation, price rounding, the
-rate limiter, social handles (.NET byte order), game XP, the streak bonus,
+rate limiter, social handles (.NET byte order), game XP and the adaptive game levels, the streak bonus,
 the weekly streak, video durations (ISO 8601 and display format), the
 reward-proposal validation and change note, the migration runner's file
 ordering, and the exam module: scoring (partial credit), exam XP, quiz points,

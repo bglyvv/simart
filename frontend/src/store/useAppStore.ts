@@ -85,6 +85,8 @@ export interface GameResult {
   score: number;
   axis: 'attention' | 'logic' | 'memory' | 'reaction' | 'creativity';
   playedAt: number;
+  /** The level it was played at (absent on results from before levels). */
+  difficulty?: 'easy' | 'medium' | 'hard';
 }
 
 /** A full child profile: identity fields (from ChildProfileInput) plus all

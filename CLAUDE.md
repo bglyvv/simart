@@ -2496,6 +2496,136 @@ connections always worked), the fallback for a failed direct connection
 **Not built:** recording, screen or camera sharing, scheduled lessons,
 several board pages, parents watching.
 
+## Adaptive daily mini-games ("Oyunlar")
+
+Requested explicitly: "make the game part dynamic. In each day it should
+update. Also based on the previous results of the children it should be easy
+or hard or medium." Decided with the user:
+- **Levels:** fully automatic (no manual override).
+- **XP:** harder levels earn more: ×1 Asan, ×1.25 Orta, ×1.5 Çətin.
+- **Daily:** a new set every day, and each replay the same day is a fresh
+  variant.
+
+Backend (family service, `internal/family/game_levels.go`): `difficulty`
+column on `game_results`, added by the family service's first migration
+(`family/0001_game_difficulty.sql`, applied to Neon on 2026-12-08 by a local
+run). Plus `GET /api/games/children/{id}/levels`, and the level sent with
+each play, never counted above the child's current level. Rules: two results
+in a row at 85%+ move up, two under 50% move down. Full contract in
+`backend/README.md`, "Adaptive mini-games".
+
+Frontend:
+- **`lib/gameDaily.ts`:** the level rules mirrored for a local-only child
+  (`computeLevel`), the XP multiplier (`gameXpAt`), a seeded RNG (FNV-1a
+  hash + mulberry32), `dailySeed(child, game, level, replayNumber)`, and
+  `gameOfTheDay`.
+- **Every game takes `{ onFinish, difficulty, seed }`.** All puzzle building
+  lives in `lib/gameGenerators.ts` (pure, deterministic per seed, so it can
+  be checked in bulk); the components only play. Expanded on request ("expand
+  everything"):
+  - **Memory:** 8 themes of 20 pictures each (animals, fruit and veg,
+    transport, space and nature, sport, the sea, food, music and school),
+    picked by the seed; 6/8/10 pairs.
+  - **Sudoku:** a generated grid, 4×4 with 6 or 9 blanks, or 6×6 with 16;
+    played with digits or pictures (5 symbol sets); any valid filling scores
+    100.
+  - **Puzzle Logic:** 24 rule types (6 Asan, 8 Orta, 10 Çətin): number
+    steps, doubling/halving/×10/×3, growing and doubling steps, squares,
+    cubes, primes, Fibonacci-like, alternating, two woven sequences,
+    alphabet letters 1/2/3 apart, shape patterns AB/ABB/AAB/ABC/AABB/ABCD;
+    5/6/7 rounds, no rule twice in a game when avoidable.
+  - **Rənglərin Sehri:** a seeded sequence, max 5/7/8, faster flashes, 6
+    colours on Çətin, and a reverse mode (repeat from last to first) on 30%
+    of Orta and 50% of Çətin rounds.
+  - **Söz Tapmacası:** 170 words (50 Asan of 3–4 letters, 62 Orta of 5,
+    58 Çətin of 6–8), with 0/1/2 decoy letters.
+  - **Tangram:** 42 pictures (no two with the same answer), generated wrong
+    options, a near-miss option from Orta, 4 choices on Çətin.
+- **Content data:** words, tangram pictures, memory themes and sudoku symbol
+  sets live in `src/data/gameContent.json`.
+- **`GamesPage`:**
+  - a level badge and hint on each card, "Bu gün N dəfə" and "Yeni
+    variant";
+  - a "Günün oyunu" card and "Bugünkü tapmacalar · {date}";
+  - the modal title shows the level; the result shows XP and "Yeni səviyyə";
+  - a toast when the level goes up or down.
+- **Local-only children** compute levels from their local history;
+  `GameResult` gained an optional `difficulty` (no persist bump: an
+  optional field).
+
+Verified:
+- Go unit tests (the level rules, XP per level).
+- A 12-check script: start easy, two 85%+ to Orta then Çətin, the claim
+  capped at the current level, 1.5× XP, dropping back, per-game levels, a
+  play without a level, the 400 for an unknown level, history, 403/401.
+- In the browser:
+  - **Cards:** levels from the server, hints, "Günün oyunu".
+  - **Sudoku:** a 6×6 Çətin grid solved → 100%, +38 XP, and a different
+    grid on replay.
+  - **Other games:** Memory Orta has 8 pairs, Tangram Çətin has 4 options
+    with a near-miss, Colors Çətin has 6 colours and max 8.
+  - **Level up:** Words Asan solved → toast and "Yeni səviyyə: Orta", and
+    the replay had a decoy letter.
+  - **Puzzle Logic Orta:** six correct rounds.
+  - No console errors; test data deleted.
+
+- After the expansion: 54,000 generated rounds (3,000 per game per level)
+  checked in the running app with zero problems:
+  - Memory: every picture exactly twice.
+  - Sudoku: valid solution and the right number of blanks.
+  - Puzzle Logic: 4 distinct options including the answer.
+  - Colors: the right length and colours.
+  - Words: the tiles hold the word plus exactly the decoys.
+  - Tangram: distinct options.
+  In the browser: animal-picture Sudoku, a Memory theme, and Colors in
+  reverse mode.
+
+**Statistics and the skill radar** (asked next: "update statistics part and
+web graph"), all from real plays now, with no mock numbers:
+- **Shared logic:** `lib/gameStats.ts`.
+  - `useChildPlays(child, parent)` returns the backend history for a synced
+    child, otherwise the local `gameHistory`.
+  - The radar has five skills, mapped by game: Yaddaş = memory, Məntiq =
+    sudoku + sequence, Diqqət = colors, Məkan təfəkkürü = tangram, Dil =
+    words. These replaced the old stored-axis labels "Reaksiya" and
+    "Yaradıcılıq", which no game measured.
+  - Skill score = score × level weight: Asan 0.7, Orta 0.85, Çətin 1. Plays
+    from before levels count as Asan.
+- **Oyunlar, "Bu Həftəki Nailiyyətlər":**
+  - four stats for the last 7 days: plays, average, play-day streak, and XP
+    from games (this replaced the fake "reaksiya sürəti");
+  - a "Məşq et" card that opens the game for the weakest (or untried) skill;
+  - a "Bacarıq xəritəm" radar for the last 7 days.
+- **Parent dashboard (`/analitika`):**
+  - the radar now uses the backend history; before, it showed the local
+    history only, so a real account saw sample numbers;
+  - the previous period is drawn as a dashed outline, with a "+N bal" trend
+    badge;
+  - stats: active days and average score; recent results show their level;
+  - the tip names the games for the weakest and the unmeasured skills;
+  - the comparison view fetches each child's own history.
+- **Info buttons (requested with screenshots):** `components/ui/InfoTip.tsx`
+  is an "i" button with a popover. It opens on hover, focus or tap, closes
+  with Escape or an outside tap, and is clamped 16px inside the screen.
+  - Both radars put the formula behind one (`SkillRadarInfo.tsx`: the
+    weights and which games feed each skill, built from `SKILLS`).
+  - On Oyunlar, the purple info banner was removed; its text now opens from
+    the "i" in front of "Bugünkü tapmacalar".
+- **Radar chart** (`RadarChart`): a skill with no plays is drawn as "—", not
+  a sample number. The seed values in `parentDashboard.json` and the mock
+  achievements in `games.json` were removed.
+- **Verified:** in the browser with a disposable two-child family and
+  backdated plays. Each value matched a hand calculation:
+  - radar 71/58/33/56/—, trend +14;
+  - daily, weekly and monthly windows; streak 3; 4/7 active days;
+  - the comparison columns;
+  - no sideways scroll on a phone.
+  The test data was deleted afterwards.
+
+**Not verified in the browser:** a local-only (no account) child, a level
+going down in the UI (covered by the script), and playing a reverse Colors
+round past its first colour.
+
 ## Open items / natural next steps
 
 1. ~~Fill in the real "Tədbirlər" video list (14 of 15 are missing
@@ -2634,3 +2764,6 @@ several board pages, parents watching.
     read-only parent view — done. See "Teacher messaging" above.
 22. Live lessons (whiteboard, voice with the teacher as hub, board pictures
     in the lesson history) — done. See "Live lessons" above.
+23. Daily, adaptive mini-games (new content every day, Asan/Orta/Çətin from
+    each child's recent results, more XP for harder) — done. See "Adaptive
+    daily mini-games" above.

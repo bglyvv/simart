@@ -1,20 +1,17 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import type { GameProps } from '../lib/gameDaily';
+import { buildSequence } from '../lib/gameGenerators';
 
-const ROUNDS: { prompt: string[]; answer: string; options: string[] }[] = [
-  { prompt: ['2', '4', '6', '8', '?'], answer: '10', options: ['9', '10', '12', '11'] },
-  { prompt: ['🔺', '🔵', '🔺', '🔵', '?'], answer: '🔺', options: ['🔺', '🔵', '🟢', '🟡'] },
-  { prompt: ['5', '10', '15', '20', '?'], answer: '25', options: ['22', '24', '25', '30'] },
-  { prompt: ['🟢', '🟡', '🟢', '🟡', '?'], answer: '🟢', options: ['🟢', '🟡', '🔵', '🔺'] },
-  { prompt: ['1', '2', '4', '8', '?'], answer: '16', options: ['10', '12', '16', '14'] },
-];
-
-export default function SequenceGame({ onFinish }: { onFinish: (score: number) => void }) {
+/** Find what comes next: numbers, letters and shape patterns. The day's seed
+ *  makes new sequences; harder levels use harder rules and more rounds. */
+export default function SequenceGame({ onFinish, difficulty, seed }: GameProps) {
+  const rounds = useMemo(() => buildSequence(seed, difficulty), [seed, difficulty]);
   const [round, setRound] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [pick, setPick] = useState<string | null>(null);
 
-  const current = ROUNDS[round];
+  const current = rounds[round];
 
   function choose(option: string) {
     if (pick) return;
@@ -22,24 +19,26 @@ export default function SequenceGame({ onFinish }: { onFinish: (score: number) =
     const isRight = option === current.answer;
     if (isRight) setCorrectCount((c) => c + 1);
     setTimeout(() => {
-      if (round + 1 < ROUNDS.length) {
+      if (round + 1 < rounds.length) {
         setRound((r) => r + 1);
         setPick(null);
       } else {
         const finalCorrect = correctCount + (isRight ? 1 : 0);
-        onFinish(Math.round((finalCorrect / ROUNDS.length) * 100));
+        onFinish(Math.round((finalCorrect / rounds.length) * 100));
       }
-    }, 600);
+    }, 700);
   }
 
   return (
     <div className="flex flex-col items-center">
-      <p className="mb-5 text-body-sm text-text-500">Sual {round + 1} / {ROUNDS.length}</p>
-      <div className="mb-7 flex gap-3 text-2xl font-bold sm:text-3xl">
+      <p className="mb-5 text-body-sm text-text-500">
+        Sual {round + 1} / {rounds.length}
+      </p>
+      <div className="mb-7 flex flex-wrap justify-center gap-2 text-xl font-bold sm:gap-3 sm:text-2xl">
         {current.prompt.map((p, i) => (
           <span
             key={i}
-            className={`flex size-14 items-center justify-center rounded-xl sm:size-16 ${
+            className={`flex h-12 min-w-12 items-center justify-center rounded-xl px-2 sm:h-14 sm:min-w-14 ${
               p === '?' ? 'border-2 border-dashed border-purple-400 text-purple-400' : 'bg-surface-alt text-text-900'
             }`}
           >
@@ -57,7 +56,7 @@ export default function SequenceGame({ onFinish }: { onFinish: (score: number) =
               key={opt}
               whileTap={{ scale: 0.92 }}
               onClick={() => choose(opt)}
-              className={`flex size-14 items-center justify-center rounded-xl text-xl font-bold sm:size-16 ${
+              className={`flex h-14 min-w-14 items-center justify-center rounded-xl px-2 text-lg font-bold sm:h-16 sm:min-w-16 ${
                 showState && isRight
                   ? 'bg-green-100 text-green-700 ring-2 ring-green-600'
                   : showState && isPicked
@@ -70,7 +69,9 @@ export default function SequenceGame({ onFinish }: { onFinish: (score: number) =
           );
         })}
       </div>
-      <p className="mt-6 text-body-sm font-bold text-text-500">Düzgün: {correctCount} / {round + (pick ? 1 : 0)}</p>
+      <p className="mt-6 text-body-sm font-bold text-text-500">
+        Düzgün: {correctCount} / {round + (pick ? 1 : 0)}
+      </p>
     </div>
   );
 }

@@ -1,90 +1,98 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Columns2, User } from 'lucide-react';
+import { LogOut, Columns2, User, TrendingUp, TrendingDown } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
 import RadarChart from '../components/RadarChart';
 import IconTile from '../components/ui/IconTile';
+import InfoTip from '../components/ui/InfoTip';
+import SkillRadarInfo from '../components/SkillRadarInfo';
 import { Icon } from '../lib/icons';
-import { useAppStore, useActiveChild, EMPTY_ARRAY, type ChildProfile, type GameResult } from '../store/useAppStore';
+import { useAppStore, useActiveChild, GAME_CATALOG, type ChildProfile } from '../store/useAppStore';
 import data from '../data/parentDashboard.json';
 import { formatAzTime } from '../lib/date';
-
-const AXIS_LABEL: Record<string, string> = {
-  attention: 'Diqqət',
-  logic: 'Məntiq',
-  memory: 'Yaddaş',
-  reaction: 'Reaksiya',
-  creativity: 'Yaradıcılıq',
-};
-const SEED_AXIS: Record<string, number> = Object.fromEntries(
-  data.radar.axes.map((a) => [
-    Object.keys(AXIS_LABEL).find((k) => AXIS_LABEL[k] === a.label) ?? a.label,
-    a.value,
-  ]),
-);
+import { formatDateTime } from '../lib/examService';
+import { LEVEL_LABEL, LEVEL_STYLE } from '../lib/gameDaily';
+import {
+  activeDays,
+  averageScore,
+  DAY_MS,
+  gamesForSkill,
+  inWindow,
+  skillScores,
+  strongestWeakest,
+  useChildPlays,
+  type PlayRecord,
+} from '../lib/gameStats';
 
 type Range = 'daily' | 'weekly' | 'monthly';
 const RANGE_LABEL: Record<Range, string> = { daily: 'Gündəlik', weekly: 'Həftəlik', monthly: 'Aylıq' };
-// Game-play history (gameHistory) already carries a real per-play timestamp
-// (playedAt) — this is genuine client-side filtering of real data, not a
-// new backend query. See root CLAUDE.md's Phase 5 note on why this stays a
-// simple time-window filter rather than a new aggregate endpoint.
-const RANGE_MS: Record<Range, number> = {
-  daily: 24 * 60 * 60 * 1000,
-  weekly: 7 * 24 * 60 * 60 * 1000,
-  monthly: 30 * 24 * 60 * 60 * 1000,
-};
+const RANGE_DAYS: Record<Range, number> = { daily: 1, weekly: 7, monthly: 30 };
+const PREVIOUS_LABEL: Record<Range, string> = { daily: 'dünən', weekly: 'əvvəlki həftə', monthly: 'əvvəlki ay' };
 
-/** Pure, hook-free so it can run once per child in the multi-child comparison
- * view (§7) as well as once for the single active child — same math either
- * way, just called from a loop instead of wrapped in its own useMemo. */
-function computeChildAnalytics(gameHistory: readonly GameResult[], range: Range, now: number) {
-  const cutoff = now - RANGE_MS[range];
-  const filteredHistory = gameHistory.filter((g) => g.playedAt >= cutoff);
+/** Everything the page shows for one child and one period: the plays in the
+ *  window, the skill radar (this period and the one before), averages and
+ *  the strongest/weakest skill. Pure, so the comparison view can run it once
+ *  per child. Built on the real play history (`useChildPlays`): the backend's
+ *  for a synced child, the local one otherwise. */
+function computeChildAnalytics(records: readonly PlayRecord[], range: Range, now: number) {
+  const span = RANGE_DAYS[range] * DAY_MS;
+  const current = inWindow(records, now - span, now + 1).sort((a, b) => b.playedAt - a.playedAt);
+  const previous = inWindow(records, now - 2 * span, now - span);
+  const skills = skillScores(current);
+  const previousSkills = skillScores(previous);
+  const { strongest, weakest } = strongestWeakest(skills);
+  const unmeasured = skills.filter((s) => s.value === null);
 
-  const usingSeedAxes = filteredHistory.length === 0;
-  const axesWithRealFlag = Object.keys(AXIS_LABEL).map((axisKey) => {
-    const plays = filteredHistory.filter((g) => g.axis === axisKey);
-    const real = plays.length > 0;
-    const value = real
-      ? Math.round(plays.reduce((a, g) => a + g.score, 0) / plays.length)
-      : SEED_AXIS[axisKey] ?? 50;
-    return { label: AXIS_LABEL[axisKey], value, real };
-  });
-  const axes = axesWithRealFlag.map(({ label, value }) => ({ label, value }));
+  // overall skill level vs the previous period, over the skills measured in both
+  const both = skills.filter((s, i) => s.value !== null && previousSkills[i].value !== null);
+  const trend = both.length
+    ? Math.round(both.reduce((a, s) => a + s.value! - previousSkills.find((p) => p.key === s.key)!.value!, 0) / both.length)
+    : null;
 
-  // "Strongest/weakest" should reflect genuinely-measured axes when any exist
-  // for the selected period — otherwise a seed fallback number (not real
-  // data) could get crowned "strongest," which is exactly the kind of
-  // honesty gap root CLAUDE.md asks to avoid introducing.
-  const realAxes = axesWithRealFlag.filter((a) => a.real);
-  const rankingPool = realAxes.length > 0 ? realAxes : axesWithRealFlag;
-  const strongest = [...rankingPool].sort((a, b) => b.value - a.value)[0];
-  const weakest = [...rankingPool].sort((a, b) => a.value - b.value)[0];
+  return {
+    current,
+    skills,
+    previousSkills,
+    strongest,
+    weakest,
+    unmeasured,
+    trend,
+    avg: averageScore(current),
+    days: activeDays(current),
+  };
+}
 
-  return { filteredHistory, axes, usingSeedAxes, strongest, weakest };
+function whenLabel(at: number, now: number): string {
+  const d = new Date(at);
+  const today = new Date(now);
+  const yesterday = new Date(now - DAY_MS);
+  const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  if (same(d, today)) return `Bu gün, ${formatAzTime(d)}`;
+  if (same(d, yesterday)) return `Dünən, ${formatAzTime(d)}`;
+  return formatDateTime(d.toISOString());
 }
 
 export default function ParentDashboardPage() {
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
   const child = useActiveChild();
+  const parent = useAppStore((s) => s.parent);
   const allChildren = useAppStore((s) => s.children);
-  const gameHistory = child?.gameHistory ?? EMPTY_ARRAY;
   const logoutParent = useAppStore((s) => s.logoutParent);
   const [range, setRange] = useState<Range>('weekly');
   // A one-time snapshot, not a live clock — this page doesn't need the
   // filter boundary to tick in real time, and computing it during render
-  // (e.g. inside the useMemo below) would call the impure Date.now() there.
+  // would call the impure Date.now() there.
   const [now] = useState(() => Date.now());
   // Hidden entirely for a single-child family, same as the sidebar's own
   // ChildSwitcher — there's nothing to compare yet.
   const [mode, setMode] = useState<'single' | 'compare'>('single');
 
-  const analytics = useMemo(() => computeChildAnalytics(gameHistory, range, now), [gameHistory, range, now]);
-  const { filteredHistory, axes, usingSeedAxes, strongest, weakest } = analytics;
+  const { records, loading } = useChildPlays(child, parent);
+  const a = useMemo(() => computeChildAnalytics(records, range, now), [records, range, now]);
+  const name = child?.name ?? 'Uşağınız';
 
   function handleLogout() {
     logoutParent();
@@ -114,8 +122,6 @@ export default function ParentDashboardPage() {
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            {/* UI_UX_SPEC.md Screen 09's daily/weekly/monthly filters, applied
-                to this page's real per-play game data (see RANGE_MS above). */}
             <div className="flex gap-2">
               {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
                 <button
@@ -170,23 +176,28 @@ export default function ParentDashboardPage() {
                   <p className="mt-3 font-bold text-text-900">{child?.name ?? data.profile.name}</p>
                   <p className="text-caption text-text-500">{child?.age ?? 6} yaş · İzlənən profil</p>
                 </div>
-                <div className="flex flex-col gap-3">
-                  <Stat label={`${RANGE_LABEL[range].toUpperCase()} OYNANAN OYUN`} value={`${filteredHistory.length} sessiya`} />
-                  <Stat label="ƏN GÜCLÜ SAHƏ" value={strongest.label} accent />
-                  <Stat label="GÜCLƏNDİRİLMƏLİ SAHƏ" value={weakest.label} />
-                </div>
+                <StatList range={range} a={a} loading={loading} />
               </Card>
 
               <Card padding="lg" className="min-w-0">
-                <h3 className="font-display font-semibold text-text-900">{data.radar.title}</h3>
-                <p className="mt-1 text-body-sm text-text-500">{data.radar.subtitle}</p>
-                <div className="mt-6">
-                  <RadarChart axes={axes} />
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="flex items-center gap-2 font-display font-semibold text-text-900">
+                      {data.radar.title}
+                      <InfoTip label="Bal necə hesablanır?">
+                        <SkillRadarInfo />
+                      </InfoTip>
+                    </h3>
+                    <p className="mt-1 text-body-sm text-text-500">{data.radar.subtitle}</p>
+                  </div>
+                  <TrendBadge trend={a.trend} range={range} />
                 </div>
-                {usingSeedAxes && (
-                  <p className="mt-3 text-center text-caption text-text-400">
-                    Seçilmiş dövr üçün real oyun datası yoxdur — nümunə göstəricilər görünür.
-                  </p>
+                <div className="mt-6">
+                  <RadarChart axes={a.skills} previous={a.previousSkills} />
+                </div>
+                <RadarLegend range={range} showPrevious={a.previousSkills.some((s) => s.value !== null)} />
+                {!loading && a.current.length === 0 && (
+                  <p className="mt-2 text-center text-caption text-text-400">Seçilmiş dövrdə oyun oynanmayıb — xəritə ilk oyundan sonra dolacaq.</p>
                 )}
               </Card>
 
@@ -196,28 +207,35 @@ export default function ParentDashboardPage() {
                     <Icon name="lightbulb" size={20} className="shrink-0 text-sand-text" />
                     Pedaqoji Qiymətləndirmə
                   </p>
-                  <p className="mt-3 text-body-sm leading-relaxed text-text-700">
-                    {child?.name ?? 'Uşağınız'} ən güclü nəticəni <b>{strongest.label}</b> sahəsində göstərir ({strongest.value}%).{' '}
-                    <b>{weakest.label}</b> göstəricilərini gücləndirmək üçün uyğun oyunlar tövsiyə olunur.
-                  </p>
+                  <Insight name={name} a={a} loading={loading} />
                 </Card>
 
                 <Card padding="lg">
                   <h3 className="mb-4 font-display font-semibold text-text-900">Son Oyun Nəticələri</h3>
-                  {filteredHistory.length === 0 ? (
+                  {loading ? (
+                    <p className="text-body-sm text-text-500">Yüklənir...</p>
+                  ) : a.current.length === 0 ? (
                     <p className="text-body-sm text-text-500">Seçilmiş dövr üçün oyun nəticəsi yoxdur.</p>
                   ) : (
                     <div className="flex flex-col gap-3">
-                      {filteredHistory.slice(0, 4).map((g, i) => (
-                        <div key={i} className="flex items-center gap-3">
-                          <IconTile icon={<Icon name={g.icon} size={18} />} tint={g.iconBg} />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-body-sm font-bold text-text-900">{g.gameTitle}</p>
-                            <p className="text-caption text-text-400">{formatAzTime(new Date(g.playedAt))}</p>
+                      {a.current.slice(0, 5).map((g, i) => {
+                        const game = GAME_CATALOG.find((c) => c.id === g.gameId);
+                        return (
+                          <div key={i} className="flex items-center gap-3">
+                            <IconTile icon={<Icon name={game?.icon ?? 'game'} size={18} />} tint={game?.iconBg ?? 'purple-100'} />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-body-sm font-bold text-text-900">{game?.title ?? g.gameId}</p>
+                              <p className="flex items-center gap-1.5 text-caption text-text-400">
+                                {whenLabel(g.playedAt, now)}
+                                {g.difficulty && (
+                                  <span className={`rounded-full px-1.5 py-px text-[10px] font-bold ${LEVEL_STYLE[g.difficulty]}`}>{LEVEL_LABEL[g.difficulty]}</span>
+                                )}
+                              </p>
+                            </div>
+                            <span className={`text-body-sm font-bold ${g.score >= 50 ? 'text-success' : 'text-amber-text'}`}>{g.score}%</span>
                           </div>
-                          <span className="text-body-sm font-bold text-success">{g.score}%</span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </Card>
@@ -230,38 +248,106 @@ export default function ParentDashboardPage() {
   );
 }
 
-/** One child's column in the §7 side-by-side comparison view — the same
- * per-child math `computeChildAnalytics` does for the single-child view
- * above, just run once per child instead of once for the active one. */
-function ChildAnalyticsColumn({ childProfile, range, now }: { childProfile: ChildProfile; range: Range; now: number }) {
-  const { filteredHistory, axes, usingSeedAxes, strongest, weakest } = useMemo(
-    () => computeChildAnalytics(childProfile.gameHistory, range, now),
-    [childProfile.gameHistory, range, now],
+type Analytics = ReturnType<typeof computeChildAnalytics>;
+
+function StatList({ range, a, loading }: { range: Range; a: Analytics; loading: boolean }) {
+  const dash = loading ? '…' : '—';
+  return (
+    <div className="flex flex-col gap-3">
+      <Stat label={`${RANGE_LABEL[range].toLocaleUpperCase('az')} OYNANAN OYUN`} value={loading ? dash : `${a.current.length} sessiya`} />
+      {range !== 'daily' && <Stat label="AKTİV GÜN" value={loading ? dash : `${a.days} / ${RANGE_DAYS[range]} gün`} />}
+      <Stat label="ORTA NƏTİCƏ" value={a.avg === null ? dash : `${a.avg}%`} />
+      <Stat label="ƏN GÜCLÜ SAHƏ" value={a.strongest ? `${a.strongest.label} · ${a.strongest.value}` : dash} accent />
+      <Stat label="GÜCLƏNDİRİLMƏLİ SAHƏ" value={a.weakest ? `${a.weakest.label} · ${a.weakest.value}` : dash} />
+    </div>
   );
+}
+
+function TrendBadge({ trend, range }: { trend: number | null; range: Range }) {
+  if (trend === null) return null;
+  const up = trend >= 0;
+  return (
+    <span
+      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-bold ${up ? 'bg-sage-tint text-sage-text' : 'bg-sand-tint text-sand-text'}`}
+      title={`Ölçülən sahələrin orta dəyişməsi, ${PREVIOUS_LABEL[range]} ilə müqayisədə`}
+    >
+      {up ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+      {up ? '+' : ''}
+      {trend} bal · {PREVIOUS_LABEL[range]}
+    </span>
+  );
+}
+
+function RadarLegend({ range, showPrevious }: { range: Range; showPrevious: boolean }) {
+  return (
+    <div className="mt-3 flex flex-col items-center gap-1 text-caption text-text-500">
+      <div className="flex flex-wrap justify-center gap-4">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-4 rounded-sm border-2 border-sage bg-sage/35" /> Bu dövr
+        </span>
+        {showPrevious && (
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-0 w-4 border-t-2 border-dashed border-text-400" /> {PREVIOUS_LABEL[range][0].toUpperCase() + PREVIOUS_LABEL[range].slice(1)}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Insight({ name, a, loading }: { name: string; a: Analytics; loading: boolean }) {
+  const text = 'mt-3 text-body-sm leading-relaxed text-text-700';
+  if (loading) return <p className={text}>Yüklənir...</p>;
+  if (!a.strongest) {
+    return <p className={text}>Seçilmiş dövrdə {name} heç bir zəka oyunu oynamayıb. Gündə bir-iki qısa oyun bacarıq xəritəsini doldurmağa kömək edəcək.</p>;
+  }
+  return (
+    <div className={text}>
+      <p>
+        {name} ən güclü nəticəni <b>{a.strongest.label}</b> sahəsində göstərir ({a.strongest.value} bal).
+        {a.weakest && (
+          <>
+            {' '}
+            <b>{a.weakest.label}</b> sahəsini gücləndirmək üçün <b>{gamesForSkill(a.weakest.key)}</b> tövsiyə olunur.
+          </>
+        )}
+      </p>
+      {a.unmeasured.length > 0 && (
+        <p className="mt-2 text-text-500">
+          Bu dövrdə ölçülməyən: {a.unmeasured.map((s) => s.label).join(', ')}. Bunun üçün {a.unmeasured.map((s) => gamesForSkill(s.key)).join(', ')} oynamaq olar.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One child's column in the side-by-side comparison view — the same math as
+ * the single-child view, with that child's own play history. */
+function ChildAnalyticsColumn({ childProfile, range, now }: { childProfile: ChildProfile; range: Range; now: number }) {
+  const parent = useAppStore((s) => s.parent);
+  const { records, loading } = useChildPlays(childProfile, parent);
+  const a = useMemo(() => computeChildAnalytics(records, range, now), [records, range, now]);
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Card padding="lg" className="flex flex-col items-center gap-2 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-primary text-2xl">
-          {childProfile.avatar}
-        </span>
+        <span className="flex size-12 items-center justify-center rounded-full bg-primary text-2xl">{childProfile.avatar}</span>
         <p className="font-bold text-text-900">{childProfile.name}</p>
         <p className="text-caption text-text-500">{childProfile.age} yaş</p>
-        <div className="mt-2 flex w-full flex-col gap-2 text-left">
-          <Stat label={`${RANGE_LABEL[range].toUpperCase()} OYNANAN OYUN`} value={`${filteredHistory.length} sessiya`} />
-          <Stat label="ƏN GÜCLÜ SAHƏ" value={strongest.label} accent />
-          <Stat label="GÜCLƏNDİRİLMƏLİ SAHƏ" value={weakest.label} />
+        <div className="mt-2 w-full text-left">
+          <StatList range={range} a={a} loading={loading} />
         </div>
       </Card>
 
       <Card padding="lg" className="min-w-0">
-        <div className="flex justify-center">
-          <RadarChart axes={axes} size={220} />
+        <div className="flex justify-end">
+          <TrendBadge trend={a.trend} range={range} />
         </div>
-        {usingSeedAxes && (
-          <p className="mt-3 text-center text-caption text-text-400">
-            Real oyun datası yoxdur — nümunə göstəricilər.
-          </p>
+        <div className="flex justify-center">
+          <RadarChart axes={a.skills} previous={a.previousSkills} size={240} />
+        </div>
+        {!loading && a.current.length === 0 && (
+          <p className="mt-3 text-center text-caption text-text-400">Seçilmiş dövrdə oyun oynanmayıb.</p>
         )}
       </Card>
     </div>

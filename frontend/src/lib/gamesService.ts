@@ -9,6 +9,8 @@
  * backend only needs the matching slug to resolve which seeded `Game` row a
  * play belongs to. See backend/README.md's "Mini-games" section.
  */
+import type { Difficulty, GameLevel } from './gameDaily';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export interface GamePlay {
@@ -22,6 +24,10 @@ export interface GamePlay {
    * client-side guess for what was actually credited. */
   xpAwarded: number;
   playedAt: string;
+  /** The level the play counted at ("" for plays from before levels). */
+  difficulty: Difficulty | '';
+  /** The child's level in this game after this play (recording only). */
+  level?: GameLevel;
 }
 
 async function requestJson<TResult>(path: string, init?: RequestInit): Promise<TResult> {
@@ -38,11 +44,19 @@ async function requestJson<TResult>(path: string, init?: RequestInit): Promise<T
   return (await response.json()) as TResult;
 }
 
-export function recordGamePlay(childId: string, gameId: string, score: number, token: string): Promise<GamePlay> {
+export function recordGamePlay(childId: string, gameId: string, score: number, difficulty: Difficulty, token: string): Promise<GamePlay> {
   return requestJson<GamePlay>(`/api/games/children/${childId}/plays`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ gameId, score }),
+    body: JSON.stringify({ gameId, score, difficulty }),
+  });
+}
+
+/** The child's level in every game, keyed by game slug (worked out on the
+ *  server from their recent results). */
+export function fetchGameLevels(childId: string, token: string): Promise<Record<string, GameLevel>> {
+  return requestJson<Record<string, GameLevel>>(`/api/games/children/${childId}/levels`, {
+    headers: { Authorization: `Bearer ${token}` },
   });
 }
 

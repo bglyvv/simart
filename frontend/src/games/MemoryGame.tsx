@@ -1,19 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import type { GameProps } from '../lib/gameDaily';
+import { buildMemory, MEMORY_LEVELS } from '../lib/gameGenerators';
 
-const ICONS = ['🐰', '🦊', '🐼', '🐯', '🐨', '🐵', '🦄', '🐸'];
-
-function buildDeck() {
-  const pairs = [...ICONS, ...ICONS];
-  for (let i = pairs.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
-  }
-  return pairs.map((icon, id) => ({ id, icon }));
-}
-
-export default function MemoryGame({ onFinish }: { onFinish: (score: number) => void }) {
-  const [deck] = useState(buildDeck);
+/** Find the pairs. The day's seed picks a theme (animals, fruit, transport,
+ *  space, sport, the sea, food, music and school), the pictures and the
+ *  layout; harder levels have more pairs. */
+export default function MemoryGame({ onFinish, difficulty, seed }: GameProps) {
+  const level = MEMORY_LEVELS[difficulty];
+  const { theme, deck } = useMemo(() => buildMemory(seed, difficulty), [seed, difficulty]);
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
@@ -21,22 +16,20 @@ export default function MemoryGame({ onFinish }: { onFinish: (score: number) => 
   useEffect(() => {
     if (flipped.length !== 2) return;
     const [a, b] = flipped;
-    setMoves((m) => m + 1);
     const timer = setTimeout(() => {
-      if (deck[a].icon === deck[b].icon) {
-        setMatched((m) => [...m, a, b]);
-      }
+      setMoves((m) => m + 1);
+      if (deck[a].icon === deck[b].icon) setMatched((m) => [...m, a, b]);
       setFlipped([]);
     }, 550);
     return () => clearTimeout(timer);
   }, [flipped, deck]);
 
   useEffect(() => {
-    if (matched.length === deck.length) {
-      const score = Math.max(40, Math.min(100, 100 - (moves - ICONS.length) * 5));
-      setTimeout(() => onFinish(score), 500);
-    }
-  }, [matched, moves, deck.length, onFinish]);
+    if (matched.length !== deck.length) return;
+    const score = Math.max(40, Math.min(100, 100 - (moves - level.pairs) * level.penalty));
+    const t = setTimeout(() => onFinish(score), 500);
+    return () => clearTimeout(t);
+  }, [matched, moves, deck.length, level, onFinish]);
 
   function handleClick(id: number) {
     if (flipped.length === 2 || flipped.includes(id) || matched.includes(id)) return;
@@ -45,8 +38,11 @@ export default function MemoryGame({ onFinish }: { onFinish: (score: number) => 
 
   return (
     <div>
-      <p className="mb-3 text-center text-body-sm text-text-500">Hərəkət sayı: {moves} · Cütlər: {matched.length / 2} / {ICONS.length}</p>
-      <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+      <p className="mb-1 text-center text-caption font-bold tracking-wide text-primary">Mövzu: {theme}</p>
+      <p className="mb-3 text-center text-body-sm text-text-500">
+        Hərəkət sayı: {moves} · Cütlər: {matched.length / 2} / {level.pairs}
+      </p>
+      <div className={`grid ${level.cols} gap-2 sm:gap-2.5`}>
         {deck.map((card) => {
           const isUp = flipped.includes(card.id) || matched.includes(card.id);
           return (
@@ -56,6 +52,7 @@ export default function MemoryGame({ onFinish }: { onFinish: (score: number) => 
               whileTap={{ scale: 0.92 }}
               className="aspect-square rounded-xl"
               style={{ perspective: 600 }}
+              aria-label={isUp ? card.icon : 'Bağlı kart'}
             >
               <motion.div
                 animate={{ rotateY: isUp ? 180 : 0 }}
@@ -64,7 +61,7 @@ export default function MemoryGame({ onFinish }: { onFinish: (score: number) => 
                 style={{ transformStyle: 'preserve-3d' }}
               >
                 <div
-                  className="absolute inset-0 flex items-center justify-center rounded-xl bg-grad-primary text-2xl text-white"
+                  className="absolute inset-0 flex items-center justify-center rounded-xl bg-grad-primary text-xl text-white sm:text-2xl"
                   style={{ backfaceVisibility: 'hidden' }}
                 >
                   ❓

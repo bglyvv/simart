@@ -75,6 +75,7 @@ func (s *Service) Routes() http.Handler {
 	// mini-games
 	mux.HandleFunc("POST /api/games/children/{childId}/plays", need(s.recordGamePlay))
 	mux.HandleFunc("GET /api/games/children/{childId}/plays", need(s.gamePlays))
+	mux.HandleFunc("GET /api/games/children/{childId}/levels", need(s.gameLevels))
 
 	// social
 	mux.HandleFunc("GET /api/social/posts", need(s.posts))

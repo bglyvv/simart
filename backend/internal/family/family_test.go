@@ -84,3 +84,49 @@ func containsRune(s string, r rune) bool {
 	}
 	return false
 }
+
+func TestComputeLevel(t *testing.T) {
+	p := func(score int, diff string) levelPlay { return levelPlay{Score: score, Difficulty: diff} }
+	for _, tc := range []struct {
+		name  string
+		plays []levelPlay
+		want  string
+		good  int
+		bad   int
+	}{
+		{"no plays starts easy", nil, levelEasy, 0, 0},
+		{"one good play is not enough", []levelPlay{p(90, "easy")}, levelEasy, 1, 0},
+		{"two good plays move up", []levelPlay{p(90, "easy"), p(85, "easy")}, levelMedium, 0, 0},
+		{"a middling play breaks the run", []levelPlay{p(90, "easy"), p(70, "easy"), p(95, "easy")}, levelEasy, 1, 0},
+		{"up twice to hard", []levelPlay{p(90, "easy"), p(90, "easy"), p(88, "medium"), p(100, "medium")}, levelHard, 0, 0},
+		{"hard is the top", []levelPlay{p(90, "hard"), p(90, "hard"), p(90, "hard")}, levelHard, 3, 0},
+		{"two bad plays move down", []levelPlay{p(90, "easy"), p(90, "easy"), p(40, "medium"), p(30, "medium")}, levelEasy, 0, 0},
+		{"easy is the floor", []levelPlay{p(10, "easy"), p(20, "easy"), p(0, "easy")}, levelEasy, 0, 3},
+		{"plays from before levels count at the current level", []levelPlay{p(90, ""), p(95, ""), p(90, ""), p(85, "")}, levelHard, 0, 0},
+		{"a play at another level (another tab) is followed", []levelPlay{p(90, "easy"), p(60, "medium")}, levelMedium, 0, 0},
+		{"50 is not a bad score", []levelPlay{p(50, "medium"), p(50, "medium")}, levelMedium, 0, 0},
+	} {
+		got := computeLevel(tc.plays)
+		if got.Difficulty != tc.want || got.GoodRun != tc.good || got.BadRun != tc.bad || got.Plays != len(tc.plays) {
+			t.Errorf("%s: got %+v, want %s good %d bad %d", tc.name, got, tc.want, tc.good, tc.bad)
+		}
+	}
+}
+
+func TestGameXPAtLevel(t *testing.T) {
+	for _, tc := range []struct {
+		score int
+		level string
+		want  int
+	}{
+		{80, "", 21}, {80, levelEasy, 21}, {80, levelMedium, 26}, {80, levelHard, 32},
+		{100, levelHard, 38}, {0, levelHard, 8}, {0, levelMedium, 6},
+	} {
+		if got := gameXPAt(tc.score, tc.level); got != tc.want {
+			t.Errorf("gameXPAt(%d, %q) = %d, want %d", tc.score, tc.level, got, tc.want)
+		}
+	}
+	if minLevel(levelHard, levelMedium) != levelMedium || minLevel(levelEasy, levelHard) != levelEasy {
+		t.Error("minLevel")
+	}
+}

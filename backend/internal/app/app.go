@@ -112,6 +112,9 @@ func Site(ctx context.Context, d Deps) (http.Handler, error) {
 
 // Family is the parental-control dashboard service.
 func Family(ctx context.Context, d Deps) (http.Handler, error) {
+	if err := migrate.Apply(ctx, d.Pool, "family", family.Migrations, "migrations"); err != nil {
+		return nil, err
+	}
 	svc := family.New(d.Pool, d.Tokens)
 	seeded, err := svc.SeedCatalogs(ctx)
 	if err != nil {

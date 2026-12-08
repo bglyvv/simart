@@ -1,0 +1,1616 @@
+{
+ "words": {
+  "easy": [
+   {
+    "word": "ALMA",
+    "emoji": "🍎"
+   },
+   {
+    "word": "BAĞ",
+    "emoji": "🌳"
+   },
+   {
+    "word": "TOP",
+    "emoji": "⚽"
+   },
+   {
+    "word": "GÜL",
+    "emoji": "🌹"
+   },
+   {
+    "word": "QUŞ",
+    "emoji": "🐦"
+   },
+   {
+    "word": "ÇAY",
+    "emoji": "🍵"
+   },
+   {
+    "word": "DAĞ",
+    "emoji": "⛰️"
+   },
+   {
+    "word": "GÖZ",
+    "emoji": "👁️"
+   },
+   {
+    "word": "DİŞ",
+    "emoji": "🦷"
+   },
+   {
+    "word": "ARI",
+    "emoji": "🐝"
+   },
+   {
+    "word": "AYI",
+    "emoji": "🐻"
+   },
+   {
+    "word": "QAR",
+    "emoji": "❄️"
+   },
+   {
+    "word": "OYUN",
+    "emoji": "🎮"
+   },
+   {
+    "word": "ŞAR",
+    "emoji": "🎈"
+   },
+   {
+    "word": "SÜD",
+    "emoji": "🥛"
+   },
+   {
+    "word": "KÖK",
+    "emoji": "🥕"
+   },
+   {
+    "word": "BAL",
+    "emoji": "🍯"
+   },
+   {
+    "word": "İNƏK",
+    "emoji": "🐄"
+   },
+   {
+    "word": "KEÇİ",
+    "emoji": "🐐"
+   },
+   {
+    "word": "ŞİR",
+    "emoji": "🦁"
+   },
+   {
+    "word": "FİL",
+    "emoji": "🐘"
+   },
+   {
+    "word": "İLAN",
+    "emoji": "🐍"
+   },
+   {
+    "word": "ZEBR",
+    "emoji": "🦓"
+   },
+   {
+    "word": "DƏVƏ",
+    "emoji": "🐫"
+   },
+   {
+    "word": "TAC",
+    "emoji": "👑"
+   },
+   {
+    "word": "ZƏNG",
+    "emoji": "🔔"
+   },
+   {
+    "word": "AÇAR",
+    "emoji": "🔑"
+   },
+   {
+    "word": "QAPI",
+    "emoji": "🚪"
+   },
+   {
+    "word": "SAAT",
+    "emoji": "⌚"
+   },
+   {
+    "word": "ŞAM",
+    "emoji": "🕯️"
+   },
+   {
+    "word": "ZƏR",
+    "emoji": "🎲"
+   },
+   {
+    "word": "BUZ",
+    "emoji": "🧊"
+   },
+   {
+    "word": "ADA",
+    "emoji": "🏝️"
+   },
+   {
+    "word": "LALƏ",
+    "emoji": "🌷"
+   },
+   {
+    "word": "ÜZÜM",
+    "emoji": "🍇"
+   },
+   {
+    "word": "KİVİ",
+    "emoji": "🥝"
+   },
+   {
+    "word": "TORT",
+    "emoji": "🎂"
+   },
+   {
+    "word": "ŞİRƏ",
+    "emoji": "🧃"
+   },
+   {
+    "word": "GƏMİ",
+    "emoji": "🚢"
+   },
+   {
+    "word": "STUL",
+    "emoji": "🪑"
+   },
+   {
+    "word": "DON",
+    "emoji": "👗"
+   },
+   {
+    "word": "ŞƏRF",
+    "emoji": "🧣"
+   },
+   {
+    "word": "AYAQ",
+    "emoji": "🦶"
+   },
+   {
+    "word": "ÜRƏK",
+    "emoji": "❤️"
+   },
+   {
+    "word": "AĞAC",
+    "emoji": "🌲"
+   },
+   {
+    "word": "KASA",
+    "emoji": "🥣"
+   },
+   {
+    "word": "PUL",
+    "emoji": "💰"
+   },
+   {
+    "word": "YOL",
+    "emoji": "🛣️"
+   },
+   {
+    "word": "QOL",
+    "emoji": "💪"
+   },
+   {
+    "word": "QUM",
+    "emoji": "🏖️"
+   }
+  ],
+  "medium": [
+   {
+    "word": "KİTAB",
+    "emoji": "📚"
+   },
+   {
+    "word": "GÜNƏŞ",
+    "emoji": "☀️"
+   },
+   {
+    "word": "BALIQ",
+    "emoji": "🐟"
+   },
+   {
+    "word": "PİŞİK",
+    "emoji": "🐱"
+   },
+   {
+    "word": "ÇİÇƏK",
+    "emoji": "🌸"
+   },
+   {
+    "word": "ULDUZ",
+    "emoji": "⭐"
+   },
+   {
+    "word": "QATAR",
+    "emoji": "🚂"
+   },
+   {
+    "word": "BULUD",
+    "emoji": "☁️"
+   },
+   {
+    "word": "ALMAZ",
+    "emoji": "💎"
+   },
+   {
+    "word": "KÖPƏK",
+    "emoji": "🐕"
+   },
+   {
+    "word": "MAŞIN",
+    "emoji": "🚗"
+   },
+   {
+    "word": "TÜLKÜ",
+    "emoji": "🦊"
+   },
+   {
+    "word": "ARMUD",
+    "emoji": "🍐"
+   },
+   {
+    "word": "LİMON",
+    "emoji": "🍋"
+   },
+   {
+    "word": "QƏLƏM",
+    "emoji": "✏️"
+   },
+   {
+    "word": "DƏNİZ",
+    "emoji": "🌊"
+   },
+   {
+    "word": "ÇƏTİR",
+    "emoji": "☂️"
+   },
+   {
+    "word": "BANAN",
+    "emoji": "🍌"
+   },
+   {
+    "word": "GİLAS",
+    "emoji": "🍒"
+   },
+   {
+    "word": "YEMİŞ",
+    "emoji": "🍈"
+   },
+   {
+    "word": "KƏLƏM",
+    "emoji": "🥬"
+   },
+   {
+    "word": "SOĞAN",
+    "emoji": "🧅"
+   },
+   {
+    "word": "XİYAR",
+    "emoji": "🥒"
+   },
+   {
+    "word": "BİBƏR",
+    "emoji": "🌶️"
+   },
+   {
+    "word": "PİTSA",
+    "emoji": "🍕"
+   },
+   {
+    "word": "ÇÖRƏK",
+    "emoji": "🍞"
+   },
+   {
+    "word": "QƏHVƏ",
+    "emoji": "☕"
+   },
+   {
+    "word": "TAKSİ",
+    "emoji": "🚕"
+   },
+   {
+    "word": "METRO",
+    "emoji": "🚇"
+   },
+   {
+    "word": "YAĞIŞ",
+    "emoji": "🌧️"
+   },
+   {
+    "word": "KÜLƏK",
+    "emoji": "🌬️"
+   },
+   {
+    "word": "SƏHRA",
+    "emoji": "🏜️"
+   },
+   {
+    "word": "QOYUN",
+    "emoji": "🐑"
+   },
+   {
+    "word": "TOYUQ",
+    "emoji": "🐔"
+   },
+   {
+    "word": "XORUZ",
+    "emoji": "🐓"
+   },
+   {
+    "word": "ÖRDƏK",
+    "emoji": "🦆"
+   },
+   {
+    "word": "SİÇAN",
+    "emoji": "🐭"
+   },
+   {
+    "word": "KİRPİ",
+    "emoji": "🦔"
+   },
+   {
+    "word": "PANDA",
+    "emoji": "🐼"
+   },
+   {
+    "word": "KOALA",
+    "emoji": "🐨"
+   },
+   {
+    "word": "MARAL",
+    "emoji": "🦌"
+   },
+   {
+    "word": "ÇANTA",
+    "emoji": "🎒"
+   },
+   {
+    "word": "LAMPA",
+    "emoji": "💡"
+   },
+   {
+    "word": "PİANO",
+    "emoji": "🎹"
+   },
+   {
+    "word": "TRUBA",
+    "emoji": "🎺"
+   },
+   {
+    "word": "MEDAL",
+    "emoji": "🏅"
+   },
+   {
+    "word": "KUBOK",
+    "emoji": "🏆"
+   },
+   {
+    "word": "ÇADIR",
+    "emoji": "⛺"
+   },
+   {
+    "word": "EYNƏK",
+    "emoji": "👓"
+   },
+   {
+    "word": "PAPAQ",
+    "emoji": "🎩"
+   },
+   {
+    "word": "CORAB",
+    "emoji": "🧦"
+   },
+   {
+    "word": "ƏLCƏK",
+    "emoji": "🧤"
+   },
+   {
+    "word": "ÇƏKMƏ",
+    "emoji": "👢"
+   },
+   {
+    "word": "ÇƏKİC",
+    "emoji": "🔨"
+   },
+   {
+    "word": "QAYÇI",
+    "emoji": "✂️"
+   },
+   {
+    "word": "FIRÇA",
+    "emoji": "🖌️"
+   },
+   {
+    "word": "SABUN",
+    "emoji": "🧼"
+   },
+   {
+    "word": "DİVAN",
+    "emoji": "🛋️"
+   },
+   {
+    "word": "ROBOT",
+    "emoji": "🤖"
+   },
+   {
+    "word": "BURUN",
+    "emoji": "👃"
+   },
+   {
+    "word": "QULAQ",
+    "emoji": "👂"
+   },
+   {
+    "word": "DODAQ",
+    "emoji": "👄"
+   }
+  ],
+  "hard": [
+   {
+    "word": "DOVŞAN",
+    "emoji": "🐰"
+   },
+   {
+    "word": "KƏPƏNƏK",
+    "emoji": "🦋"
+   },
+   {
+    "word": "TƏYYARƏ",
+    "emoji": "✈️"
+   },
+   {
+    "word": "QARPIZ",
+    "emoji": "🍉"
+   },
+   {
+    "word": "MEYMUN",
+    "emoji": "🐵"
+   },
+   {
+    "word": "ZÜRAFƏ",
+    "emoji": "🦒"
+   },
+   {
+    "word": "DƏFTƏR",
+    "emoji": "📓"
+   },
+   {
+    "word": "FUTBOL",
+    "emoji": "⚽"
+   },
+   {
+    "word": "ŞOKOLAD",
+    "emoji": "🍫"
+   },
+   {
+    "word": "PİNQVİN",
+    "emoji": "🐧"
+   },
+   {
+    "word": "RAKETA",
+    "emoji": "🚀"
+   },
+   {
+    "word": "KAMERA",
+    "emoji": "📷"
+   },
+   {
+    "word": "PORTAĞAL",
+    "emoji": "🍊"
+   },
+   {
+    "word": "GİTARA",
+    "emoji": "🎸"
+   },
+   {
+    "word": "DONDURMA",
+    "emoji": "🍦"
+   },
+   {
+    "word": "ANANAS",
+    "emoji": "🍍"
+   },
+   {
+    "word": "ÇİYƏLƏK",
+    "emoji": "🍓"
+   },
+   {
+    "word": "KARTOF",
+    "emoji": "🥔"
+   },
+   {
+    "word": "POMİDOR",
+    "emoji": "🍅"
+   },
+   {
+    "word": "GÖBƏLƏK",
+    "emoji": "🍄"
+   },
+   {
+    "word": "KONFET",
+    "emoji": "🍬"
+   },
+   {
+    "word": "PENDİR",
+    "emoji": "🧀"
+   },
+   {
+    "word": "YUMURTA",
+    "emoji": "🥚"
+   },
+   {
+    "word": "AVTOBUS",
+    "emoji": "🚌"
+   },
+   {
+    "word": "MOTOSİKL",
+    "emoji": "🏍️"
+   },
+   {
+    "word": "TRAKTOR",
+    "emoji": "🚜"
+   },
+   {
+    "word": "VULKAN",
+    "emoji": "🌋"
+   },
+   {
+    "word": "ŞİMŞƏK",
+    "emoji": "⚡"
+   },
+   {
+    "word": "YARPAQ",
+    "emoji": "🍃"
+   },
+   {
+    "word": "KAKTUS",
+    "emoji": "🌵"
+   },
+   {
+    "word": "PƏLƏNG",
+    "emoji": "🐯"
+   },
+   {
+    "word": "CANAVAR",
+    "emoji": "🐺"
+   },
+   {
+    "word": "TISBAĞA",
+    "emoji": "🐢"
+   },
+   {
+    "word": "TİMSAH",
+    "emoji": "🐊"
+   },
+   {
+    "word": "BALİNA",
+    "emoji": "🐋"
+   },
+   {
+    "word": "DELFİN",
+    "emoji": "🐬"
+   },
+   {
+    "word": "AHTAPOT",
+    "emoji": "🐙"
+   },
+   {
+    "word": "XƏRÇƏNG",
+    "emoji": "🦀"
+   },
+   {
+    "word": "BAYQUŞ",
+    "emoji": "🦉"
+   },
+   {
+    "word": "QARTAL",
+    "emoji": "🦅"
+   },
+   {
+    "word": "HÖRÜMÇƏK",
+    "emoji": "🕷️"
+   },
+   {
+    "word": "QARIŞQA",
+    "emoji": "🐜"
+   },
+   {
+    "word": "KENQURU",
+    "emoji": "🦘"
+   },
+   {
+    "word": "FLAMİNQO",
+    "emoji": "🦩"
+   },
+   {
+    "word": "XƏRİTƏ",
+    "emoji": "🗺️"
+   },
+   {
+    "word": "QLOBUS",
+    "emoji": "🌍"
+   },
+   {
+    "word": "TELEFON",
+    "emoji": "📱"
+   },
+   {
+    "word": "NAĞARA",
+    "emoji": "🥁"
+   },
+   {
+    "word": "SKRİPKA",
+    "emoji": "🎻"
+   },
+   {
+    "word": "MİKROFON",
+    "emoji": "🎤"
+   },
+   {
+    "word": "OYUNCAQ",
+    "emoji": "🧸"
+   },
+   {
+    "word": "HƏDİYYƏ",
+    "emoji": "🎁"
+   },
+   {
+    "word": "BAYRAQ",
+    "emoji": "🚩"
+   },
+   {
+    "word": "MAQNİT",
+    "emoji": "🧲"
+   },
+   {
+    "word": "KƏRPİC",
+    "emoji": "🧱"
+   },
+   {
+    "word": "ÇARPAYI",
+    "emoji": "🛏️"
+   },
+   {
+    "word": "PLANET",
+    "emoji": "🪐"
+   },
+   {
+    "word": "KOMETA",
+    "emoji": "☄️"
+   }
+  ]
+ },
+ "alphabet": "ABCÇDEƏFGĞHXIİJKQLMNOÖPRSŞTUÜVYZ",
+ "tangram": [
+  {
+   "label": "Ev",
+   "emoji": "🏠",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "square",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Qayıq",
+   "emoji": "⛵",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "parallelogram",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Ox işarəsi",
+   "emoji": "⬆️",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Pişik",
+   "emoji": "🐱",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "circle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Ağac",
+   "emoji": "🌲",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Dondurma",
+   "emoji": "🍦",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 180
+    }
+   ]
+  },
+  {
+   "label": "Robot",
+   "emoji": "🤖",
+   "pieces": [
+    {
+     "shape": "square",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Raket",
+   "emoji": "🚀",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    },
+    {
+     "shape": "parallelogram",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Kristal",
+   "emoji": "💎",
+   "pieces": [
+    {
+     "shape": "parallelogram",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 180
+    }
+   ]
+  },
+  {
+   "label": "Göbələk",
+   "emoji": "🍄",
+   "pieces": [
+    {
+     "shape": "semicircle",
+     "rotate": 0
+    },
+    {
+     "shape": "square",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Çadır",
+   "emoji": "⛺",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Ulduz",
+   "emoji": "⭐",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 180
+    }
+   ]
+  },
+  {
+   "label": "Maşın",
+   "emoji": "🚗",
+   "pieces": [
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "circle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Saat",
+   "emoji": "⏰",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Günəş",
+   "emoji": "☀️",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Ay",
+   "emoji": "🌙",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "semicircle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Balıq",
+   "emoji": "🐟",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Quş",
+   "emoji": "🐦",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 90
+    },
+    {
+     "shape": "semicircle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Gəmi",
+   "emoji": "🚢",
+   "pieces": [
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 180
+    }
+   ]
+  },
+  {
+   "label": "Bayraq",
+   "emoji": "🚩",
+   "pieces": [
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    },
+    {
+     "shape": "triangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Qələm",
+   "emoji": "✏️",
+   "pieces": [
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Kitab",
+   "emoji": "📚",
+   "pieces": [
+    {
+     "shape": "square",
+     "rotate": 0
+    },
+    {
+     "shape": "square",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Hədiyyə",
+   "emoji": "🎁",
+   "pieces": [
+    {
+     "shape": "square",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Lampa",
+   "emoji": "💡",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "square",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Açar",
+   "emoji": "🔑",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Tort",
+   "emoji": "🎂",
+   "pieces": [
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Kubok",
+   "emoji": "🏆",
+   "pieces": [
+    {
+     "shape": "semicircle",
+     "rotate": 180
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Ürək",
+   "emoji": "❤️",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 180
+    }
+   ]
+  },
+  {
+   "label": "Kəpənək",
+   "emoji": "🦋",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 90
+    },
+    {
+     "shape": "triangle",
+     "rotate": 270
+    }
+   ]
+  },
+  {
+   "label": "Qatar",
+   "emoji": "🚂",
+   "pieces": [
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "square",
+     "rotate": 0
+    },
+    {
+     "shape": "circle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Təyyarə",
+   "emoji": "✈️",
+   "pieces": [
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "parallelogram",
+     "rotate": 0
+    },
+    {
+     "shape": "parallelogram",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Velosiped",
+   "emoji": "🚲",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Qar adamı",
+   "emoji": "⛄",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "square",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Zərf",
+   "emoji": "✉️",
+   "pieces": [
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 180
+    }
+   ]
+  },
+  {
+   "label": "Çətir",
+   "emoji": "☂️",
+   "pieces": [
+    {
+     "shape": "semicircle",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Tac",
+   "emoji": "👑",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Fincan",
+   "emoji": "☕",
+   "pieces": [
+    {
+     "shape": "square",
+     "rotate": 0
+    },
+    {
+     "shape": "semicircle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Kirpi",
+   "emoji": "🦔",
+   "pieces": [
+    {
+     "shape": "semicircle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Dağlar",
+   "emoji": "🏔️",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 0
+    },
+    {
+     "shape": "semicircle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Ev quşu",
+   "emoji": "🐥",
+   "pieces": [
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "circle",
+     "rotate": 0
+    },
+    {
+     "shape": "triangle",
+     "rotate": 90
+    }
+   ]
+  },
+  {
+   "label": "Yelkən",
+   "emoji": "🛶",
+   "pieces": [
+    {
+     "shape": "parallelogram",
+     "rotate": 0
+    },
+    {
+     "shape": "rectangle",
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "label": "Pizza",
+   "emoji": "🍕",
+   "pieces": [
+    {
+     "shape": "triangle",
+     "rotate": 180
+    },
+    {
+     "shape": "semicircle",
+     "rotate": 180
+    }
+   ]
+  }
+ ],
+ "memory": [
+  {
+   "name": "Heyvanlar",
+   "icons": [
+    "🐰",
+    "🦊",
+    "🐼",
+    "🐯",
+    "🐨",
+    "🐵",
+    "🦄",
+    "🐸",
+    "🐶",
+    "🐱",
+    "🦁",
+    "🐮",
+    "🐷",
+    "🐔",
+    "🐧",
+    "🐢",
+    "🐙",
+    "🦒",
+    "🐘",
+    "🦓"
+   ]
+  },
+  {
+   "name": "Meyvə və tərəvəz",
+   "icons": [
+    "🍎",
+    "🍌",
+    "🍇",
+    "🍒",
+    "🍋",
+    "🍉",
+    "🍓",
+    "🍍",
+    "🥝",
+    "🍑",
+    "🍐",
+    "🥕",
+    "🌽",
+    "🥦",
+    "🍅",
+    "🥑",
+    "🍆",
+    "🥥",
+    "🫐",
+    "🍈"
+   ]
+  },
+  {
+   "name": "Nəqliyyat",
+   "icons": [
+    "🚗",
+    "🚕",
+    "🚌",
+    "🚓",
+    "🚑",
+    "🚒",
+    "🚜",
+    "🚲",
+    "🛴",
+    "🏍️",
+    "🚂",
+    "✈️",
+    "🚁",
+    "🚀",
+    "⛵",
+    "🚢",
+    "🛸",
+    "🚤",
+    "🚠",
+    "🛻"
+   ]
+  },
+  {
+   "name": "Kosmos və təbiət",
+   "icons": [
+    "☀️",
+    "🌙",
+    "⭐",
+    "🪐",
+    "☄️",
+    "🌍",
+    "🌈",
+    "⚡",
+    "❄️",
+    "🔥",
+    "🌊",
+    "🌋",
+    "🌵",
+    "🌲",
+    "🌸",
+    "🍁",
+    "🍄",
+    "🌻",
+    "🌴",
+    "🏔️"
+   ]
+  },
+  {
+   "name": "İdman və oyun",
+   "icons": [
+    "⚽",
+    "🏀",
+    "🏈",
+    "⚾",
+    "🎾",
+    "🏐",
+    "🏓",
+    "🏸",
+    "🥊",
+    "🎳",
+    "⛸️",
+    "🛹",
+    "🎯",
+    "🎲",
+    "🧩",
+    "🎮",
+    "🪁",
+    "🏆",
+    "🥇",
+    "🎨"
+   ]
+  },
+  {
+   "name": "Dəniz dünyası",
+   "icons": [
+    "🐟",
+    "🐠",
+    "🐡",
+    "🦈",
+    "🐬",
+    "🐳",
+    "🐋",
+    "🦭",
+    "🐙",
+    "🦑",
+    "🦀",
+    "🦞",
+    "🦐",
+    "🐚",
+    "🪸",
+    "🐢",
+    "🦦",
+    "⚓",
+    "🧜",
+    "🏝️"
+   ]
+  },
+  {
+   "name": "Yeməklər",
+   "icons": [
+    "🍕",
+    "🍔",
+    "🌭",
+    "🥪",
+    "🌮",
+    "🍝",
+    "🍜",
+    "🍣",
+    "🥐",
+    "🧇",
+    "🥞",
+    "🧁",
+    "🍰",
+    "🍩",
+    "🍪",
+    "🍫",
+    "🍦",
+    "🍿",
+    "🥨",
+    "🧀"
+   ]
+  },
+  {
+   "name": "Musiqi və məktəb",
+   "icons": [
+    "🎸",
+    "🎹",
+    "🥁",
+    "🎺",
+    "🎻",
+    "🎤",
+    "🎧",
+    "📚",
+    "✏️",
+    "📐",
+    "📏",
+    "🖍️",
+    "🎒",
+    "🔬",
+    "🔭",
+    "🧪",
+    "🧮",
+    "📎",
+    "✂️",
+    "🖌️"
+   ]
+  }
+ ],
+ "sudokuSymbols": [
+  {
+   "name": "Rəqəmlər",
+   "symbols": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ]
+  },
+  {
+   "name": "Meyvələr",
+   "symbols": [
+    "🍎",
+    "🍌",
+    "🍇",
+    "🍒",
+    "🍋",
+    "🍉"
+   ]
+  },
+  {
+   "name": "Heyvanlar",
+   "symbols": [
+    "🐶",
+    "🐱",
+    "🐰",
+    "🐻",
+    "🦊",
+    "🐼"
+   ]
+  },
+  {
+   "name": "Rənglər",
+   "symbols": [
+    "🔴",
+    "🔵",
+    "🟢",
+    "🟡",
+    "🟣",
+    "🟠"
+   ]
+  },
+  {
+   "name": "Fiqurlar",
+   "symbols": [
+    "⭐",
+    "❤️",
+    "🔺",
+    "⬛",
+    "🔷",
+    "🌙"
+   ]
+  }
+ ]
+}

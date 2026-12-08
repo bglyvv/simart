@@ -194,6 +194,11 @@ type gamePlayDTO struct {
 	Score     int       `json:"score"`
 	XPAwarded int       `json:"xpAwarded"`
 	PlayedAt  time.Time `json:"playedAt"`
+	// Difficulty the play counted at ("" for plays from before levels).
+	Difficulty string `json:"difficulty"`
+	// Level is the child's level in this game after this play (only in the
+	// response to recording one).
+	Level *gameLevel `json:"level,omitempty"`
 }
 
 // gameXP mirrors the frontend's formula: 5 + score/5, rounded half away from
@@ -209,8 +214,9 @@ func (s *Service) recordGamePlay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		GameID string `json:"gameId"`
-		Score  int    `json:"score"`
+		GameID     string `json:"gameId"`
+		Score      int    `json:"score"`
+		Difficulty string `json:"difficulty"`
 	}
 	if !httpx.Decode(w, r, &body) {
 		return
@@ -232,11 +238,28 @@ func (s *Service) recordGamePlay(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w, r, err)
 		return
 	}
-	play := gamePlayDTO{ID: uuid.New(), GameID: body.GameID, Axis: axis, Score: body.Score, XPAwarded: gameXP(body.Score), PlayedAt: now()}
+	if body.Difficulty != "" && !validLevel(body.Difficulty) {
+		httpx.Error(w, http.StatusBadRequest, "Çətinlik səviyyəsi easy, medium və ya hard olmalıdır.")
+		return
+	}
+	levels, err := s.levelsFor(ctx, c.ID)
+	if err != nil {
+		httpx.Internal(w, r, err)
+		return
+	}
+	current := levels[body.GameID]
+	// A play counts at the level it was played at, but never above the
+	// child's current level (no claiming "hard" for an easy round's XP).
+	difficulty := body.Difficulty
+	if difficulty != "" {
+		difficulty = minLevel(difficulty, current.Difficulty)
+	}
+	play := gamePlayDTO{ID: uuid.New(), GameID: body.GameID, Axis: axis, Score: body.Score,
+		XPAwarded: gameXPAt(body.Score, difficulty), PlayedAt: now(), Difficulty: difficulty}
 	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO game_results (id, child_id, game_id, score, played_at) VALUES ($1,$2,$3,$4,$5)`,
-			play.ID, c.ID, gameID, play.Score, play.PlayedAt); err != nil {
+			`INSERT INTO game_results (id, child_id, game_id, score, played_at, difficulty) VALUES ($1,$2,$3,$4,$5,NULLIF($6, ''))`,
+			play.ID, c.ID, gameID, play.Score, play.PlayedAt, difficulty); err != nil {
 			return err
 		}
 		return addXP(ctx, tx, c.ID, play.XPAwarded, "Oyun: "+title, sourceGame, play.ID)
@@ -244,6 +267,10 @@ func (s *Service) recordGamePlay(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
+	}
+	if after, err := s.levelsFor(ctx, c.ID); err == nil {
+		lv := after[body.GameID]
+		play.Level = &lv
 	}
 	httpx.JSON(w, http.StatusOK, play)
 }
@@ -259,7 +286,7 @@ func (s *Service) gamePlays(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	rows, err := s.pool.Query(ctx,
-		`SELECT gr.id, g.slug, g.axis, gr.score, gr.played_at FROM game_results gr
+		`SELECT gr.id, g.slug, g.axis, gr.score, gr.played_at, coalesce(gr.difficulty, '') FROM game_results gr
 		 JOIN games g ON g.id = gr.game_id AND NOT g.is_deleted
 		 WHERE gr.child_id = $1 ORDER BY gr.played_at DESC LIMIT $2`, c.ID, limit)
 	if err != nil {
@@ -270,7 +297,7 @@ func (s *Service) gamePlays(w http.ResponseWriter, r *http.Request) {
 	var ids []uuid.UUID
 	for rows.Next() {
 		var p gamePlayDTO
-		if err := rows.Scan(&p.ID, &p.GameID, &p.Axis, &p.Score, &p.PlayedAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.GameID, &p.Axis, &p.Score, &p.PlayedAt, &p.Difficulty); err != nil {
 			rows.Close()
 			httpx.Internal(w, r, err)
 			return
