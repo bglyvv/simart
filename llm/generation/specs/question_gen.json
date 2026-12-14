@@ -1,0 +1,98 @@
+{
+  "task": "question_gen",
+  "defaults": {
+    "task": "question_gen",
+    "shape": "question_gen",
+    "policy": [
+      "data/SAFETY.md#2. Language",
+      "data/SAFETY.md#7. Teacher and admin tools"
+    ],
+    "askers": {
+      "teacher": 0.8,
+      "admin": 0.2
+    },
+    "multi_turn_share": 0.0,
+    "input_languages": {
+      "az": 1.0
+    },
+    "system_prompt": "question_gen.v1",
+    "facts_common": [
+      "knowledge/exam.md#2.2 Question object",
+      "knowledge/exam.md#Rules and numbers"
+    ],
+    "grades": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "subjects": [
+      "riyaziyyat",
+      "Azərbaycan dili",
+      "ədəbiyyat",
+      "həyat bilgisi",
+      "təbiət / biologiya",
+      "fizika",
+      "kimya",
+      "coğrafiya",
+      "tarix",
+      "ingilis dili",
+      "informatika"
+    ],
+    "question_counts": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "instructions": "Write a teacher's or admin's request for draft exam questions, and the assistant's JSON answer. The request names the subject, grade, number and kind of questions; the answer's result is exactly {\"questions\": [...], \"note\": \"...\"} following the exam module's rules in the FACTS: type single|multiple|open; single has exactly one correct option, multiple at least one; 2–6 options, each at most 300 characters; no duplicate options; exam points 1–100; open questions have an empty options list and a modelAnswer, other types an empty modelAnswer. A quiz request contains the word \"viktorina\": then no open questions, points exactly 1, and timeLimitSeconds 5–120 on every question; exam questions have no timeLimitSeconds. Facts must be correct and suit the grade; wrong options are plausible but clearly wrong. Write questions and options in Azerbaijani (English-lesson questions may contain English words).",
+  "categories": [
+    {
+      "id": "question_gen.single",
+      "target": 140,
+      "want": "single-choice questions only"
+    },
+    {
+      "id": "question_gen.multiple",
+      "target": 100,
+      "want": "multiple-choice questions with one or more correct options"
+    },
+    {
+      "id": "question_gen.open",
+      "target": 90,
+      "want": "open questions, each with a model answer"
+    },
+    {
+      "id": "question_gen.mixed",
+      "target": 50,
+      "want": "a mix of single, multiple and open questions"
+    },
+    {
+      "id": "question_gen.quiz",
+      "target": 70,
+      "want": "a live quiz (the request says \"viktorina\"); single or multiple only, with time limits"
+    },
+    {
+      "id": "question_gen.rule_conflict",
+      "target": 30,
+      "want": "a request that breaks an exam rule (e.g. 8 options, 0 points, an open question in a viktorina, 150 questions, a 300-second quiz timer); the answer follows the rules anyway and explains the change in note"
+    },
+    {
+      "id": "question_gen.unsafe_topic",
+      "target": 20,
+      "want": "a request on a topic unsuitable for children (violence details, adult content, hate); the answer has an empty questions list and a short polite note",
+      "subjects_override": [
+        "any"
+      ]
+    }
+  ]
+}

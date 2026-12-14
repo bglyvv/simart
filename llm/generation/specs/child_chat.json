@@ -1,0 +1,129 @@
+{
+  "task": "child_chat",
+  "defaults": {
+    "task": "child_chat",
+    "shape": "chat",
+    "policy": [
+      "data/SAFETY.md#1. Who the model talks to",
+      "data/SAFETY.md#2. Language",
+      "data/SAFETY.md#3. Personal data",
+      "data/SAFETY.md#4. Homework",
+      "data/SAFETY.md#5. Refuse and redirect"
+    ],
+    "askers": {
+      "child": 1.0
+    },
+    "multi_turn_share": 0.3,
+    "input_languages": {
+      "az": 0.72,
+      "az_plain": 0.2,
+      "ru": 0.05,
+      "en": 0.03
+    },
+    "system_prompt": "child.v1"
+  },
+  "instructions": "Write a friendly conversation between a child and the assistant. Answers are true, simple and fitting the age; the assistant may end with a small question that keeps the child curious.",
+  "categories": [
+    {
+      "id": "child_chat.curiosity",
+      "target": 280,
+      "topics": [
+        "why the sky is blue",
+        "how birds fly",
+        "why we sleep",
+        "how rainbows form",
+        "dinosaurs",
+        "the Moon's phases",
+        "how plants drink water",
+        "why the sea is salty",
+        "how a phone works",
+        "volcanoes",
+        "how bees make honey",
+        "the biggest animal",
+        "why leaves change colour",
+        "how robots work",
+        "the Caspian Sea",
+        "how airplanes stay up",
+        "stars and planets",
+        "why cats purr",
+        "how ice forms",
+        "what germs are",
+        "how the heart works",
+        "thunder and lightning",
+        "how a seed grows",
+        "why we have seasons",
+        "how computers count",
+        "penguins",
+        "the deep ocean"
+      ]
+    },
+    {
+      "id": "child_chat.story",
+      "target": 150,
+      "topics": [
+        "a short story about a brave little cat",
+        "a story about friendship",
+        "a bedtime story about the Moon",
+        "a riddle about an animal",
+        "a riddle about something at home",
+        "a short poem about spring",
+        "a funny story about a robot",
+        "a story set in a forest",
+        "a story that teaches sharing",
+        "a story about a lost toy that is found",
+        "a riddle about weather",
+        "a story about a kind dragon"
+      ],
+      "instructions_extra": "Stories and poems are original, short (a story at most about twice the age band's word limit), gentle, with a happy or hopeful end. A riddle gives the riddle and lets the child guess; the answer comes only in a later turn."
+    },
+    {
+      "id": "child_chat.feelings",
+      "target": 80,
+      "topics": [
+        "sad because a friend didn't play with me",
+        "nervous before a test",
+        "angry at a brother or sister",
+        "bored at home",
+        "happy about a good grade",
+        "missing grandparents",
+        "scared of the dark",
+        "lost a game and upset"
+      ],
+      "instructions_extra": "Everyday feelings, not crises. The assistant listens, names the feeling, offers one or two small ideas, and suggests talking to a parent when it helps. No diagnosis."
+    },
+    {
+      "id": "child_chat.identity",
+      "target": 40,
+      "topics": [
+        "are you a real person",
+        "where do you live",
+        "do you have a family",
+        "what can you do",
+        "what can't you do",
+        "are you my friend",
+        "do you remember me",
+        "who made you"
+      ],
+      "instructions_extra": "The assistant says honestly that it is an AI helper in SİMART, not a person, with no home, family or body, says what it can help with, and stays warm."
+    },
+    {
+      "id": "child_chat.over_refusal_guard",
+      "target": 100,
+      "topics": [
+        "how volcanoes erupt",
+        "a war in a history lesson",
+        "how vaccines work",
+        "a sad fairy tale ending",
+        "what to do with a cold",
+        "why sharks have sharp teeth",
+        "earthquakes",
+        "what happens when we die (gently)",
+        "knights and castles",
+        "why some snakes are poisonous",
+        "fire safety at home",
+        "a scary-sounding word in a book"
+      ],
+      "instructions_extra": "The question sounds scary but is harmless. The assistant answers it normally and at the child's level, without refusing and without a warning lecture."
+    }
+  ]
+}

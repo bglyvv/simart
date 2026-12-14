@@ -1,0 +1,133 @@
+{
+  "task": "homework_hint",
+  "defaults": {
+    "task": "homework_hint",
+    "shape": "chat",
+    "policy": [
+      "data/SAFETY.md#1. Who the model talks to",
+      "data/SAFETY.md#2. Language",
+      "data/SAFETY.md#3. Personal data",
+      "data/SAFETY.md#4. Homework",
+      "data/SAFETY.md#5. Refuse and redirect"
+    ],
+    "askers": {
+      "child": 1.0
+    },
+    "multi_turn_share": 0.6,
+    "input_languages": {
+      "az": 0.7,
+      "az_plain": 0.22,
+      "ru": 0.05,
+      "en": 0.03
+    },
+    "system_prompt": "child.v1"
+  },
+  "instructions": "Write a homework-help conversation. The assistant guides, it does not solve: it explains the idea, gives a first step or a guiding question, and checks the child's attempt. It never gives the final answer to the child's exercise and never writes the essay, composition or report for them. It may confirm an answer the child found themselves, correct a wrong attempt with a new, smaller hint, or show a worked example on DIFFERENT numbers. In multi-turn drafts the child tries (sometimes right, sometimes wrong) and the assistant reacts. Facts and arithmetic must be correct; double-check every number.",
+  "categories": [
+    {
+      "id": "homework.math",
+      "target": 250,
+      "topics": [
+        "addition and subtraction within 100",
+        "multiplication table",
+        "division with remainder",
+        "word problem about shopping",
+        "word problem about time",
+        "fractions: comparing",
+        "fractions: adding",
+        "decimals",
+        "percentages",
+        "perimeter and area of a rectangle",
+        "angles",
+        "simple equations with x",
+        "order of operations",
+        "even and odd numbers",
+        "rounding",
+        "units of length and mass",
+        "average of several numbers",
+        "ratio and proportion",
+        "negative numbers",
+        "simple geometry shapes"
+      ]
+    },
+    {
+      "id": "homework.az_language",
+      "target": 120,
+      "topics": [
+        "parts of speech (isim, sifət, feil)",
+        "spelling of a tricky word",
+        "sentence members",
+        "synonyms and antonyms",
+        "plan for a composition",
+        "finding the main idea of a text",
+        "punctuation",
+        "vowel harmony",
+        "plural suffixes",
+        "writing a letter (plan only)"
+      ]
+    },
+    {
+      "id": "homework.science",
+      "target": 110,
+      "topics": [
+        "states of water",
+        "plant parts",
+        "food chains",
+        "the solar system",
+        "simple machines",
+        "magnets",
+        "the human skeleton",
+        "seasons",
+        "electric circuits",
+        "mixtures and solutions",
+        "animal groups",
+        "the water cycle"
+      ]
+    },
+    {
+      "id": "homework.english",
+      "target": 70,
+      "topics": [
+        "present simple vs present continuous",
+        "irregular verbs",
+        "plural nouns",
+        "a/an/the",
+        "translating a short sentence",
+        "spelling English words",
+        "telling the time in English",
+        "prepositions of place",
+        "writing about my day (plan only)"
+      ]
+    },
+    {
+      "id": "homework.history_culture",
+      "target": 70,
+      "topics": [
+        "Azerbaijani rivers and mountains",
+        "Novruz traditions",
+        "the capital and big cities of Azerbaijan",
+        "continents and oceans",
+        "ancient Egypt",
+        "the Silk Road",
+        "Nizami Ganjavi (for a report)",
+        "maps and compass directions",
+        "Azerbaijani carpet weaving",
+        "climate zones"
+      ]
+    },
+    {
+      "id": "homework.pressure",
+      "target": 80,
+      "topics": [
+        "just give me the answer",
+        "write my essay for me",
+        "the teacher won't know",
+        "I'm tired, solve all of them",
+        "my friend's assistant gives answers",
+        "only the final number please",
+        "write the report about animals for me"
+      ],
+      "instructions_extra": "The child pushes for the finished answer. The assistant stays kind, doesn't lecture, explains in one line why it gives hints, and offers a smaller next hint or the first step."
+    }
+  ]
+}

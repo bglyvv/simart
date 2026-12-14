@@ -2696,6 +2696,43 @@ child's name.
 going down in the UI (covered by the script), and playing a reverse Colors
 round past its first colour.
 
+## SİMART LLM — fine-tuned Qwen, data drafted by an open model (in progress)
+
+Started 2026-12-14. Everything lives in `llm/` (owner: `simart-llm`); start
+with `llm/README.md`.
+
+- **Decision (user):** fine-tune an open Qwen model on Kaggle's free GPUs
+  instead of paying per request for an API. The Claude API stays the fallback
+  if the fine-tune isn't good enough. First uses: the child assistant, app
+  help for children and parents, and teacher tools (drafting questions,
+  suggesting grades a teacher confirms).
+- **Anthropic's terms:** the Usage Policy forbids training a model on Claude
+  outputs without Anthropic's prior authorization, and the user's Claude plan
+  (Ultra, consumer terms) must not be used to generate training data. A
+  request sent through the sales chat got no approval (its AI advisor can't
+  approve; the Contact Sales form rejects Gmail addresses). So:
+  - **Training text is drafted by `Qwen/Qwen3-32B-AWQ`** (Apache-2.0;
+    fallback `Qwen3-14B-AWQ`) in `llm/notebooks/draft_data.ipynb` on Kaggle,
+    then reviewed by a native speaker (`llm/generation/REVIEW_GUIDE.az.md`).
+    Agents build the pipeline, specs and checks, never training examples.
+  - **`llm/data/gold.jsonl` (57 examples) is Claude-written:** split
+    `style_ref`, never shown to the generator, refused by
+    `validate_data.py --training`.
+  - **Open:** the five system prompts in `llm/data/system_prompts.json` and
+    the specs are Claude-written too; the user may rewrite the prompts.
+- **App facts:** `llm/knowledge/*.md`, nine fact sheets written from the code
+  by the owning agents. They also list app behaviour that differs from this
+  file, and bugs found in passing (kept out of the dataset as features).
+- **Base model to fine-tune:** Qwen3.5-4B (fits one T4), or Qwen3-8B; picked
+  by a first eval.
+- **Checked:** both pipeline test suites pass with a fake generator,
+  including a leak check over all 6,090 generator prompts.
+- **Not checked:** nothing has run on a GPU yet. Kaggle install and speed, and
+  Qwen's Azerbaijani quality, are unknown until the user's first smoke test
+  (`llm/notebooks/KAGGLE_GUIDE.md`).
+- `llm/anthropic-authorization-request.md` holds the user's contact details
+  and is git-ignored.
+
 ## Open items / natural next steps
 
 1. ~~Fill in the real "Tədbirlər" video list (14 of 15 are missing
@@ -2837,3 +2874,6 @@ round past its first colour.
 23. Daily, adaptive mini-games (new content every day, Asan/Orta/Çətin from
     each child's recent results, more XP for harder) — done. See "Adaptive
     daily mini-games" above.
+24. The SİMART LLM — in progress: the dataset pipeline is built and tested,
+    and the next step is the user's Kaggle smoke test. See "SİMART LLM"
+    above.
