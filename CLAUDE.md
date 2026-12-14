@@ -6,6 +6,43 @@ a round of icon/logo/UX polish and a first pass at real YouTube content
 integration. Read this fully before making changes — it captures decisions
 that aren't obvious from the code alone.
 
+## How work is run: the main session leads, agents do the work
+
+Decided by the user on 2026-12-14: **the user talks only to the main session,
+which acts as the leader and hands every task to the project's agents** in
+`.claude/agents/`. The leader plans, splits the work, briefs the agents, checks
+their reports, and talks to the user; it doesn't write product code itself
+(small edits to docs and agent files excepted).
+
+| Agent | Area |
+|---|---|
+| `simart-gateway` | gateway, shared `internal/platform`, `internal/app`, `cmd/all`, deploy files |
+| `simart-identity` | accounts, logins, PINs, password reset, teachers, admin account list |
+| `simart-site` | landing-page books, contact form |
+| `simart-family` | habits/XP, focus, screen time, leagues, wallet, games, social, watch progress |
+| `simart-content` | YouTube playlists and videos |
+| `simart-partners` | QR vouchers, reward proposals |
+| `simart-exam` | exams, classes, grading, live quiz |
+| `simart-chat` | teacher messaging |
+| `simart-lesson` | live lessons |
+| `simart-llm` | the planned `assistant` service and all LLM work |
+| `simart-frontend-public` | `/`, `/haqqinda`, `/elaqe`, `/daxil-ol` |
+| `simart-frontend-dashboard` | everything behind a login, auth pages, quiz screens |
+| `simart-test` | independent checks of finished work; writes tests, never fixes product code |
+
+How a task runs:
+1. The leader reads the request, asks the user only what is genuinely theirs
+   to decide, and splits the work by area (backend contract first when the
+   frontend depends on it).
+2. Each piece goes to its owning agent with a self-contained brief: goal, files,
+   the API contract, and what "done" means. Independent pieces run in parallel;
+   two agents never edit the same files at the same time.
+3. When the builders finish, `simart-test` checks the whole change (it didn't
+   write it). Findings go back to the owning agent, then test again.
+4. The leader reviews the diff, updates this file, and reports to the user with
+   what was checked and what wasn't. Agents never commit; the leader commits
+   only when the user says so.
+
 ## Repo layout
 
 A monorepo: the Vite/React app lives in `frontend/`, the **Go microservices
@@ -1668,11 +1705,10 @@ for a backend-synced child.
   `EfContentCatalogRepository`'s three new methods,
   `EfFocusRepository`'s two new methods) — same gap, same reason, as
   everything else flagged this way in this file. Test count is still 44.
-- **Worth a real click-through once the Node/environment situation is
-  resolved**: confirm the "İzlənilib: NN%"/"Tamamlandı" readout on
-  `/animasiya` actually round-trips through the backend (not just the
-  local store) for a backend-synced child, and that `/vərdişlər`'s
-  "Bugünkü ekran vaxtı" climbs in real time after watching a real video.
+- **Checked in the browser on 2026-12-14** (Mac, local backend): playing a
+  real video sent watch progress and screen time to the backend; with the
+  local progress wiped, `/animasiya` read it back ("İzlənilib: 6%"); and
+  `/vərdişlər` showed "1s 5dq" for 3,920 recorded seconds.
 
 ## Mini-games — real backend for GamesPage's six games
 
@@ -2531,8 +2567,8 @@ or hard or medium." Decided with the user:
   after completing 409, older clients without a session still work, 401/404)
   and the browser (clock in the game window, closed mid-game → card counting
   "Başlanıb, vaxt gedir", reload → "Davam et" resumed at 0:53, result
-  "Vaxt: 1:12", card "⏱ 1:12"). The parent dashboard's time label wasn't
-  seen in the browser.
+  "Vaxt: 1:12", card "⏱ 1:12"). The parent dashboard's time label was
+  checked in the browser on 2026-12-14 ("⏱ 1:14" for a 74-second play).
 
 Backend (family service, `internal/family/game_levels.go`): `difficulty`
 column on `game_results`, added by the family service's first migration
@@ -2650,7 +2686,13 @@ web graph"), all from real plays now, with no mock numbers:
   - no sideways scroll on a phone.
   The test data was deleted afterwards.
 
-**Not verified in the browser:** a local-only (no account) child, a level
+A local-only (no account) child was checked in the browser on 2026-12-14:
+the clock, the result (+10 XP, saved locally with its time, no backend call)
+and the "Bu gün oynanıldı" lock. The same check fixed the games header, which
+showed the sample name "Farid Bağıyev" to every child; it now uses the active
+child's name.
+
+**Not verified in the browser:** a level
 going down in the UI (covered by the script), and playing a reverse Colors
 round past its first colour.
 

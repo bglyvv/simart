@@ -298,7 +298,7 @@ export default function GamesPage() {
     <AppShell>
       <Topbar
         title={gamesData.topbar.title}
-        subtitle={gamesData.topbar.subtitle}
+        subtitle={`${child?.name ?? 'Uşaq'} üçün ${gamesData.topbar.subtitle}`}
         onMenuClick={openMenu}
         actions={<XpPill>🎮 {xp.toLocaleString('az-AZ')} XP</XpPill>}
       />
