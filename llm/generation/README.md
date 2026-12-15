@@ -24,7 +24,7 @@ generation/
     run.py                 batched generation with checkpoint/resume (backend passed in)
     post.py                parse, build records, validate, hallucination guard, dedup
     review.py              review sheet export (CSV/XLSX) and merge back
-  gen.py                   command line (plan, show-prompt, bundle, postprocess, export-review, merge-review)
+  gen.py                   command line (plan, show-prompt, bundle, postprocess, recheck, export-review, merge-review, apply-corrections)
   run_gen_job.py           the generator process on Kaggle (run with the venv Python; vllm / transformers / fake)
   REVIEW_GUIDE.az.md       instructions for the reviewer (Azerbaijani)
   tests/test_pipeline.py   end-to-end dry run with a FAKE generator
@@ -113,6 +113,16 @@ prompt itself, so the generator never has to copy it.
   "edit" rows with no change, and keeps a correction that breaks a rule in
   `review.pending_correction` without touching the draft. Edited app-help
   answers are checked by the route/label guard again.
+- `apply-corrections` turns short reviewer instructions into full corrected
+  conversations, using only the reviewer's quoted words (it never writes text
+  itself): `"old" → "new"`, `"old" sil`, `"a"/"b" → "c"`, `(hər yerdə)`,
+  `(N yerdə)`, `„…“ → '…'`, a `T<n>:` scope (exchange n: the n-th user turn and
+  its answer, checked on the first reviewed sheet) and a bare quoted full
+  answer. Each old text must match exactly once (whole words first) in the
+  original conversation. A row is applied only if every piece applies;
+  otherwise it gets `apply_status: needs_full_text` with a reason and is
+  listed in `needs_full_text.xlsx` for the reviewer. Tests:
+  `tests/test_corrections.py`.
 - `validate_data.py --training` also refuses: a generator not on the
   allow-list (`Qwen/Qwen3-32B-AWQ`, `Qwen/Qwen3-14B-AWQ`, `Qwen/Qwen3-14B`),
   `generated:*` sources, anything naming Claude, `edited` with no real edit,
@@ -132,6 +142,7 @@ python3 -I llm/generation/tests/test_pipeline.py              # dry run, fake ge
 python3 -I llm/generation/gen.py bundle                       # -> generation/dist/simart-gen-bundle.zip for Kaggle
 python3 -I llm/generation/gen.py export-review drafts.jsonl --out review.csv [--xlsx review.xlsx]
 python3 -I llm/generation/gen.py merge-review review.csv drafts.jsonl --out reviewed.jsonl
+python3 -I llm/generation/gen.py apply-corrections review_reviewed.xlsx drafts.jsonl --out review_applied.xlsx   # then merge-review review_applied.xlsx
 python3 -I llm/generation/gen.py export-review llm/data/gold.jsonl --out style_examples.csv   # style guide for the reviewer only
 ```
 

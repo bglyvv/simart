@@ -123,8 +123,9 @@ def write_csv(path, rows):
         w.writerows(rows)
 
 
-def write_xlsx(path, rows):
-    """Optional: needs openpyxl (present on Kaggle). Returns False if unavailable."""
+def write_xlsx(path, rows, columns=None, widths=None):
+    """Optional: needs openpyxl (present on Kaggle). Returns False if unavailable.
+    columns/widths default to the review sheet's; a "decision" column gets the approve/edit/reject list."""
     try:
         from openpyxl import Workbook
         from openpyxl.styles import Alignment, Font, PatternFill
@@ -134,24 +135,30 @@ def write_xlsx(path, rows):
     wb = Workbook()
     ws = wb.active
     ws.title = "review"
-    ws.append(COLUMNS)
+    columns = columns or COLUMNS
+    ws.append(columns)
     for c in ws[1]:
         c.font = Font(bold=True)
     for r in rows:
-        ws.append([r[k] for k in COLUMNS])
-    widths = {"A": 30, "B": 26, "C": 12, "D": 10, "E": 45, "F": 30, "G": 90, "H": 12, "I": 90, "J": 30, "K": 9}
-    for col, w in widths.items():
-        ws.column_dimensions[col].width = w
+        ws.append([r.get(k, "") for k in columns])
+    widths = widths or {"id": 30, "category": 26, "audience": 12, "input_language": 10, "auto_flags": 45,
+                        "generator_note": 30, "conversation": 90, "decision": 12, "correction": 90,
+                        "comment": 30, "reviewer": 9}
+    from openpyxl.utils import get_column_letter
+    for n, name in enumerate(columns, 1):
+        ws.column_dimensions[get_column_letter(n)].width = widths.get(name, 14)
     flagged = PatternFill("solid", start_color="FFF2CC", end_color="FFF2CC")   # light yellow: read the flags first
     for row in ws.iter_rows(min_row=2):
         for c in row:
             c.alignment = Alignment(wrap_text=True, vertical="top")
-        if row[COLUMNS.index("auto_flags")].value:
-            row[COLUMNS.index("auto_flags")].fill = flagged
+        if "auto_flags" in columns and row[columns.index("auto_flags")].value:
+            row[columns.index("auto_flags")].fill = flagged
     ws.auto_filter.ref = ws.dimensions
-    dv = DataValidation(type="list", formula1='"approve,edit,reject"', allow_blank=True)
-    ws.add_data_validation(dv)
-    dv.add(f"H2:H{len(rows) + 1}")
+    if "decision" in columns:
+        dv = DataValidation(type="list", formula1='"approve,edit,reject"', allow_blank=True)
+        ws.add_data_validation(dv)
+        col = get_column_letter(columns.index("decision") + 1)
+        dv.add(f"{col}2:{col}{len(rows) + 1}")
     ws.freeze_panes = "A2"
     wb.save(path)
     return True

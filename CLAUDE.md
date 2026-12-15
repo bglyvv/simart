@@ -2748,6 +2748,17 @@ with `llm/README.md`.
   - **Audit** (`llm/data/drafts/full/AUDIT.md`, 54 drafts): about 6% approvable
     as is, and about 1 in 3 has a wrong or invented app fact.
   - Review estimate: about 50 hours by someone who knows the app.
+- **Human review merged (2026-12-15):** a person decided all 1,283 rows
+  (`full_v2/review_reviewed.xlsx`), but wrote edits as change notes
+  (`"old" → "new"`, `sil`, free text) instead of full text.
+  - `gen.py apply-corrections` applies only exact quoted replacements, never
+    writing text itself.
+  - `full_v2/reviewed.jsonl`: 962 usable (236 approved, 726 edited), 112
+    rejected, 209 `needs_edit`, listed in `full_v2/needs_full_text.xlsx` for
+    the reviewer to write out in full.
+  - Only 4 of 18 categories reach target. Five stay short even with all 209
+    fixed (habits_xp, leagues_rewards, profile, unknown_feature,
+    wallet_vouchers).
 - **Base model to fine-tune:** Qwen3.5-4B (fits one T4) or Qwen3-8B, picked by
   a first eval after review.
 - `llm/anthropic-authorization-request.md` holds the user's contact details
@@ -2894,6 +2905,6 @@ with `llm/README.md`.
 23. Daily, adaptive mini-games (new content every day, Asan/Orta/Çətin from
     each child's recent results, more XP for harder) — done. See "Adaptive
     daily mini-games" above.
-24. The SİMART LLM — in progress: 1,283 app-help drafts await human review
-    (`llm/data/drafts/full_v2/review.xlsx`); child chat and safety data still
-    need an approach. See "SİMART LLM" above.
+24. The SİMART LLM — in progress: 962 reviewed app-help conversations
+    (`llm/data/drafts/full_v2/reviewed.jsonl`), 209 more await full-text
+    corrections; child chat and safety data still need an approach. See "SİMART LLM" above.

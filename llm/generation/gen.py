@@ -10,6 +10,7 @@ Run from anywhere; paths are resolved from this file.
   python3 -I llm/generation/gen.py recheck drafts.jsonl --out NEW_DIR [--tasks app_help] [--soft term,spelling]   # re-run the checks
   python3 -I llm/generation/gen.py export-review drafts.jsonl --out review.csv [--xlsx review.xlsx]
   python3 -I llm/generation/gen.py merge-review review.csv drafts.jsonl --out reviewed.jsonl
+  python3 -I llm/generation/gen.py apply-corrections REVIEWED.xlsx drafts.jsonl --out APPLIED.xlsx [--needs NEEDS.xlsx] [--reviewer R1]
 
 Generation itself runs on Kaggle (llm/notebooks/draft_data.ipynb), never here.
 """
@@ -29,7 +30,7 @@ from simart_gen import FORBIDDEN_INPUTS, GEN_DIR, LLM_DIR  # noqa: E402
 from simart_gen.plan import load_specs, plan_all  # noqa: E402
 from simart_gen.prompts import PromptContext, build_messages  # noqa: E402
 from simart_gen.post import FactGuard, postprocess, validate, validator  # noqa: E402
-from simart_gen.review import export_rows, merge, read_sheet, write_csv, write_xlsx  # noqa: E402
+from simart_gen.review import COLUMNS, export_rows, merge, read_sheet, write_csv, write_xlsx  # noqa: E402
 from simart_gen.run import read_jsonl, write_jsonl  # noqa: E402
 
 
@@ -156,6 +157,73 @@ def cmd_merge(args):
         print("Some corrections break a rule (status needs_edit): fix them in the sheet and merge again.")
 
 
+APPLIED_COLUMNS = COLUMNS + ["apply_status", "apply_reason"]
+NEEDS_COLUMNS = ["id", "category", "conversation", "instruction", "reason", "correction"]
+
+
+def cmd_apply(args):
+    """Short correction instructions ("old" → "new", "old" sil, T<n>:, a bare full answer) become full
+    corrected conversations, using only the reviewer's quoted words. A row is applied only if every
+    piece applies; otherwise the instruction stays and the row is listed for full-text rewriting."""
+    from simart_gen.corrections import NotApplied, apply_instruction, parse_instruction
+    from simart_gen.review import USER_MARK, ASSISTANT_MARK, norm_decision, DECISIONS
+    if pathlib.Path(args.out).resolve() == pathlib.Path(args.reviewed).resolve():
+        sys.exit("--out must be a new file: the reviewer's sheet is never overwritten")
+    recs = {r["id"]: r for r in read_jsonl(args.drafts)}
+    try:
+        sheet = read_sheet(args.reviewed)
+    except ValueError as e:
+        sys.exit(str(e))
+    out, needs, counts, reasons = [], [], collections.Counter(), collections.Counter()
+    for row in sheet:
+        rid = (row.get("id") or "").strip()
+        if not rid:
+            continue
+        r = {k: row.get(k, "") for k in COLUMNS}
+        r["reviewer"] = (row.get("reviewer") or "").strip() or args.reviewer
+        r["apply_status"] = r["apply_reason"] = ""
+        status = DECISIONS.get(norm_decision(row.get("decision")))
+        instruction = row.get("correction") or ""
+        rec = recs.get(rid)
+        if status == "edited" and rec is None:
+            r["apply_status"], r["apply_reason"] = "needs_full_text", "id not in the drafts file"
+        elif status == "edited" and instruction.strip():
+            turns = rec["messages"][1:]
+            try:
+                new = apply_instruction(turns, instruction)
+                mark = USER_MARK[rec["audience"]]
+                r["correction"] = "\n\n".join(f"[{mark if t['role'] == 'user' else ASSISTANT_MARK}]\n{t['content']}"
+                                               for t in new)
+                r["apply_status"] = "applied"
+                fulls = [p for p in parse_instruction(instruction) if p["kind"] == "full"]
+                short = [p for p in fulls if len(p["news"][0]) < 0.4 * min(len(t["content"]) for t in turns
+                                                                         if t["role"] == "assistant")]
+                if short:
+                    r["apply_reason"] = "full answer is much shorter than the draft's: check it was meant as the whole answer"
+            except NotApplied as e:
+                r["apply_status"], r["apply_reason"] = "needs_full_text", str(e)
+        elif status == "edited":
+            r["apply_status"], r["apply_reason"] = "needs_full_text", "edit without a correction"
+        if r["apply_status"]:
+            counts[r["apply_status"]] += 1
+        if r["apply_status"] == "needs_full_text":
+            reasons[re.sub(r'(: ).*|\d+', lambda m: "N" if m.group(0).isdigit() else "", r["apply_reason"])] += 1
+            needs.append({"id": rid, "category": r["category"], "conversation": r["conversation"],
+                          "instruction": instruction, "reason": r["apply_reason"], "correction": ""})
+        out.append(r)
+    widths = {"apply_status": 16, "apply_reason": 40}
+    if not write_xlsx(args.out, out, APPLIED_COLUMNS, dict(widths, **{
+            "id": 30, "category": 26, "audience": 12, "input_language": 10, "auto_flags": 45, "generator_note": 30,
+            "conversation": 90, "decision": 12, "correction": 90, "comment": 30, "reviewer": 9})):
+        sys.exit("openpyxl is needed for apply-corrections")
+    needs_path = args.needs or str(pathlib.Path(args.out).with_name("needs_full_text.xlsx"))
+    write_xlsx(needs_path, needs, NEEDS_COLUMNS, {"id": 30, "category": 26, "conversation": 90, "instruction": 60,
+                                                  "reason": 40, "correction": 90})
+    print(json.dumps({"rows": len(out), **counts, "needs_full_text_reasons": dict(reasons.most_common())},
+                     ensure_ascii=False, indent=1))
+    print(f"wrote {args.out} and {needs_path} ({len(needs)} rows)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -187,6 +255,13 @@ def main():
     p.add_argument("drafts")
     p.add_argument("--out", required=True)
     p.set_defaults(fn=cmd_merge)
+    p = sub.add_parser("apply-corrections")
+    p.add_argument("reviewed")
+    p.add_argument("drafts")
+    p.add_argument("--out", required=True)
+    p.add_argument("--needs", help="sheet of edit rows still needing full text (default: needs_full_text.xlsx next to --out)")
+    p.add_argument("--reviewer", default="R1", help="used where the sheet's reviewer cell is empty")
+    p.set_defaults(fn=cmd_apply)
     args = ap.parse_args()
     if args.cmd == "bundle":
         pathlib.Path(args.out).parent.mkdir(parents=True, exist_ok=True)
