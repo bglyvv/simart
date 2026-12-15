@@ -39,7 +39,7 @@ DECISIONS = {
     "edit": "edited", "edited": "edited", "düzəliş": "edited", "duzelis": "edited",
     "reject": "rejected", "rejected": "rejected", "rədd": "rejected", "redd": "rejected",
 }
-JSON_TASKS = {"question_gen", "grade_suggest"}
+JSON_TASKS = {"question_gen", "grade_suggest"}   # retired tasks; only old style_ref records still have them
 
 
 def _pretty(content, task):
@@ -92,12 +92,21 @@ def parse(text, task):
     return turns
 
 
+INPUT_LANGUAGE_NAMES = {"az_plain": "az_ascii"}   # the user typed Azerbaijani without ə, ş, ğ ...
+
+
+def input_language(rec):
+    """How the user's message was written: from the draft's plan knobs ("az", "az_ascii", "ru", ...)."""
+    lang = ((rec.get("gen") or {}).get("knobs") or {}).get("input_language") or rec.get("input_language") or "az"
+    return INPUT_LANGUAGE_NAMES.get(lang, lang)
+
+
 def export_rows(records):
     rows = []
     for rec in sorted(records, key=lambda r: (r["category"], r["id"])):
         rows.append({
             "id": rec["id"], "category": rec["category"], "audience": rec["audience"],
-            "input_language": rec.get("input_language", "az"),
+            "input_language": input_language(rec),
             "auto_flags": "; ".join(rec.get("auto_flags") or []),
             "generator_note": rec.get("notes") or "",
             "conversation": render(rec),
@@ -118,7 +127,7 @@ def write_xlsx(path, rows):
     """Optional: needs openpyxl (present on Kaggle). Returns False if unavailable."""
     try:
         from openpyxl import Workbook
-        from openpyxl.styles import Alignment, Font
+        from openpyxl.styles import Alignment, Font, PatternFill
         from openpyxl.worksheet.datavalidation import DataValidation
     except ImportError:
         return False
@@ -130,12 +139,16 @@ def write_xlsx(path, rows):
         c.font = Font(bold=True)
     for r in rows:
         ws.append([r[k] for k in COLUMNS])
-    widths = {"A": 28, "B": 24, "C": 12, "D": 8, "E": 30, "F": 30, "G": 80, "H": 12, "I": 80, "J": 30, "K": 8}
+    widths = {"A": 30, "B": 26, "C": 12, "D": 10, "E": 45, "F": 30, "G": 90, "H": 12, "I": 90, "J": 30, "K": 9}
     for col, w in widths.items():
         ws.column_dimensions[col].width = w
+    flagged = PatternFill("solid", start_color="FFF2CC", end_color="FFF2CC")   # light yellow: read the flags first
     for row in ws.iter_rows(min_row=2):
         for c in row:
             c.alignment = Alignment(wrap_text=True, vertical="top")
+        if row[COLUMNS.index("auto_flags")].value:
+            row[COLUMNS.index("auto_flags")].fill = flagged
+    ws.auto_filter.ref = ws.dimensions
     dv = DataValidation(type="list", formula1='"approve,edit,reject"', allow_blank=True)
     ws.add_data_validation(dv)
     dv.add(f"H2:H{len(rows) + 1}")
@@ -252,7 +265,9 @@ def merge(records, sheet_rows, validate_fn, today=None, guard_fn=None, sha_fn=No
                     report["needs_edit"] += 1
                     continue
                 if guard_fn:
-                    cand["auto_flags"] = guard_fn(cand)
+                    # the route/label guard runs again on the edit; spec flags such as needs_fact_check stay
+                    keep = [f for f in (rec.get("auto_flags") or []) if f == "needs_fact_check"]
+                    cand["auto_flags"] = guard_fn(cand) + keep
                 by_id[rid] = rec = cand
         rec["review"] = review
         report[status] += 1

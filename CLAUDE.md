@@ -2702,34 +2702,54 @@ Started 2026-12-14. Everything lives in `llm/` (owner: `simart-llm`); start
 with `llm/README.md`.
 
 - **Decision (user):** fine-tune an open Qwen model on Kaggle's free GPUs
-  instead of paying per request for an API. The Claude API stays the fallback
-  if the fine-tune isn't good enough. First uses: the child assistant, app
-  help for children and parents, and teacher tools (drafting questions,
-  suggesting grades a teacher confirms).
+  instead of paying per request for an API. The Claude API stays the fallback.
+- **Scope, narrowed by the user on 2026-12-14:** family side only. Teacher and
+  admin AI (question generation, grade suggestions, staff help) was removed,
+  and so was homework help (the assistant redirects homework to a parent or
+  teacher). General-knowledge curiosity chat was kept, with a
+  `needs_fact_check` review flag. Don't bring these back without asking.
 - **Anthropic's terms:** the Usage Policy forbids training a model on Claude
   outputs without Anthropic's prior authorization, and the user's Claude plan
   (Ultra, consumer terms) must not be used to generate training data. A
-  request sent through the sales chat got no approval (its AI advisor can't
-  approve; the Contact Sales form rejects Gmail addresses). So:
-  - **Training text is drafted by `Qwen/Qwen3-32B-AWQ`** (Apache-2.0;
-    fallback `Qwen3-14B-AWQ`) in `llm/notebooks/draft_data.ipynb` on Kaggle,
-    then reviewed by a native speaker (`llm/generation/REVIEW_GUIDE.az.md`).
-    Agents build the pipeline, specs and checks, never training examples.
-  - **`llm/data/gold.jsonl` (57 examples) is Claude-written:** split
-    `style_ref`, never shown to the generator, refused by
+  request sent through the sales chat got no approval. So:
+  - **Training text is drafted by `Qwen/Qwen3-32B-AWQ`** (Apache-2.0) on
+    Kaggle 2×T4 (`llm/notebooks/draft_data.ipynb`, steps in
+    `llm/notebooks/KAGGLE_GUIDE.md`), then reviewed by a native speaker
+    (`llm/generation/REVIEW_GUIDE.az.md`). Agents build the pipeline, specs
+    and checks, never training examples.
+  - **`llm/data/gold.jsonl` (57 examples) is Claude-written:** `style_ref`
+    only, never shown to the generator, refused by
     `validate_data.py --training`.
-  - **Open:** the five system prompts in `llm/data/system_prompts.json` and
-    the specs are Claude-written too; the user may rewrite the prompts.
-- **App facts:** `llm/knowledge/*.md`, nine fact sheets written from the code
-  by the owning agents. They also list app behaviour that differs from this
-  file, and bugs found in passing (kept out of the dataset as features).
-- **Base model to fine-tune:** Qwen3.5-4B (fits one T4), or Qwen3-8B; picked
-  by a first eval.
-- **Checked:** both pipeline test suites pass with a fake generator,
-  including a leak check over all 6,090 generator prompts.
-- **Not checked:** nothing has run on a GPU yet. Kaggle install and speed, and
-  Qwen's Azerbaijani quality, are unknown until the user's first smoke test
-  (`llm/notebooks/KAGGLE_GUIDE.md`).
+  - **Open:** the system prompts (`child.v2`, `parent_help.v1`) and the specs
+    are Claude-written; the user may rewrite the prompts.
+- **App facts:** `llm/knowledge/*.md`, fact sheets written from the code by the
+  owning agents (the settings screen is always «Tənzimləmələr» there). They
+  also list app behaviour that differs from this file, and bugs found in
+  passing.
+- **Kaggle notebook:**
+  - vLLM goes into its own uv venv (Python 3.12) under `/tmp/simart`, and
+    generation runs detached (`llm/generation/run_gen_job.py`); the notebook
+    only polls files. Earlier versions crashed or froze the kernel.
+  - Guided JSON decoding is on.
+  - Settings: `TASKS`, `MODEL`, `FULL_RUN`, `COMPARE`.
+- **Gemma ruled out (2026-12-14):** vLLM refuses `gemma3` in fp16 and the T4
+  has no bf16. Its licence would also make a model trained on its outputs a
+  Gemma "Model Derivative".
+- **What Qwen-32B is good for:** app help is usable with editing. Child chat
+  and safety drafts were often meaningless in Azerbaijani, so **only app_help
+  was drafted** (open: how to build child chat and safety data; options in
+  `llm/README.md`).
+- **Full app_help run (2026-12-15):** a Kaggle commit run, 1,665 drafts in
+  2 h 40 min (~44 tok/s).
+  - Raw download: `llm/data/drafts/full/`.
+  - Re-filtered with extra checks: `llm/data/drafts/full_v2/` has 1,283 kept
+    and 107 flagged, and `review.xlsx` is the reviewer's file.
+  - Every category is at target except wallet_vouchers (55/60).
+  - **Audit** (`llm/data/drafts/full/AUDIT.md`, 54 drafts): about 6% approvable
+    as is, and about 1 in 3 has a wrong or invented app fact.
+  - Review estimate: about 50 hours by someone who knows the app.
+- **Base model to fine-tune:** Qwen3.5-4B (fits one T4) or Qwen3-8B, picked by
+  a first eval after review.
 - `llm/anthropic-authorization-request.md` holds the user's contact details
   and is git-ignored.
 
@@ -2874,6 +2894,6 @@ with `llm/README.md`.
 23. Daily, adaptive mini-games (new content every day, Asan/Orta/Çətin from
     each child's recent results, more XP for harder) — done. See "Adaptive
     daily mini-games" above.
-24. The SİMART LLM — in progress: the dataset pipeline is built and tested,
-    and the next step is the user's Kaggle smoke test. See "SİMART LLM"
-    above.
+24. The SİMART LLM — in progress: 1,283 app-help drafts await human review
+    (`llm/data/drafts/full_v2/review.xlsx`); child chat and safety data still
+    need an approach. See "SİMART LLM" above.

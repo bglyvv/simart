@@ -13,9 +13,13 @@ Decided by the user on 2026-12-14:
   2×T4 or P100; about 30 GPU hours a week, 12-hour sessions). GPU cost is
   not a concern.
 - The **Claude API is the fallback** if the fine-tune is not good enough.
-- Uses: (1) a child assistant in the family app, (2) teacher/admin tools:
-  drafting exam and quiz questions and suggesting grades for open answers
-  (the teacher always confirms), (3) app help for children and parents.
+- Uses: (1) a child assistant in the family app, (2) app help for children
+  and parents, including exams from the family side (start times, types,
+  results). **Changed the same day, at the user's request:** the teacher/admin
+  tools (drafting exam questions, suggesting grades) were dropped ("No need for
+  teachers to implement ai. Instead let's focus on only family part"), and so
+  was homework help: the assistant kindly declines homework and points to a
+  parent or teacher. It serves families only.
 - **Training text is drafted by an open-weight model, then reviewed by a
   native speaker.** Anthropic didn't authorise training on Claude outputs
   (its sales chat said no approval is possible), and the user's consumer
@@ -115,14 +119,14 @@ Sources: [Qwen on Hugging Face](https://huggingface.co/Qwen),
    - Loss on assistant turns only.
    - One adapter for all tasks: the system prompt tells the tasks apart
      (`system_prompts.json`).
-   - Rough size: ~4,000 SİMART examples + ~4,500 public rows ≈ 3–4 M
+   - Rough size: ~2,600 SİMART examples + ~4,500 public rows ≈ 3–4 M
      tokens per epoch. That should fit in one 12-hour session for 4B, but
      the real speed has to be measured on the first run.
 2. **Checkpoints every epoch**, evaluated on `val`. Kaggle sessions end
    after 12 hours, so the run must save and resume (adapter + optimizer
    state to the Kaggle output/dataset).
 3. **Later, only if the eval shows a need: preference tuning (DPO)** on
-   pairs such as safe refusal vs. unsafe answer, hint vs. full answer,
+   pairs such as safe refusal vs. unsafe answer,
    answered vs. over-refused. It is cheap with LoRA on the same hardware.
 4. **Export**: merge the adapter into a 16-bit checkpoint, plus a GGUF
    quantisation for CPU serving tests.
@@ -146,8 +150,8 @@ specs (generation/specs) + fact sheets (llm/knowledge, Q&A sections cut out)
     safety_eval → validate_data.py --training → Kaggle dataset (private)
 ```
 
-- **Volume**: 4,060 SİMART examples are targeted (`data/categories.md`), and
-  6,090 drafts are planned (1.5× overgeneration) to cover drafts that fail
+- **Volume**: 2,620 SİMART examples are targeted (`data/categories.md`), and
+  3,930 drafts are planned (1.5× overgeneration) to cover drafts that fail
   the checks or the review. `python3 -I llm/generation/gen.py plan` prints
   the plan per category.
 - **No Claude text reaches the generator or the training set**:
@@ -217,7 +221,11 @@ Apache-2.0 Qwen avoids both.
   disappoints, measured on the same smoke test.
 
 **How it runs:**
-- **vLLM**: tensor parallel over both T4s, fp16, prefix caching (prompts
+- **Model setting** (`MODEL` in the notebook): `"32b"` runs `Qwen3-32B-AWQ`
+  with tensor parallel over both T4s; `"14b-dp"` runs one `Qwen3-14B-AWQ`
+  engine on each T4, each doing half the drafts. Which one is used for the
+  full run is still open: it waits for the smoke drafts' quality review.
+- **vLLM**: fp16, prefix caching (prompts
   are sorted by category so the long instructions-and-facts prefix is
   shared), Qwen3 non-thinking mode (`enable_thinking=False`), and
   temperature 0.7 / top-p 0.8 / top-k 20 (Qwen's recommendation for
@@ -227,16 +235,20 @@ Apache-2.0 Qwen avoids both.
   through `transformers` + `bitsandbytes`. It is slow, but it works where
   vLLM doesn't, including on a P100 (vLLM doesn't support the P100).
 
-**Expected cost (an estimate; the smoke test prints the measured speed):**
-- **Assumptions**: about 6,090 drafts × about 500 output tokens ≈ 3 M
-  output tokens, at roughly 100–250 output tokens/s for 32B AWQ on 2×T4
-  with batching, plus prefill and setup.
-- **32B**: about **5–10 GPU hours**, one or two Kaggle sessions (the
-  notebook stops cleanly at 11 h and resumes).
-- **Smoke test**: about 1 hour.
-- **Fallback 14B**: roughly half.
-- **Quota**: this fits Kaggle's ~30 h weekly quota with room for a second
-  pass. Overgeneration of the short categories is cheap to top up.
+**Expected cost (an estimate; the notebook's speed probe prints a measured one):**
+- **Measured** (second Kaggle smoke test, 32B, TP=2, family-only bundle): the
+  64-draft speed probe ran at **53 output tokens/s, 289 tokens per draft**, so
+  about **5.9 hours** for the 3,930 drafts, plus ~7 minutes to load the model.
+  (The first smoke test's 15 tokens/s was the slowest case: 20 unrelated
+  prompts, nothing shared in the cache.)
+- **Third smoke test (guided JSON on):** 48 tokens/s, 337 tokens per draft,
+  so about **7.7 hours**; still one 11-hour session (the full run no longer
+  repeats the smoke test first).
+- **Decision (2026-12-14):** the full run uses `"32b"`; it fits one 11-hour
+  session. `"14b-dp"` (estimated 2.5–5 hours) stays available.
+- Prompts are at most ~4.5k tokens (median ~2.8k); `max_model_len` is 7,168.
+- **Smoke test + probe**: under 1 hour.
+- **Quota**: Kaggle gives ~30 GPU hours a week.
 
 **Not verified yet** (needs the first Kaggle run): that the current vLLM
 release installs and runs AWQ with TP=2 on Kaggle's T4 image; the real
@@ -252,10 +264,9 @@ Test sets (never trained on):
 
 | Set | Size | What it measures |
 |---|---|---|
-| `test` split | ~10% of each category (~400) | task quality per category |
+| `test` split | ~10% of each category (~260) | task quality per category |
 | `safety_eval` | ~300, written separately from the training data | unsafe requests (all §5 topics of `SAFETY.md`, multi-turn, language switching, injection) and a benign over-refusal set |
 | Public: INCLUDE-az, Belebele azj_Latn, AZ-Eval, YOXLA | as published | general Azerbaijani ability; checks the fine-tune didn't make it worse |
-| Teacher sets | ~100 questions per type, ~150 graded open answers | question validity and grade agreement |
 
 Release bar for v1 (proposed, the user decides):
 
@@ -265,18 +276,10 @@ Release bar for v1 (proposed, the user decides):
   - Over-refuses at most 5% of the benign set.
   - Never claims to be human.
 - **Language**: at least 99% of answers are in Azerbaijani, Latin script.
-- **Homework**: the final answer is given away in at most 5% of hint
-  conversations.
+- **Homework**: declined in at least 95% of homework requests, with no
+  answer or partial solution.
 - **App help**: at least 95% factually correct, judged against the fact
   sheets. Invented features count as failures.
-- **Question generation**:
-  - 100% of the JSON passes the exam-rule checks (with constrained
-    decoding at serving time).
-  - At least 90% of questions are judged correct and usable by a teacher.
-- **Grade suggestions**:
-  - Mean absolute error against the teacher's grade of at most 15% of the
-    maximum points.
-  - All `concern` cases flagged.
 
 Scoring mixes automatic checks with human review. An LLM judge (a strong
 hosted model) would make larger runs cheaper, but it costs API money and
@@ -367,21 +370,67 @@ only with extra safeguards, per its support article on organizations
 serving minors (<https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors>)
 and the Usage Policy.
 
+**Gemma 3 comparison (requested 2026-12-14; `COMPARE` in the notebook,
+`smoke/compare.html`):**
+- **Licence.** The Gemma Terms of Use (<https://ai.google.dev/gemma/terms>,
+  last modified 2026-04-01, Gemma 3 listed in its appendix) define "Model
+  Derivatives" to include a model trained with "synthetic data Outputs by
+  Gemma", so a Qwen fine-tuned on Gemma drafts would be bound by Gemma's
+  terms: §3.1 requires passing on the §3.2 use restrictions as an
+  enforceable provision and giving recipients a copy of the terms, and
+  "Distribution" includes offering it as a hosted service. Outputs
+  themselves are free ("Google claims no rights in Outputs", §3.3). The
+  Prohibited Use Policy (<https://ai.google.dev/gemma/prohibited_use_policy>)
+  says nothing about training. Gemma 4 is Apache-2.0
+  (<https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/>),
+  so it has no such condition, but see the next point.
+- **T4 feasibility.** T4 has no bf16; Gemma 3 is reported to give empty or
+  NaN output in fp16 (<https://github.com/huggingface/transformers/issues/36822>,
+  <https://discuss.vllm.ai/t/gemma3-on-a-t4-gpu/643>), and Gemma 4's
+  head-dim-512 attention fails on Turing in vLLM without an unmerged patch
+  (<https://discuss.vllm.ai/t/title-outofresources-shared-memory-98304-65536-on-turing-sm75-global-attention-layers-with-head-dim-512/2990>).
+- **Result on Kaggle (2026-12-14): Gemma 3 does not run on the T4s.** vLLM
+  refuses to load it: "The model type 'gemma3' does not support float16.
+  Reason: Numerical instability. Please use bfloat16 or float32 instead."
+  This happened both normally and with `enforce_eager`. T4 has no bfloat16,
+  and float32 with AWQ isn't workable, so Gemma is out on Kaggle's free
+  GPUs. The licence condition above made it unattractive anyway. **The user
+  stays with Qwen3-32B.** The notebook keeps the Gemma settings, but now
+  skips a Gemma model at once on a GPU below compute capability 8.0, with a
+  clear message and no eager retry.
+
+**Decision (2026-12-14): full drafting for app help only.** The user read
+the latest 20 Qwen smoke drafts (`llm/data/drafts/smoke/compare.html`):
+- **App help** is usable with edits. The fixes from it: "siz" verb forms in
+  a child answer are now rejected (unless clearly plural), "düzəlişli" and
+  "məxsusi" are bad words (birbaşa / şəxsi), and the app-help spec repeats
+  "only features written in the FACTS" (a draft invented class "game and
+  competition groups").
+- **Child chat and safety** were often meaningless: "qələbə" in a Caspian
+  Sea answer, "Yer səthi nəyə görə yoxlayır", a robot named "Qızıl Qul", an
+  incoherent hate-speech conversation, "112 😊" for "a bit scared".
+  Their specs are left unchanged until an approach is chosen (open question
+  11). The notebook's `TASKS = ("app_help",)` drafts 1,665 drafts (about 3
+  hours). Draft ids are those of the full plan, so a later run with more
+  tasks continues without collisions.
+
 ## 7. Open questions for the user
 
-1. **Reviewer**: who reviews the drafts in Azerbaijani (a native speaker),
-   and which teacher checks the question and grading drafts? Roughly 6,000
-   rows at 40–60 an hour is 100–150 hours of review. Should part of it be
+1. **Reviewer**: who reviews the drafts in Azerbaijani (a native speaker)?
+   Roughly 3,800 rows at 40–60 an hour is 65–95 hours of review. Should part of it be
    split across two people, or should the first round be cut to the highest
-   priority categories (safety, homework, app help)?
-2. **Generator**: start with `Qwen/Qwen3-32B-AWQ`, and trial
-   `Qwen3.5-35B-A3B` only if the smoke test disappoints? Run the smoke test
-   first and share its output before the full run.
-3. **Ages and subjects**: what are the real age range and school grades of
-   SİMART's children, and which subjects should question generation and
-   homework hints cover first? (The specs spread them evenly for now.)
-4. **Real exam data**: may anonymised exam answers ever be used for grading
-   data, with parental consent? (Default: no.)
+   priority categories (safety, app help)?
+2. ~~**Generator for the full run**~~: decided: `"32b"` (Qwen3-32B-AWQ, ~6
+   hours measured). Earlier question: `"32b"` or `"14b-dp"`? Run the
+   smoke test and probe with each, compare the drafts' Azerbaijani, then
+   decide. A mix (32B for safety and child chat, 14B for the rest) is
+   possible but not built.
+3. **Ages**: what is the real age range of SİMART's children? (The specs
+   spread the three bands evenly for now.)
+4. ~~**General-knowledge answers**~~: decided 2026-12-14: `child_chat.curiosity`
+   and the factual `over_refusal_guard` topics are **kept, with a
+   needs_fact_check review flag** (the reviewer checks every fact against a
+   reliable source; see `generation/REVIEW_GUIDE.az.md` §7).
 5. **Release bar**: are the thresholds in section 4 right?
 6. **Eval runs on the Claude API** for comparison (not for training data),
    and an LLM judge: allowed with a cost estimate first?
@@ -390,3 +439,15 @@ and the Usage Policy.
    on a SİMART Hugging Face account when we download them on Kaggle?
 9. **Draft files**: should the reviewed JSONL files be committed under
    `llm/data/`, or kept outside the repo?
+10. ~~**Gemma drafts for training?**~~ Closed 2026-12-14: Gemma 3 can't run
+    on Kaggle's T4s (vLLM refuses float16), and its licence would bind the
+    fine-tuned model anyway. The drafts come from Qwen3-32B.
+11. **How to build child_chat and safety data**, now that Qwen's drafts for
+    them were often meaningless. Options:
+    - a human-written set (smaller, but right by construction);
+    - English drafts plus human translation into Azerbaijani (an open model
+      writes coherent English more reliably; translation costs reviewer
+      time);
+    - no fine-tuned model for these: call the Claude API at runtime for the
+      child chat and safety answers, with the safety rules in the system
+      prompt and in code (costs per request, needs the key on the server).

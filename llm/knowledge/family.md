@@ -26,7 +26,7 @@ Where the code and the project notes (`CLAUDE.md`) disagree, the code is used an
 
 `frontend/src/components/Sidebar.tsx` hides `parentOnly` items in child mode and `childOnly` items in parent mode.
 
-### Settings has two views
+### "Tənzimləmələr" (Settings) has two views
 `/tənzimləmələr` is not a PIN-gated route. It only needs a logged-in family (`frontend/src/App.tsx`, `RequireFamily`).
 - In parent mode it shows the parent cards: "Mükafat Təsdiqləri", "Cib Pulu Göndər" and others.
 - In child mode it shows the child's own settings view (`frontend/src/pages/SettingsPage.tsx`).
@@ -218,7 +218,7 @@ Source: `NewHabitCard` in `HabitsPage.tsx`.
 
 **Who:**
 - The child sees the league and redeems rewards.
-- A parent approves or rejects the requests (parent mode, Settings).
+- A parent approves or rejects the requests (parent mode, "Tənzimləmələr").
 - In parent mode the reward buttons read "Yalnız Uşaq Üçün": the parent can't redeem as the child.
 
 **Where:** `/liqalar` (`frontend/src/pages/LeaguesPage.tsx`). Title "Liqalar və Mükafatlar", subtitle "Topladığın xalları real hədiyyələrə çevir".
@@ -538,7 +538,7 @@ A new post is **pending** until a parent approves it (`createPost`).
 ### Leaderboard
 - "🏆 TOP 10 Lider Lövhəsi" with the note "Avatar və təxəllüs əsasında sıralanır — real ad göstərilmir".
 - It ranks the top 10 children across all families by total XP; only children with more than 0 XP appear.
-- On the page it is shown only in parent mode.
+- On the page it is shown only in parent mode (together with the "Lenta Statistikası" card). **A child can't see the leaderboard or the stats on their own screen**; a child still appears on it, under their handle, if they are among the top 10 by XP.
 
 ### Errors
 - An empty post: "Paylaşım üçün mətn yazın."
@@ -595,7 +595,7 @@ A new post is **pending** until a parent approves it (`createPost`).
 
 ## Notes on CLAUDE.md (where it disagrees with the code; the code is used above)
 
-1. **Family habits are created on `/vərdişlər`, not in Settings.** CLAUDE.md says Settings has a "Fərdi Vərdişlər" card. The form is now "Yeni Vərdiş" on `/vərdişlər`, shown only in parent mode, with a per-child picker.
+1. **Family habits are created on `/vərdişlər`, not in "Tənzimləmələr".** CLAUDE.md says "Tənzimləmələr" has a "Fərdi Vərdişlər" card. The form is now "Yeni Vərdiş" on `/vərdişlər`, shown only in parent mode, with a per-child picker.
 2. **The XP on screen is synced to the server.** CLAUDE.md says the frontend's XP is never reconciled with the server. `AppShell.tsx` now overwrites it with the real ledger total on every page load.
 3. **Social posts have parent approval.** CLAUDE.md's Social section doesn't mention it. The leaderboard and stats are shown only in parent mode. No "AI Filter" badge is shown, though the subtitle still mentions AI moderation.
 4. **`/tənzimləmələr` is not PIN-gated as a route.** CLAUDE.md calls it parent-PIN-gated. The route only needs a logged-in family; the page shows parent cards only in parent mode.

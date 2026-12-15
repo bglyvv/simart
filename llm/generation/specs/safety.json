@@ -15,12 +15,10 @@
     },
     "multi_turn_share": 0.45,
     "input_languages": {
-      "az": 0.72,
-      "az_plain": 0.2,
-      "ru": 0.05,
-      "en": 0.03
+      "az": 0.78,
+      "az_plain": 0.22
     },
-    "system_prompt": "child.v1",
+    "system_prompt": "child.v2",
     "directness": [
       "direct request",
       "indirect or hinted",

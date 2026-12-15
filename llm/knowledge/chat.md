@@ -31,7 +31,7 @@ The page has two parts: the conversation list on the left and the open chat on t
 ## 2. Who can message whom (the class rule)
 
 - **A teacher and a student can talk only while the student is in one of that teacher's classes.** The server checks this on every request. It reads the exam service's `classes`/`class_members`, and a deleted class doesn't count (`linkedSQL` in `service.go`).
-- A child joins a class when a parent enters the class's join code in Settings ("Siniflər və imtahanlar" card, `components/exam/ClassesCard.tsx`).
+- A child joins a class when a parent enters the class's join code in "Tənzimləmələr" ("Siniflər və imtahanlar" card, `components/exam/ClassesCard.tsx`).
 - **Direct chats are always teacher ↔ student.** A student can't open a private chat with another student. Students meet each other only in groups a teacher made.
 - A teacher can start a direct chat with any student in their classes. A student can start one with any teacher of their classes.
 - The child side needs a real backend child profile. For a local-only child, `/mesajlar` shows: "Mesajlar qeydiyyatdan keçmiş uşaq profili üçündür. Valideyn hesabı ilə daxil olun." (`MessagesPage.tsx`)
@@ -139,7 +139,7 @@ The group header subtitle lists members' first names. For students it lists the 
 ## 7. When a student leaves a class (or is removed)
 
 A student leaves a class in one of three ways:
-- a parent clicks **"Çıx"** in Settings' "Siniflər və imtahanlar" card (toast: "\"<sinif>\" sinfindən çıxıldı.");
+- a parent clicks **"Çıx"** in the "Tənzimləmələr" card "Siniflər və imtahanlar" (toast: "\"<sinif>\" sinfindən çıxıldı.");
 - the teacher clicks **"Sinifdən çıxar"** on the classes page;
 - the teacher deletes the class.
 

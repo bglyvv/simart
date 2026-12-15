@@ -25,6 +25,45 @@ UNIT_START_RE = re.compile(r"^\s*(- |\* |\d+\. |\||#)")
 CLAUDE_PAREN_RE = re.compile(r"\s*\([^()]*CLAUDE\.md[^()]*\)")
 
 
+def drop_units(lines, pattern):
+    """Drops every paragraph, list item or table row whose text matches pattern."""
+    out, unit = [], []
+
+    def flush():
+        if unit:
+            if not pattern.search("\n".join(unit)):
+                out.extend(unit)
+            unit.clear()
+
+    for line in lines:
+        if not line.strip():
+            flush()
+            out.append(line)
+        elif UNIT_START_RE.match(line) and not line.lstrip().startswith("#"):
+            flush()
+            unit.append(line)
+        elif line.lstrip().startswith("#"):
+            flush()
+            out.append(line)
+        else:
+            unit.append(line)
+    flush()
+    clean = []
+    for line in out:
+        if line.strip() or (clean and clean[-1].strip()):
+            clean.append(line)
+    return clean
+
+
+# Teacher and admin routes: the assistant talks only with children and parents, so the units of
+# fact text that tell someone to open these screens are left out of the generator's FACTS.
+STAFF_ROUTE_RE = re.compile(r"(?<![\w/])/(muellim|admin)(?![\w-])|(?<![\w/])/(muellim|admin)/")
+
+
+def drop_staff_routes(text):
+    return "\n".join(drop_units(text.split("\n"), STAFF_ROUTE_RE))
+
+
 def drop_claude_notes(lines):
     """Removes notes about CLAUDE.md (the project's handoff notes) from fact text:
     a parenthetical that mentions it is cut out; any paragraph, list item or table
@@ -141,3 +180,30 @@ def gather(selectors, cap=None):
 def knowledge_corpus():
     """All fact-sheet text, for the app-help hallucination guard."""
     return "\n".join(p.read_text(encoding="utf-8") for p in sorted((LLM_DIR / "knowledge").glob("*.md")))
+
+
+# UI texts in the fact sheets carry placeholders (<sinif>, {Ad}, <title>). The generator copied them into
+# answers, so in the prompt they become plain English descriptions in square brackets; the generator is told
+# to put a real value there. (The validator still rejects a copied placeholder, and "[the ...]" text.)
+PLACEHOLDER_WORDS = {
+    "the item's name": ["title"], "a name": ["ad", "name", "yeni ad"], "the old name": ["köhnə ad"],
+    "a date": ["date"], "a number": ["n", "k", "total", "done"], "the level": ["level", "tier"],
+    "the game's name": ["game"], "the age": ["yaş"], "the class name": ["sinif", "class"],
+    "the reward's name": ["reward"], "the XP amount": ["xp"], "the amount in AZN": ["azn"],
+    "the video's title": ["video title", "video"], "the skill": ["skill"], "the points": ["bal", "maks"],
+    "the PIN": ["pin"], "the code": ["kod"], "the child's name": ["uşaq", "child"],
+    "the teacher's name": ["müəllim", "teacher", "teacher name"], "the question": ["sual"],
+    "the topic": ["mövzu", "topic"], "the campaign": ["campaign"], "the limit": ["threshold"],
+    "the avatar": ["emoji", "avatar"], "the reason": ["reason"], "the site": ["site"], "the version": ["version"],
+    "the period": ["period", "previous period"], "an id": ["id", "childid", "familyid", "examid", "attemptid"],
+}
+_PH_LOOKUP = {w: desc for desc, words in PLACEHOLDER_WORDS.items() for w in words}
+UI_PLACEHOLDER_RE = re.compile(r"<([^\W\d][\w ]{0,28})>|\{([^\W\d][\w ]{0,28})\}")
+
+
+def describe_placeholders(text):
+    """'Mükafat təsdiqləndi: <title>' -> 'Mükafat təsdiqləndi: [the item's name]'."""
+    def sub(m):
+        key = (m.group(1) or m.group(2)).strip().casefold()
+        return f"[{_PH_LOOKUP.get(key, 'a value')}]"
+    return UI_PLACEHOLDER_RE.sub(sub, text)

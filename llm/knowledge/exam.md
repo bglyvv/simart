@@ -21,7 +21,7 @@ exam points, "xal" = quiz points.
 |---|---|---|
 | Admin (SİMART) | create/edit exams and quizzes, assign exams to **all children** (optional age range), see results, release results, grade open answers, host live quizzes, manage teacher accounts | `/admin/exams` (tabs "İmtahanlar" / "Viktorinalar", `?tab=quiz`), `/admin/grading`, `/admin/teachers`, host screen `/admin/quiz/:sessionId` |
 | Teacher ("Müəllim") | same authoring, but assigns exams **only to their own classes**; creates and manages classes; grades; hosts quizzes | `/muellim` ("İmtahanlar"), `/muellim/viktorinalar`, `/muellim/sinifler`, `/muellim/qiymetlendirme`, host screen `/muellim/quiz/:sessionId`; login `/muellim/giris` |
-| Parent | joins a child to a class with the code, leaves a class, sees the child's latest results | Settings (`/tənzimləmələr`), card "Siniflər və imtahanlar" (`components/exam/ClassesCard.tsx`) |
+| Parent | joins a child to a class with the code, leaves a class, sees the child's latest results | "Tənzimləmələr" (`/tənzimləmələr`), card "Siniflər və imtahanlar" (`components/exam/ClassesCard.tsx`) |
 | Child | takes teacher (class) exams in the family app; takes admin exams in the İmtahan paneli | `/imtahanlar`, `/imtahanlar/:assignmentId`; `/imtahan-paneli`, `/imtahan-paneli/:assignmentId` |
 | Anonymous quiz player | joins a live quiz with a PIN or QR, no account | `/quiz`, `/quiz/:pin` |
 
@@ -209,7 +209,7 @@ Join code format (`model.go`): 6 characters from
 unique. Typed codes are upper-cased and spaces and dashes are removed, so
 "abc-123" style input works and lower case works.
 
-### Parent side — Settings card "Siniflər və imtahanlar" (`components/exam/ClassesCard.tsx`)
+### Parent side — "Tənzimləmələr" (Settings) card "Siniflər və imtahanlar" (`components/exam/ClassesCard.tsx`)
 
 - Text: "Müəllimin verdiyi sinif kodunu daxil edin — sinfin imtahanları
   uşağın "İmtahanlar" bölməsində görünəcək."
@@ -223,7 +223,7 @@ unique. Typed codes are upper-cased and spaces and dashes are removed, so
   includes both class and admin exams (no source filter).
 - Errors: "Bu kodla sinif tapılmadı." (404, wrong or deleted code), "Uşaq
   tapılmadı.", "Uşaq bu sinifdə deyil." (leaving a class the child isn't in).
-- The Settings page is behind the parent PIN.
+- The "Tənzimləmələr" page is behind the parent PIN.
 - Parents never see the class's join code in this list.
 
 Effects: a class member sees the class's assignments. After leaving (or being
@@ -333,6 +333,10 @@ an attempt in progress).
   HH:MM:SS". On the exam's own page: "İmtahanın başlamasına qalıb" with a big
   countdown and "Vaxt çatanda imtahan avtomatik açılacaq"; "Başla" is
   disabled. At zero the page reloads the list itself and "Başla" turns on.
+- **The exam does not start by itself.** "Avtomatik açılacaq" means it becomes
+  available: at zero "Başla" turns on, and the child presses "Başla" to start.
+  The exam's own timer starts only then. "Başlamağa HH:MM:SS" is a live
+  countdown (hours, minutes, seconds left), not a fixed text.
 - The countdown uses the server's `startsInMs`, so a wrong device clock
   doesn't matter.
 - Starting early is refused: 409 "İmtahan hələ başlamayıb."

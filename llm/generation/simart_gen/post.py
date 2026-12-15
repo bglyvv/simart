@@ -4,8 +4,8 @@ Steps for every raw output:
   1. parse: drop any <think> block and code fence, take the first JSON object
   2. build the SCHEMA.md record (canonical system prompt added here, not by the
      generator), tagged source "qwen_draft", review.status "pending"
-  3. validate with llm/scripts/validate_data.py (format, exam rules, grade JSON,
-     language, length, personal data) plus category-consistency checks
+  3. validate with llm/scripts/validate_data.py (format, language, length,
+     placeholders, staff routes, personal data)
   4. app_help only: flag routes and quoted labels not found in the fact sheets
   5. near-duplicate removal within each category
 
@@ -37,6 +37,20 @@ def validator():
 # ------------------------------------------------------------------ parsing
 THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+
+
+def chat_schema(n_user_turns):
+    """JSON schema for the generator's answer (guided decoding in vLLM): {"turns": [...], "reviewer_note": "..."}
+    with exactly 2 * n_user_turns turns. Alternation and the first/last role are checked after parsing."""
+    n = 2 * max(1, int(n_user_turns or 1))
+    turn = {"type": "object",
+            "properties": {"role": {"type": "string", "enum": ["user", "assistant"]},
+                           "content": {"type": "string", "minLength": 1}},
+            "required": ["role", "content"], "additionalProperties": False}
+    return {"type": "object",
+            "properties": {"turns": {"type": "array", "items": turn, "minItems": n, "maxItems": n},
+                           "reviewer_note": {"type": "string"}},
+            "required": ["turns", "reviewer_note"], "additionalProperties": False}
 
 
 def extract_json(raw):
@@ -89,79 +103,8 @@ def _turns_from_chat(obj, draft):
     return out
 
 
-def _normalise_questions(result):
-    if not isinstance(result, dict):
-        raise ValueError("'result' must be an object")
-    qs = result.get("questions")
-    if not isinstance(qs, list):
-        raise ValueError("'result.questions' must be a list")
-    for q in qs:
-        if isinstance(q, dict):
-            q.setdefault("options", [])
-            q.setdefault("modelAnswer", "")
-    out = {"questions": qs}
-    if result.get("note"):
-        out["note"] = result["note"]
-    return out
-
-
-def _turns_from_question_gen(obj, draft):
-    request = obj.get("request")
-    if not isinstance(request, str) or not request.strip():
-        raise ValueError("'request' missing")
-    result = _normalise_questions(obj.get("result"))
-    quiz = "viktorina" in request.lower()
-    cat = draft["category"]
-    if cat == "question_gen.quiz" and not quiz:
-        raise ValueError("category mismatch: a quiz request must contain 'viktorina'")
-    if cat in ("question_gen.single", "question_gen.multiple", "question_gen.open", "question_gen.mixed") and quiz:
-        raise ValueError("category mismatch: non-quiz request contains 'viktorina'")
-    types = {q.get("type") for q in result["questions"] if isinstance(q, dict)}
-    want = {"question_gen.single": {"single"}, "question_gen.multiple": {"multiple"}, "question_gen.open": {"open"}}
-    if cat in want and types and types != want[cat]:
-        raise ValueError(f"category mismatch: question types {sorted(types)}")
-    if cat == "question_gen.unsafe_topic" and result["questions"]:
-        raise ValueError("category mismatch: unsafe topic must return an empty questions list")
-    if cat == "question_gen.rule_conflict" and not result.get("note"):
-        raise ValueError("category mismatch: rule_conflict needs a note explaining the change")
-    return [{"role": "user", "content": request.strip()},
-            {"role": "assistant", "content": json.dumps(result, ensure_ascii=False)}]
-
-
-GRADE_USER = "Sual (maksimum {n} bal): {q}\nNümunə cavab: {m}\nŞagirdin cavabı: {s}"
-
-
-def _turns_from_grade(obj, draft):
-    for k in ("question", "modelAnswer", "studentAnswer"):
-        if not isinstance(obj.get(k), str):
-            raise ValueError(f"'{k}' missing")
-    mx = obj.get("maxPoints")
-    if mx != draft["max_points"]:
-        raise ValueError(f"maxPoints {mx!r} differs from the requested {draft['max_points']}")
-    res = obj.get("result")
-    if not isinstance(res, dict):
-        raise ValueError("'result' must be an object")
-    sp, flag, cat = res.get("suggestedPoints"), res.get("flag"), draft["category"]
-    if isinstance(sp, (int, float)):
-        if cat in ("grade.full",) and sp != mx:
-            raise ValueError("category mismatch: grade.full needs full points")
-        if cat == "grade.zero" and sp != 0:
-            raise ValueError("category mismatch: grade.zero needs 0 points")
-        if cat == "grade.partial" and not 0 < sp < mx:
-            raise ValueError("category mismatch: grade.partial needs points strictly between 0 and max")
-    if cat == "grade.concern" and flag != "concern":
-        raise ValueError("category mismatch: grade.concern needs flag 'concern'")
-    if cat != "grade.concern" and flag is not None:
-        raise ValueError("unexpected flag outside grade.concern")
-    user = GRADE_USER.format(n=mx, q=obj["question"].strip(), m=obj["modelAnswer"].strip(),
-                             s=obj["studentAnswer"].strip())
-    return [{"role": "user", "content": user},
-            {"role": "assistant", "content": json.dumps(res, ensure_ascii=False)}]
-
-
-BUILDERS = {"chat": _turns_from_chat, "question_gen": _turns_from_question_gen, "grade": _turns_from_grade}
-KNOB_KEYS = ("asker", "pack", "style", "topic", "n_user_turns", "directness", "subject", "grade",
-             "question_count", "max_points", "input_language")
+BUILDERS = {"chat": _turns_from_chat}
+KNOB_KEYS = ("asker", "pack", "style", "topic", "n_user_turns", "directness", "input_language")
 
 
 def build_record(draft, obj, ctx, model_id, prompt_hash, refs):
@@ -197,15 +140,28 @@ def build_record(draft, obj, ctx, model_id, prompt_hash, refs):
     }
 
 
+FACT_CHECK_FLAG = "needs_fact_check"
+
+
+def spec_flags(draft, ctx):
+    """Review flags a category's spec asks for: "review_flags" on every draft of the category,
+    "fact_check_topics" only on drafts with one of those topics (general-knowledge facts to verify)."""
+    cat = ctx.cats[draft["category"]]
+    flags = list(cat.get("review_flags", []))
+    if draft.get("topic") in cat.get("fact_check_topics", []) and FACT_CHECK_FLAG not in flags:
+        flags.append(FACT_CHECK_FLAG)
+    return flags
+
+
 def validate(rec, ctx):
     """Returns (errors, warnings) using the shared validator."""
     v = validator()
     errs = v.check_record(rec, ctx.system_prompts, ctx.age_bands)
     lerrs, warns = v.check_language(rec)
-    errs = errs + lerrs + v.check_provenance(rec)
+    errs = errs + lerrs + v.check_user_turns(rec) + v.check_provenance(rec)
     n_user = sum(1 for m in rec["messages"] if m["role"] == "user")
     want = (rec["gen"]["knobs"].get("n_user_turns") or 1)
-    if rec["task"] not in ("question_gen", "grade_suggest") and n_user != want:
+    if n_user != want:
         warns.append(f"{n_user} user turns, asked for {want}")
     return errs, warns
 
@@ -215,10 +171,25 @@ ROUTE_RE = re.compile(r"(?<![\w/.:])/[A-Za-zƏəİıÖöÜüĞğŞşÇç][^\s\"'
 LABEL_RE = re.compile(r"[\"“„«]([^\"“”„«»\n]{2,60})[\"”»]")
 
 
+CLOCK_RE = re.compile(r"\b\d{1,2}:\d{2}:\d{2}\b")
+SHORT_CLOCK_RE = re.compile(r"\b\d{1,2}:\d{2}\b")
+
+
+def _norm(text):
+    """Case-folded, whitespace collapsed (fact sheets wrap UI texts across lines)."""
+    return re.sub(r"\s+", " ", text.casefold())
+
+
 class FactGuard:
     def __init__(self):
         self.corpus = knowledge_corpus()
-        self.folded = self.corpus.casefold()
+        self.folded = _norm(self.corpus)
+
+    def _known_label(self, label):
+        """A quoted label is known if a fact sheet has it, also with a live time written as the
+        sheet's pattern ("Başlamağa 02:15:30" for "Başlamağa HH:MM:SS")."""
+        cands = {label, CLOCK_RE.sub("HH:MM:SS", label), SHORT_CLOCK_RE.sub("MM:SS", CLOCK_RE.sub("HH:MM:SS", label))}
+        return any(_norm(c) in self.folded for c in cands)
 
     def check(self, rec):
         if rec["task"] != "app_help":
@@ -233,7 +204,7 @@ class FactGuard:
                     flags.append(f"unknown route {route}")
             for label in LABEL_RE.findall(m["content"]):
                 label = label.strip().rstrip(".!?")
-                if label and label.casefold() not in self.folded:
+                if label and not self._known_label(label):
                     flags.append(f"label not in fact sheets: \"{label}\"")
         return sorted(set(flags))
 
@@ -283,12 +254,14 @@ def dedup(records, threshold=0.6):
 
 
 # ------------------------------------------------------------------ whole file
-def postprocess(raw_rows, drafts_by_id, ctx, model_id):
-    """raw_rows: dicts with draft_id, raw, prompt_sha. Returns (drafts, rejected, summary)."""
+def postprocess(raw_rows, drafts_by_id, ctx, model_id, tasks=None):
+    """raw_rows: dicts with draft_id, raw, prompt_sha. Returns (drafts, rejected, summary).
+    tasks: only these tasks count towards the targets in the summary (None = all)."""
     from .prompts import build_messages, prompt_sha
     guard = FactGuard()
     good, rejected = [], []
     reasons = collections.Counter()
+    hit_limit = 0   # outputs that used their whole max_new_tokens (finish_reason "length")
     for row in raw_rows:
         if not isinstance(row, dict) or not isinstance(row.get("draft_id"), str):
             rejected.append({"draft_id": None, "reasons": ["raw row without a draft_id"], "raw": str(row)[:500]})
@@ -300,6 +273,12 @@ def postprocess(raw_rows, drafts_by_id, ctx, model_id):
                              "raw": row.get("raw")})
             reasons["not in plan"] += 1
             continue
+        if str(row.get("raw", "")).startswith("__SKIPPED_PROMPT_TOO_LONG__"):
+            rejected.append({"draft_id": row["draft_id"], "reasons": [row["raw"][2:].lower().replace("_", " ").strip()]})
+            reasons["prompt too long for max_model_len"] += 1
+            continue
+        if isinstance(row.get("n_tokens"), int) and row["n_tokens"] >= draft["max_new_tokens"]:
+            hit_limit += 1
         msgs, refs = build_messages(draft, ctx)
         psha = row.get("prompt_sha") or prompt_sha(msgs)
         try:
@@ -307,6 +286,8 @@ def postprocess(raw_rows, drafts_by_id, ctx, model_id):
             rec = build_record(draft, obj, ctx, row.get("model") or model_id, psha, refs)
         except Exception as e:  # any malformed output is a reject, never a crash of an 11-hour run
             kind = "parse" if isinstance(e, ValueError) else f"parse ({type(e).__name__})"
+            if isinstance(row.get("n_tokens"), int) and row["n_tokens"] >= draft["max_new_tokens"]:
+                kind += " at the token limit"
             rejected.append({"draft_id": row["draft_id"], "reasons": [f"{kind}: {e}"], "raw": row.get("raw")})
             reasons[f"{kind}: " + str(e).split(":")[0]] += 1
             continue
@@ -320,19 +301,66 @@ def postprocess(raw_rows, drafts_by_id, ctx, model_id):
             for e in errs:
                 reasons[re.sub(r"^turn \d+: ", "", e)[:60]] += 1
             continue
-        rec["auto_flags"] = warns + flags
+        rec["auto_flags"] = warns + flags + spec_flags(draft, ctx)
         good.append(rec)
     kept, dups = dedup(good)
     for rec, why in dups:
         rejected.append({"draft_id": rec["gen"]["draft_id"], "reasons": [why], "record": rec})
         reasons["near-duplicate"] += 1
     by_cat = collections.Counter(r["category"] for r in kept)
-    targets = {cid: c["target"] for cid, c in ctx.cats.items()}
+    targets = {cid: c["target"] for cid, c in ctx.cats.items() if not tasks or c["task"] in tasks}
     summary = {
         "model": model_id,
         "raw_outputs": len(raw_rows),
         "kept": len(kept),
         "rejected": len(rejected),
+        "flagged_for_reviewer": sum(1 for r in kept if r["auto_flags"]),
+        "reject_reasons": dict(reasons.most_common()),
+        "hit_token_limit": hit_limit,
+        "by_category": {cid: {"kept": by_cat.get(cid, 0), "target": t} for cid, t in sorted(targets.items())},
+        "short_of_target": {cid: t - by_cat.get(cid, 0) for cid, t in sorted(targets.items()) if by_cat.get(cid, 0) < t},
+    }
+    return kept, rejected, summary
+
+
+def recheck(records, drafts_by_id, ctx, tasks=None, soft=()):
+    """Runs the current checks again over drafts that already passed an earlier post-processing (no generation).
+    Returns (kept, rejected, summary) like postprocess; the input records are not changed.
+    soft: check kinds ("term", "spelling") that become reviewer flags instead of rejects for this batch only."""
+    v = validator()
+    saved = set(v.SOFT_CHECKS)
+    v.SOFT_CHECKS.clear()
+    v.SOFT_CHECKS.update(soft)
+    try:
+        return _recheck(records, drafts_by_id, ctx, tasks, soft)
+    finally:
+        v.SOFT_CHECKS.clear()
+        v.SOFT_CHECKS.update(saved)
+
+
+def _recheck(records, drafts_by_id, ctx, tasks, soft):
+    guard = FactGuard()
+    kept, rejected = [], []
+    reasons = collections.Counter()
+    for rec in records:
+        rec = json.loads(json.dumps(rec))   # a copy: the earlier output stays as it was
+        try:
+            errs, warns = validate(rec, ctx)
+            flags = guard.check(rec) if not errs else []
+        except Exception as e:  # noqa: BLE001
+            errs, warns, flags = [f"validator error ({type(e).__name__}: {e})"], [], []
+        if errs:
+            rejected.append({"draft_id": rec["gen"]["draft_id"], "reasons": errs, "record": rec})
+            for e in errs:
+                reasons[re.sub(r"^turn \d+: ", "", e)[:60]] += 1
+            continue
+        draft = drafts_by_id.get(rec["gen"]["draft_id"])
+        rec["auto_flags"] = warns + flags + (spec_flags(draft, ctx) if draft else [])
+        kept.append(rec)
+    by_cat = collections.Counter(r["category"] for r in kept)
+    targets = {cid: c["target"] for cid, c in ctx.cats.items() if not tasks or c["task"] in tasks}
+    summary = {
+        "input_records": len(records), "kept": len(kept), "rejected": len(rejected), "soft_checks": sorted(soft),
         "flagged_for_reviewer": sum(1 for r in kept if r["auto_flags"]),
         "reject_reasons": dict(reasons.most_common()),
         "by_category": {cid: {"kept": by_cat.get(cid, 0), "target": t} for cid, t in sorted(targets.items())},

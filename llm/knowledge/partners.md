@@ -20,7 +20,7 @@ child gets after a redeem or donation that is tied to a partner.
 ### Who and where
 - **Child**, on the Leagues page `/liqalar`, section "Mükafat Mağazası" (reward store), and on the
   Wallet page `/cüzdan`, donation campaigns (button "{N} XP İanə Et").
-- **Parent**, on the PIN-protected Settings page `/tənzimləmələr`, card "Mükafat Təsdiqləri".
+- **Parent**, on the PIN-protected "Tənzimləmələr" page `/tənzimləmələr`, card "Mükafat Təsdiqləri".
 - Only for a child whose family has a real backend account (the page's backend mode). A local-only
   child (no account) never gets a voucher.
 
@@ -53,7 +53,7 @@ child gets after a redeem or donation that is tied to a partner.
 - A reward voucher can be handed over ("fulfilled") **only after a parent approves the
   redemption**. Rule: `fulfillVoucher` in `backend/internal/partners/partners.go` reads
   `reward_redemptions.status` and requires `approved`.
-- The parent approves in Settings, card "Mükafat Təsdiqləri" (text: "Uşağınızın mükafat
+- The parent approves in "Tənzimləmələr", card "Mükafat Təsdiqləri" (text: "Uşağınızın mükafat
   mağazasından etdiyi sorğular — təsdiqlədikdə xal geri qaytarılmır, ləğv etdikdə xal geri
   qaytarılır."), with a check (approve) and an X (reject) button per request. Toasts: "Mükafat
   təsdiqləndi." / "Mükafat ləğv edildi, XP geri qaytarıldı." The card hides itself when nothing is

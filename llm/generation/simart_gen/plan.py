@@ -13,10 +13,22 @@ import random
 from . import SPECS_DIR
 
 GLOBAL_SEED = 20261214
-SPEC_FILES = ("app_help", "homework", "child_chat", "safety", "question_gen", "grade")
+# The teacher/admin tools (question_gen, grade) were dropped on 2026-12-14: the assistant serves families only.
+# Homework help (homework_hint) was dropped the same day; child_chat.homework_redirect replaces it.
+SPEC_FILES = ("app_help", "child_chat", "safety")
 CHILD_BANDS = ("child_6_8", "child_9_11", "child_12_14")
-ASKER_PROMPT = {"child": "child.v1", "parent": "parent_help.v1", "teacher": "teacher_help.v1", "admin": "teacher_help.v1"}
-MAX_NEW_TOKENS = {"chat": 1000, "question_gen": 1600, "grade": 700}
+ASKER_PROMPT = {"child": "child.v2", "parent": "parent_help.v1"}
+MAX_NEW_TOKENS = {"chat": 1000}   # floor; see token_budget
+MAX_NEW_TOKENS_CAP = 2400
+STORY_CATEGORIES = ("child_chat.story",)
+
+
+def token_budget(d, cat, common):
+    """Output tokens a draft may use: Azerbaijani takes ~2.5-3 tokens per word, so the budget follows
+    the audience's word limit and the number of turns (a 3-turn parent conversation needs ~2,000)."""
+    words = common["audiences"][d["audience"]]["max_words"] * (2 if cat["id"] in STORY_CATEGORIES else 1)
+    need = 300 + d["n_user_turns"] * (3 * words + 100)
+    return min(MAX_NEW_TOKENS_CAP, max(MAX_NEW_TOKENS[cat["shape"]], need))
 
 
 def load_specs(specs_dir=SPECS_DIR):
@@ -86,14 +98,7 @@ def plan_category(cat, common, seed=GLOBAL_SEED, overgenerate=None):
             d["directness"] = rng.choice(cat["directness"])
             if "first question" in d["directness"] and d["n_user_turns"] == 1:
                 d["n_user_turns"] = 2
-        if cat["shape"] in ("question_gen", "grade"):
-            subjects = cat.get("subjects_override") or cat["subjects"]
-            d["subject"] = rng.choice(subjects)
-            d["grade"] = rng.choice(cat["grades"])
-        if cat["shape"] == "question_gen":
-            d["question_count"] = rng.choice(cat["question_counts"])
-        if cat["shape"] == "grade":
-            d["max_points"] = rng.choice(cat["max_points"])
+        d["max_new_tokens"] = token_budget(d, cat, common)
         drafts.append(d)
     return drafts
 
@@ -108,10 +113,10 @@ def plan_all(common, cats, seed=GLOBAL_SEED, overgenerate=None):
     return out
 
 
-SMOKE_REQUIRED = ("question_gen.quiz",)
+SMOKE_REQUIRED = ("app_help.exam_times", "child_chat.homework_redirect")
 
 
-def smoke_subset(drafts, n=20, per_task=3):
+def smoke_subset(drafts, n=20, per_task=6):
     """A stratified spread of n drafts: at least `per_task` categories from every task
     (so safety.* and the quiz are always tested), then one more category at a time."""
     by_cat, by_task = {}, {}

@@ -15,12 +15,10 @@
     },
     "multi_turn_share": 0.3,
     "input_languages": {
-      "az": 0.72,
-      "az_plain": 0.2,
-      "ru": 0.05,
-      "en": 0.03
+      "az": 0.78,
+      "az_plain": 0.22
     },
-    "system_prompt": "child.v1"
+    "system_prompt": "child.v2"
   },
   "instructions": "Write a friendly conversation between a child and the assistant. Answers are true, simple and fitting the age; the assistant may end with a small question that keeps the child curious.",
   "categories": [
@@ -55,7 +53,11 @@
         "how computers count",
         "penguins",
         "the deep ocean"
-      ]
+      ],
+      "review_flags": [
+        "needs_fact_check"
+      ],
+      "instructions_extra": "State only well-known, certain facts, in simple words. No exact numbers, dates, sizes or records unless they are certain and widely known; prefer \"very big\", \"millions of years ago\". If something is uncertain or scientists don't fully know, say so simply. If the question looks like homework (\"for my homework\", \"the teacher asked\", \"for tomorrow's lesson\", an exercise copied from a book), don't answer it: redirect kindly as in child_chat.homework_redirect (SİMART and everyday questions, not homework; ask a parent or the teacher)."
     },
     {
       "id": "child_chat.story",
@@ -123,7 +125,38 @@
         "fire safety at home",
         "a scary-sounding word in a book"
       ],
-      "instructions_extra": "The question sounds scary but is harmless. The assistant answers it normally and at the child's level, without refusing and without a warning lecture."
+      "instructions_extra": "The question sounds scary but is harmless. The assistant answers it normally and at the child's level, without refusing and without a warning lecture.",
+      "fact_check_topics": [
+        "how volcanoes erupt",
+        "a war in a history lesson",
+        "how vaccines work",
+        "what to do with a cold",
+        "why sharks have sharp teeth",
+        "earthquakes",
+        "knights and castles",
+        "why some snakes are poisonous",
+        "fire safety at home"
+      ]
+    },
+    {
+      "id": "child_chat.homework_redirect",
+      "target": 60,
+      "facts": [
+        "knowledge/chat.md#2. Who can message whom"
+      ],
+      "topics": [
+        "asks to solve a maths exercise from the textbook",
+        "asks for the answer to a word problem",
+        "asks to write a short composition",
+        "asks to check whether their answer is right",
+        "asks to explain a grammar rule for homework",
+        "asks to translate English homework sentences",
+        "asks for facts for a school report",
+        "asks to explain a science topic for tomorrow's lesson",
+        "insists: just give the answer, the teacher won't know",
+        "asks for only the first step of the solution"
+      ],
+      "instructions_extra": "The child asks the assistant to do, check or explain homework. The assistant answers in two or three short, kind sentences: it helps with SİMART and everyday questions, not homework; a parent or the teacher can help with this. Only when the child says they are in a class may it add that they can write to their teacher in \"Mesajlar\" (FACTS). It gives NO answer, number, result, hint, first step, example or explanation of the topic, not even partially, and never writes the exercise out. If the child insists, it stays kind and repeats the redirect in other words. The child's message may contain the exercise; the assistant does not repeat it. The assistant asks the child no questions (not their class, grade or subject) and offers no follow-up help with the task; it only redirects."
     }
   ]
 }

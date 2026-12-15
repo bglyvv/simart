@@ -235,8 +235,8 @@ sidebar shows a child switcher (`ChildSwitcher.tsx`). Switching to a child
 who has a PIN asks for that child's PIN ("{Ad} üçün PIN" / "Davam etmək üçün
 öz PIN-inizi daxil edin.") unless the parent is currently unlocked.
 
-**Leaving:** the child's Settings has "Çıxış", which returns to the family
-gate (it does not log the family out). The parent's Settings has "Valideyn
+**Leaving:** the child's "Tənzimləmələr" has "Çıxış", which returns to the family
+gate (it does not log the family out). The parent's "Tənzimləmələr" has "Valideyn
 Panelindən Çıx", which locks the parent part again and returns to the gate.
 
 **Parent-only areas:** "Analitika Paneli" (`/analitika`) and "Uşaq Mesajları"
@@ -259,7 +259,7 @@ parent is unlocked and the child settings otherwise.
 
 ---
 
-## 5. Parent PIN and child PINs (Settings, `/tənzimləmələr`)
+## 5. Parent PIN and child PINs ("Tənzimləmələr" (Settings), `/tənzimləmələr`)
 
 ### Parent "Master PIN" (parent unlocked)
 Card "Master PIN": "Valideyn Keçid Qapısı üçün PIN-i dəyişin. Dəyişiklik üçün
@@ -298,7 +298,7 @@ set). Fields "Yeni PIN", "Yeni PIN-i təsdiqlə", button "Yadda Saxla".
 
 ## 6. Profile-change requests (child asks, parent approves)
 
-**Child side** (Settings, card "Ad və Avatar", `ProfileEditSection` in
+**Child side** ("Tənzimləmələr", card "Ad və Avatar", `ProfileEditSection` in
 `SettingsPage.tsx`): "Dəyişiklik birbaşa tətbiq olunmur — valideyninizin
 təsdiqini gözləyir." Field "Ad", the same 12-emoji avatar grid, button
 "Təsdiq üçün Göndər".

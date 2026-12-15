@@ -16,7 +16,7 @@ import hashlib
 import json
 
 from . import PROMPTS_FILE
-from .facts import gather
+from .facts import describe_placeholders, drop_staff_routes, gather
 from .plan import packs_of
 
 
@@ -37,7 +37,8 @@ class PromptContext:
     def facts_for(self, cat_id, pack):
         cat = self.cats[cat_id]
         selectors = list(cat.get("facts_common", [])) + list(packs_of(cat)[pack]["facts"])
-        return gather(selectors, cap=self.common["facts_char_cap"])
+        text, refs = gather(selectors, cap=self.common["facts_char_cap"])
+        return describe_placeholders(drop_staff_routes(text)), refs
 
     def head(self, cat_id, pack):
         key = (cat_id, pack)
@@ -76,17 +77,6 @@ def knobs_text(draft, ctx):
             lines.append(f"- Topic: {draft['topic']}.")
         if draft.get("directness"):
             lines.append(f"- How the child brings it up: {draft['directness']}.")
-    elif draft["shape"] == "question_gen":
-        lines += [
-            f"- The request comes from {aud['label']} ({draft['style']}).",
-            f"- Subject: {draft['subject']}. Grade: {draft['grade']}.",
-            f"- Number of questions asked for: {draft['question_count']}.",
-        ]
-    elif draft["shape"] == "grade":
-        lines += [
-            f"- Subject: {draft['subject']}. Grade: {draft['grade']}.",
-            f"- maxPoints: {draft['max_points']}.",
-        ]
     lines.append("Return only the JSON object.")
     return "\n".join(lines)
 

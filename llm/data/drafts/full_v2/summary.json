@@ -1,0 +1,178 @@
+{
+  "input_records": 1399,
+  "kept": 1283,
+  "rejected": 116,
+  "soft_checks": [
+    "spelling",
+    "term"
+  ],
+  "flagged_for_reviewer": 107,
+  "reject_reasons": {
+    "a child is addressed with 'siz' forms (basın); children get ": 7,
+    "a child is addressed with 'siz' forms (edin, valideyninizə);": 6,
+    "a child is addressed with 'siz' forms (Valideyniniz, validey": 6,
+    "a child is addressed with 'siz' forms (valideyniniz); childr": 5,
+    "a child is addressed with 'siz' forms (Valideyniniz); childr": 4,
+    "a child is addressed with 'siz' forms (edin); children get '": 3,
+    "a child is addressed with 'siz' forms (etdiyiniz); children ": 3,
+    "a child is addressed with 'siz' forms (mesajınız); children ": 3,
+    "a child is addressed with 'siz' forms (basın, seçin); childr": 2,
+    "wrong word form(s) ['hənedən']; use a real Azerbaijani word ": 2,
+    "a child is addressed with 'siz' forms (etdiniz); children ge": 2,
+    "a child is addressed with 'siz' forms (Valideyninizə); child": 2,
+    "a child is addressed with 'siz' forms (müəlliminizlə); child": 2,
+    "wrong word form(s) ['mənimsən']; use a real Azerbaijani word": 2,
+    "a child is addressed with 'siz' forms (Valideyniniz, basın, ": 2,
+    "a child is addressed with 'siz' forms (cavabınız); children ": 2,
+    "a child is addressed with 'siz' forms (Valideyninizdən, müəl": 2,
+    "a child is addressed with 'siz' forms (yoxlayın); children g": 2,
+    "wrong word form(s) ['qarğı']; use a real Azerbaijani word (t": 2,
+    "a child is addressed with 'siz' forms (edin, yoxlayın); chil": 1,
+    "the answer stops mid-sentence (cut off?): …'Əgər problem qal": 1,
+    "the answer stops mid-sentence (cut off?): …'. Tənzimləmələr ": 1,
+    "wrong word form(s) ['qurğulmuş']; use a real Azerbaijani wor": 1,
+    "a child is addressed with 'siz' forms (olun, yoxlayın); chil": 1,
+    "the answer stops mid-sentence (cut off?): …'sından çıxmaq is": 1,
+    "a child is addressed with 'siz' forms (soruşun); children ge": 1,
+    "a child is addressed with 'siz' forms (imtahanınız, müəllimi": 1,
+    "a child is addressed with 'siz' forms (valideyninizə, verin)": 1,
+    "a child is addressed with 'siz' forms (cavablarınız, keçin, ": 1,
+    "a child is addressed with 'siz' forms (sualınız); children g": 1,
+    "a child is addressed with 'siz' forms (müəlliminiz, soruşun)": 1,
+    "a child is addressed with 'siz' forms (hesabınıza); children": 1,
+    "a child is addressed with 'siz' forms (Valideyninizin, hesab": 1,
+    "wrong word form(s) ['hənedən', 'prossentilərinə']; use a rea": 1,
+    "the answer stops mid-sentence (cut off?): …'n səhv işlədiyin": 1,
+    "wrong word form(s) ['Müsbət!']; use a real Azerbaijani word ": 1,
+    "a child is addressed with 'siz' forms (valideyninizlə); chil": 1,
+    "the answer stops mid-sentence (cut off?): …'tomatik yüklənəc": 1,
+    "a child is addressed with 'siz' forms (seçməyiniz); children": 1,
+    "a child is addressed with 'siz' forms (Cavabınız); children ": 1,
+    "a child is addressed with 'siz' forms (biləcəyinizi); childr": 1,
+    "a child is addressed with 'siz' forms (vərdişinizi); childre": 1,
+    "a child is addressed with 'siz' forms (tamamladığınız, vərdi": 1,
+    "a child is addressed with 'siz' forms (basın, edin); childre": 1,
+    "the answer stops mid-sentence (cut off?): …'ər bir şeylə bağ": 1,
+    "a child is addressed with 'siz' forms (basın, göndərin); chi": 1,
+    "a child is addressed with 'siz' forms (istəyin, olun, qoşuld": 1,
+    "a child is addressed with 'siz' forms (əlinizi); children ge": 1,
+    "the answer stops mid-sentence (cut off?): …'ərsdən kənar qal": 1,
+    "a child is addressed with 'siz' forms (verin, yeniləyin); ch": 1,
+    "a child is addressed with 'siz' forms (müəlliminizdən, soruş": 1,
+    "a child is addressed with 'siz' forms (müəlliminiz); childre": 1,
+    "a child is addressed with 'siz' forms (edin, olun, valideyni": 1,
+    "a child is addressed with 'siz' forms (istəyin, qutunuzu, va": 1,
+    "a child is addressed with 'siz' forms (göndərin, qutunuzu, v": 1,
+    "a child is addressed with 'siz' forms (edin, müəlliminizə); ": 1,
+    "a child is addressed with 'siz' forms (istəyin, müəlliminizd": 1,
+    "a child is addressed with 'siz' forms (müəlliminizdən, valid": 1,
+    "a child is addressed with 'siz' forms (qarşınızda); children": 1,
+    "a child is addressed with 'siz' forms (keçin, soruşun, sualı": 1,
+    "a child is addressed with 'siz' forms (uşağınızın, valideyni": 1,
+    "a child is addressed with 'siz' forms (edin, müəlliminiz, mü": 1,
+    "a child is addressed with 'siz' forms (Valideyniniz, mesajla": 1,
+    "a child is addressed with 'siz' forms (edin, olun, problemin": 1,
+    "wrong word form(s) ['oynanışlardan']; use a real Azerbaijani": 1,
+    "a child is addressed with 'siz' forms (Sorğunuzu, basın, val": 1,
+    "a child is addressed with 'siz' forms (adınız, valideyniniz)": 1,
+    "a child is addressed with 'siz' forms (Sorğunuz); children g": 1,
+    "a child is addressed with 'siz' forms (Sorğunuz, Valideynini": 1,
+    "a child is addressed with 'siz' forms (Adınız, basın, edin);": 1,
+    "a child is addressed with 'siz' forms (müəlliminizə, verin);": 1,
+    "a child is addressed with 'siz' forms (bacarıqlarınızı); chi": 1,
+    "wrong word form(s) ['Mühərrikin']; use a real Azerbaijani wo": 1,
+    "a child is addressed with 'siz' forms (Valideyniniz, Validey": 1,
+    "a child is addressed with 'siz' forms (Adınız, nizdən); chil": 1,
+    "a child is addressed with 'siz' forms (valideyninizə); child": 1,
+    "a child is addressed with 'siz' forms (baxın, ehtiyacınız, v": 1,
+    "a child is addressed with 'siz' forms (Valideyninizlə); chil": 1,
+    "a child is addressed with 'siz' forms (Valideyninizlə, baxın": 1,
+    "a child is addressed with 'siz' forms (açın, suallarınız); c": 1,
+    "the answer stops mid-sentence (cut off?): …'oxdur. Bunun əvə": 1,
+    "a child is addressed with 'siz' forms (Qeydləriniz, tapın); ": 1,
+    "a child is addressed with 'siz' forms (izlədiniz); children ": 1,
+    "a child is addressed with 'siz' forms (izlədiz); children ge": 1,
+    "a child is addressed with 'siz' forms (Uşağınızı); children ": 1,
+    "a child is addressed with 'siz' forms (olun, saxlayın, valid": 1,
+    "a child is addressed with 'siz' forms (istəyin, olun, valide": 1,
+    "a child is addressed with 'siz' forms (olun, valideyninizin)": 1
+  },
+  "by_category": {
+    "app_help.classes": {
+      "kept": 54,
+      "target": 50
+    },
+    "app_help.exam_panel": {
+      "kept": 63,
+      "target": 50
+    },
+    "app_help.exam_results": {
+      "kept": 75,
+      "target": 60
+    },
+    "app_help.exam_times": {
+      "kept": 84,
+      "target": 70
+    },
+    "app_help.exam_types": {
+      "kept": 77,
+      "target": 60
+    },
+    "app_help.games": {
+      "kept": 87,
+      "target": 70
+    },
+    "app_help.habits_xp": {
+      "kept": 105,
+      "target": 90
+    },
+    "app_help.leagues_rewards": {
+      "kept": 76,
+      "target": 70
+    },
+    "app_help.lessons": {
+      "kept": 62,
+      "target": 50
+    },
+    "app_help.login_pin": {
+      "kept": 94,
+      "target": 80
+    },
+    "app_help.messages": {
+      "kept": 61,
+      "target": 60
+    },
+    "app_help.parent_dashboard": {
+      "kept": 69,
+      "target": 60
+    },
+    "app_help.profile": {
+      "kept": 42,
+      "target": 40
+    },
+    "app_help.quiz": {
+      "kept": 52,
+      "target": 50
+    },
+    "app_help.social": {
+      "kept": 59,
+      "target": 50
+    },
+    "app_help.unknown_feature": {
+      "kept": 64,
+      "target": 60
+    },
+    "app_help.videos_focus": {
+      "kept": 104,
+      "target": 80
+    },
+    "app_help.wallet_vouchers": {
+      "kept": 55,
+      "target": 60
+    }
+  },
+  "short_of_target": {
+    "app_help.wallet_vouchers": 5
+  },
+  "source": "llm/data/drafts/full/drafts.jsonl"
+}

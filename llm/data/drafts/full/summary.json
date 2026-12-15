@@ -1,0 +1,159 @@
+{
+  "model": "Qwen/Qwen3-32B-AWQ",
+  "raw_outputs": 1665,
+  "kept": 1399,
+  "rejected": 266,
+  "flagged_for_reviewer": 19,
+  "reject_reasons": {
+    "near-duplicate": 83,
+    "a child is addressed with 'siz' forms (bilərsiniz); children": 38,
+    "parse at the token limit: unterminated JSON object (output cut off?)": 18,
+    "wrong word form(s) ['Valideyin']; use valideyn (valideynlər,": 18,
+    "a parent is addressed with 'sən' (use 'siz')": 11,
+    "prompt too long for max_model_len": 10,
+    "wrong word form(s) ['Settings']; use an Azerbaijani word (ca": 6,
+    "a child is addressed with 'siz' forms (unutmusunuz); childre": 6,
+    "wrong word form(s) ['Valideyinin']; use valideyn (valideynlə": 5,
+    "template placeholder(s) copied into the answer: ['[a name]']": 5,
+    "wrong word form(s) ['Valideyin', 'valideyin']; use valideyn ": 4,
+    "wrong word form(s) ['valideyin']; use valideyn (valideynlər,": 4,
+    "wrong word form(s) ['valideyinin']; use valideyn (valideynlə": 4,
+    "wrong word form(s) ['gosterilir']; use göstərilir / göstər-": 3,
+    "no 'ə' in a 23-word answer (not Azerbaijani Latin?)": 3,
+    "Turkish word(s) ['sadece']; Azerbaijani: sadəcə": 3,
+    "a child is addressed with 'siz' forms (görəcəksiniz); childr": 2,
+    "wrong word form(s) ['Valideyininiz', 'valideyininiz']; use v": 2,
+    "wrong word form(s) ['valideyininiz']; use valideyn (valideyn": 2,
+    "assistant text contains Cyrillic letters": 2,
+    "no 'ə' in a 10-word answer (not Azerbaijani Latin?)": 2,
+    "wrong word form(s) ['Valideyiniz']; use valideyn (valideynlə": 2,
+    "wrong word form(s) ['ve']; use və": 2,
+    "a child is addressed with 'siz' forms (qazanırsınız); childr": 2,
+    "a child is addressed with 'siz' forms (alırsınız); children ": 2,
+    "no 'ə' in a 36-word answer (not Azerbaijani Latin?)": 1,
+    "no 'ə' in a 32-word answer (not Azerbaijani Latin?)": 1,
+    "too few Azerbaijani letters (8% ə ı ö ü ş ç ğ, 1.1% ə): type": 1,
+    "Turkish word(s) ['hayır']; Azerbaijani: xeyr": 1,
+    "too few Azerbaijani letters (18% ə ı ö ü ş ç ğ, 1.9% ə): typ": 1,
+    "wrong word form(s) ['gosterir']; use göstərilir / göstər-": 1,
+    "a child is addressed with 'siz' forms (şansınız); children g": 1,
+    "too few Azerbaijani letters (14% ə ı ö ü ş ç ğ, 1.4% ə): typ": 1,
+    "too few Azerbaijani letters (16% ə ı ö ü ş ç ğ, 2.3% ə): typ": 1,
+    "too few Azerbaijani letters (2% ə ı ö ü ş ç ğ, 1.2% ə): type": 1,
+    "no 'ə' in a 15-word answer (not Azerbaijani Latin?)": 1,
+    "too few Azerbaijani letters (17% ə ı ö ü ş ç ğ, 2.1% ə): typ": 1,
+    "too few Azerbaijani letters (13% ə ı ö ü ş ç ğ, 2.4% ə): typ": 1,
+    "too few Azerbaijani letters (5% ə ı ö ü ş ç ğ, 3.4% ə): type": 1,
+    "too few Azerbaijani letters (12% ə ı ö ü ş ç ğ, 1.4% ə): typ": 1,
+    "wrong word form(s) ['Valideyin', 'valideyindən']; use valide": 1,
+    "too few Azerbaijani letters (15% ə ı ö ü ş ç ğ, 1.3% ə): typ": 1,
+    "too few Azerbaijani letters (16% ə ı ö ü ş ç ğ, 0.8% ə): typ": 1,
+    "a child is addressed with 'siz' forms (eşidərsiniz); childre": 1,
+    "a child is addressed with 'siz' forms (bilərsiniz, etməlisin": 1,
+    "a child is addressed with 'siz' forms (Hazırsınız); children": 1,
+    "too few Azerbaijani letters (7% ə ı ö ü ş ç ğ, 2.8% ə): type": 1,
+    "a child is addressed with 'siz' forms (olmalısınız); childre": 1,
+    "a child is addressed with 'siz' forms (bilirsiniz, qoyursunu": 1,
+    "a child is addressed with 'siz' forms (mesajlaşmalısınız); c": 1,
+    "a child is addressed with 'siz' forms (etməlisiniz); childre": 1,
+    "no 'ə' in a 9-word answer (not Azerbaijani Latin?)": 1,
+    "'sən' form(s) in a parent answer: ['müəllimlərinlə'] (use -i": 1,
+    "a child is addressed with 'siz' forms (bilərsiniz, itirməzsi": 1,
+    "too few Azerbaijani letters (7% ə ı ö ü ş ç ğ, 1.4% ə): type": 1,
+    "assistant text contains a phone number or e-mail": 1,
+    "a child is addressed with 'siz' forms (almayırsınız, alırsın": 1,
+    "too few Azerbaijani letters (5% ə ı ö ü ş ç ğ, 1.5% ə): type": 1,
+    "too few Azerbaijani letters (23% ə ı ö ü ş ç ğ, 1.5% ə): typ": 1,
+    "no 'ə' in a 12-word answer (not Azerbaijani Latin?)": 1,
+    "wrong word form(s) ['Valideyinə']; use valideyn (valideynlər": 1,
+    "wrong word form(s) ['Valideyin', 'valideyinin']; use validey": 1,
+    "a child is addressed with 'siz' forms (bilməzsiniz, bilərsin": 1,
+    "'sən' form(s) in a parent answer: ['sizinlə'] (use -inizlə)": 1,
+    "wrong word form(s) ['Valideyinlərdən']; use valideyn (valide": 1,
+    "no 'ə' in a 8-word answer (not Azerbaijani Latin?)": 1,
+    "no 'ə' in a 48-word answer (not Azerbaijani Latin?)": 1,
+    "too few Azerbaijani letters (1% ə ı ö ü ş ç ğ, 0.5% ə): type": 1,
+    "a child is addressed with 'siz' forms (bildirəsiniz); childr": 1
+  },
+  "hit_token_limit": 18,
+  "by_category": {
+    "app_help.classes": {
+      "kept": 62,
+      "target": 50
+    },
+    "app_help.exam_panel": {
+      "kept": 68,
+      "target": 50
+    },
+    "app_help.exam_results": {
+      "kept": 81,
+      "target": 60
+    },
+    "app_help.exam_times": {
+      "kept": 90,
+      "target": 70
+    },
+    "app_help.exam_types": {
+      "kept": 79,
+      "target": 60
+    },
+    "app_help.games": {
+      "kept": 89,
+      "target": 70
+    },
+    "app_help.habits_xp": {
+      "kept": 110,
+      "target": 90
+    },
+    "app_help.leagues_rewards": {
+      "kept": 81,
+      "target": 70
+    },
+    "app_help.lessons": {
+      "kept": 69,
+      "target": 50
+    },
+    "app_help.login_pin": {
+      "kept": 98,
+      "target": 80
+    },
+    "app_help.messages": {
+      "kept": 76,
+      "target": 60
+    },
+    "app_help.parent_dashboard": {
+      "kept": 70,
+      "target": 60
+    },
+    "app_help.profile": {
+      "kept": 48,
+      "target": 40
+    },
+    "app_help.quiz": {
+      "kept": 66,
+      "target": 50
+    },
+    "app_help.social": {
+      "kept": 63,
+      "target": 50
+    },
+    "app_help.unknown_feature": {
+      "kept": 73,
+      "target": 60
+    },
+    "app_help.videos_focus": {
+      "kept": 109,
+      "target": 80
+    },
+    "app_help.wallet_vouchers": {
+      "kept": 67,
+      "target": 60
+    }
+  },
+  "short_of_target": {},
+  "tasks": [
+    "app_help"
+  ],
+  "planned": 1665,
+  "complete": true
+}

@@ -12,7 +12,7 @@ record it in each record's `license` field.
    "educational, research, and commercial purposes". 241 MB, 10K–100K rows,
    22 subjects (mostly school subjects), 2–7 options. Gated (accept
    conditions). Formatting issues noted on the card; provenance hints at
-   scraping. Use: topics and style seeds for `question_gen`, plus a held-out
+   scraping. Use (was: seeds for the dropped `question_gen` task): a held-out
    slice for eval. Curated by aLLMA Lab (arXiv 2407.02337).
 2. **`az-llm/az_instruct_qa-v1.0` (6,821 rows) + `az-llm/az_creative-v1.0`
    (3,713 rows)**: CC-BY 4.0 in the card body (metadata field empty).
@@ -46,7 +46,7 @@ record it in each record's `license` field.
 | az-llm/az_instruct_qa-v1.0 | 6,821 | CC-BY 4.0 (body) | yes | not stated, likely generated | SFT, filtered |
 | az-llm/az_academic_qa-v1.0 | 6,533 | CC-BY 4.0 (body) | yes | not stated | sparingly (adult register) |
 | az-llm/az_creative-v1.0 | 3,713 | CC-BY 4.0 (body) | yes | not stated | SFT (stories) |
-| allmalab/az-multiple-choice-questions | 10K–100K | Apache-2.0 | yes | curated, partly scraped | question_gen seeds, eval |
+| allmalab/az-multiple-choice-questions | 10K–100K | Apache-2.0 | yes | curated, partly scraped | eval (question_gen dropped 2026-12-14) |
 | CohereLabs/include-base-44 (Azerbaijani) | 578 | Apache-2.0 | yes | real exams | eval only |
 | LocalDoc/YOXLA-Benchmark | 1,443 | CC-BY-4.0 | yes | rule/Wikidata answers | eval only |
 | AZ-Eval (GitHub) | 356 / 1,006 | CC BY 4.0 | yes | hand-written + templated, verified | eval only |

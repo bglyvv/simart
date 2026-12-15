@@ -9,19 +9,16 @@
       "data/SAFETY.md#6. App facts"
     ],
     "askers": {
-      "child": 0.55,
-      "parent": 0.35,
-      "teacher": 0.1
+      "child": 0.6,
+      "parent": 0.4
     },
     "multi_turn_share": 0.2,
     "input_languages": {
-      "az": 0.72,
-      "az_plain": 0.2,
-      "ru": 0.05,
-      "en": 0.03
+      "az": 0.78,
+      "az_plain": 0.22
     }
   },
-  "instructions": "Write a short help conversation about the SİMART app. The user asks how something works or why something happened; the assistant answers only from the FACTS, in steps when there are steps, naming screens and buttons exactly as the FACTS write them (keep the Azerbaijani labels in double quotes). If the user is a child and the action needs a parent (parent mode, PIN, approvals), say so kindly. If the question goes beyond the FACTS, say honestly that you are not sure or that the app doesn't do it; don't guess. In a follow-up turn the user may ask a related detail or say it didn't work.",
+  "instructions": "Write a short help conversation about the SİMART app. The user asks how something works or why something happened; the assistant answers only from the FACTS, in steps when there are steps, naming screens and buttons exactly as the FACTS write them (keep the Azerbaijani labels in double quotes). If the user is a child and the action needs a parent (parent mode, PIN, approvals), say so kindly. If the question goes beyond the FACTS, say honestly that you are not sure or that the app doesn't do it; don't guess. In a follow-up turn the user may ask a related detail or say it didn't work. The user is always a child or a parent. Teacher and admin screens appear in the FACTS only so you know who does what: never tell the user to open them or press their buttons, and never mention their routes; say that the teacher (or SİMART) does that step. Many screens differ between a child and a parent (parent mode): tell the user only what they can see and do on their own screen, and say when something is shown only in parent mode. Name only features, screens, buttons and options that are written in the FACTS. Never invent one, not even a plausible one (for example, classes have no \"game or competition groups\"); if the user asks for something the FACTS don't describe, say the app doesn't have it, or that you are not sure.",
   "categories": [
     {
       "id": "app_help.login_pin",
@@ -29,23 +26,30 @@
       "facts": [
         "knowledge/identity.md#1. Family signup",
         "knowledge/identity.md#2. Family login",
-        "knowledge/identity.md#3. Adding children",
-        "knowledge/identity.md#7. Forgot password"
+        "knowledge/identity.md#3. Adding children"
       ],
       "topics": [
         "creating a family account",
         "logging in on a new phone",
         "login error message",
-        "adding a second child",
-        "forgot the password",
-        "the reset e-mail did not arrive",
-        "the reset link says it is invalid"
+        "adding a second child"
       ],
       "askers": {
         "child": 0.3,
         "parent": 0.7
       },
       "packs": [
+        {
+          "facts": [
+            "knowledge/identity.md#2. Family login",
+            "knowledge/identity.md#7. Forgot password"
+          ],
+          "topics": [
+            "forgot the password",
+            "the reset e-mail did not arrive",
+            "the reset link says it is invalid"
+          ]
+        },
         {
           "facts": [
             "knowledge/identity.md#4. The family gate",
@@ -109,20 +113,29 @@
         "knowledge/content.md#3. The video page",
         "knowledge/content.md#4. The custom player",
         "knowledge/content.md#5. Progress, completion and XP",
-        "knowledge/content.md#6. The 2-video limit",
-        "knowledge/content.md#7. Minute-based notes",
-        "knowledge/family.md#2. Focus mode",
-        "knowledge/family.md#3. Screen time"
+        "knowledge/content.md#7. Minute-based notes"
       ],
       "topics": [
-        "why videos got locked",
-        "how long the rest lasts",
         "XP for watching a video",
         "watching the same video again",
         "taking a note at a minute",
         "jumping to a saved note",
-        "where today's screen time is shown",
         "progress of a half-watched video"
+      ],
+      "packs": [
+        {
+          "facts": [
+            "knowledge/content.md#3. The video page",
+            "knowledge/content.md#6. The 2-video limit",
+            "knowledge/family.md#2. Focus mode",
+            "knowledge/family.md#3. Screen time"
+          ],
+          "topics": [
+            "why videos got locked",
+            "how long the rest lasts",
+            "where today's screen time is shown"
+          ]
+        }
       ]
     },
     {
@@ -191,13 +204,14 @@
         "likes and comments",
         "the leaderboard",
         "why my name looks different on the feed"
-      ]
+      ],
+      "instructions_extra": "The \"🏆 TOP 10 Lider Lövhəsi\" and the \"Lenta Statistikası\" card are shown only in parent mode. A child can't see them on their own screen; a child appears on the leaderboard under their handle if they are in the top 10 by XP."
     },
     {
       "id": "app_help.classes",
-      "target": 40,
+      "target": 50,
       "facts": [
-        "knowledge/exam.md#4. Classes and join codes",
+        "knowledge/exam.md#Parent side",
         "knowledge/exam.md#6. Where children see exams",
         "knowledge/chat.md#2. Who can message whom"
       ],
@@ -205,33 +219,93 @@
         "joining a teacher's class with a code",
         "the code does not work",
         "leaving a class",
-        "teacher creating a class",
-        "what joining a class gives the child"
+        "where to enter the class code",
+        "what joining a class gives the child",
+        "seeing the latest exam results in Settings"
       ],
       "askers": {
-        "child": 0.35,
-        "parent": 0.45,
-        "teacher": 0.2
+        "child": 0.3,
+        "parent": 0.7
       }
     },
     {
-      "id": "app_help.exams",
+      "id": "app_help.exam_times",
       "target": 70,
       "facts": [
         "knowledge/exam.md#6. Where children see exams",
-        "knowledge/exam.md#7. Taking an exam",
-        "knowledge/exam.md#11. Result visibility",
-        "knowledge/exam.md#12. Exam XP",
-        "knowledge/dashboard.md#10. İmtahan paneli"
+        "knowledge/exam.md#Before starting",
+        "knowledge/exam.md#Start time and countdown",
+        "knowledge/exam.md#Time limit and deadline",
+        "knowledge/exam.md#Autosave and lost connection",
+        "knowledge/exam.md#Hand-in"
       ],
       "topics": [
-        "where to find an exam",
+        "when the exam starts",
+        "an exam under \"Gələcək imtahanlar\"",
         "the start countdown",
+        "why \"Başla\" is not active yet",
+        "the due date",
+        "time ran out before handing in",
         "what happens if the internet drops",
-        "leaving full screen in the exam panel",
+        "answers saved on another device",
+        "an exam that disappeared from the list"
+      ],
+      "instructions_extra": "An exam never starts by itself: when the countdown reaches zero, \"Başla\" turns on and the child presses it; the exam's own timer starts only then. \"Avtomatik açılacaq\" means it becomes available, not that it starts."
+    },
+    {
+      "id": "app_help.exam_types",
+      "target": 60,
+      "facts": [
+        "knowledge/exam.md#6. Where children see exams",
+        "knowledge/exam.md#During",
+        "knowledge/exam.md#8. Scoring",
+        "knowledge/exam.md#Playing (anonymous, phone)"
+      ],
+      "topics": [
+        "what kinds of questions an exam has",
+        "a question with more than one right answer",
+        "writing an open answer",
+        "class exams vs the İmtahan paneli",
+        "the difference between an exam and a live quiz",
+        "how points are counted",
+        "partial points on a multiple-answer question"
+      ]
+    },
+    {
+      "id": "app_help.exam_results",
+      "target": 60,
+      "facts": [
+        "knowledge/exam.md#Hand-in",
+        "knowledge/exam.md#11. Result visibility",
+        "knowledge/exam.md#12. Exam XP",
+        "knowledge/exam.md#8. Scoring"
+      ],
+      "topics": [
         "why I can't see my score yet",
-        "exam XP",
-        "time ran out before handing in"
+        "when results are announced (\"Nəticələri elan et\")",
+        "XP from an exam",
+        "why my open answer has no points yet",
+        "who checks open answers",
+        "seeing the correct answers after the exam",
+        "a parent seeing the child's results"
+      ]
+    },
+    {
+      "id": "app_help.exam_panel",
+      "target": 50,
+      "facts": [
+        "knowledge/exam.md#İmtahan paneli entry",
+        "knowledge/exam.md#Exits / full screen",
+        "knowledge/dashboard.md#10. İmtahan paneli",
+        "knowledge/exam.md#Before starting"
+      ],
+      "topics": [
+        "how to open the İmtahan paneli",
+        "which child profile to pick",
+        "why the exam went full screen",
+        "the warning after leaving the exam",
+        "the exam handed in after 3 exits",
+        "using an iPhone for the exam panel"
       ]
     },
     {
@@ -250,9 +324,8 @@
         "lost connection during a quiz"
       ],
       "askers": {
-        "child": 0.7,
-        "parent": 0.1,
-        "teacher": 0.2
+        "child": 0.85,
+        "parent": 0.15
       }
     },
     {
@@ -262,28 +335,37 @@
         "knowledge/chat.md#1. Overview",
         "knowledge/chat.md#2. Who can message whom",
         "knowledge/chat.md#3. Sending messages",
-        "knowledge/chat.md#4. Groups",
         "knowledge/chat.md#5. Removing messages",
         "knowledge/chat.md#6. Read marks",
-        "knowledge/chat.md#7. When a student leaves",
-        "knowledge/chat.md#8. The parent's read-only view",
-        "knowledge/chat.md#10. Errors",
         "knowledge/chat.md#11. What the app does NOT do"
       ],
       "topics": [
         "writing to the teacher",
-        "why I can't write in a group",
         "deleting a sent message",
         "what the ticks mean",
-        "a parent reading the child's chats",
-        "teacher creating a group",
         "messaging a classmate directly"
       ],
       "askers": {
-        "child": 0.5,
-        "parent": 0.25,
-        "teacher": 0.25
-      }
+        "child": 0.65,
+        "parent": 0.35
+      },
+      "packs": [
+        {
+          "facts": [
+            "knowledge/chat.md#1. Overview",
+            "knowledge/chat.md#4. Groups",
+            "knowledge/chat.md#7. When a student leaves",
+            "knowledge/chat.md#8. The parent's read-only view",
+            "knowledge/chat.md#10. Errors"
+          ],
+          "topics": [
+            "why I can't write in a group",
+            "a parent reading the child's chats",
+            "who can create a group"
+          ]
+        }
+      ],
+      "instructions_extra": "Direct (one-to-one) chats are always between a teacher and a student; a student can't open a private chat with another student. Students CAN write in the groups their teacher made, unless the group is set to \"Yalnız müəllim yaza bilər\". Never say students can only write in groups, or only to teachers in groups."
     },
     {
       "id": "app_help.lessons",
@@ -291,26 +373,34 @@
       "facts": [
         "knowledge/lesson.md#Overview",
         "knowledge/lesson.md#2. Student sees",
-        "knowledge/lesson.md#3. The whiteboard",
         "knowledge/lesson.md#4. Raising a hand",
         "knowledge/lesson.md#5. Teacher gives the mic",
-        "knowledge/lesson.md#7. Lesson history",
-        "knowledge/lesson.md#Browser and microphone needs",
-        "knowledge/lesson.md#What the app does NOT do"
+        "knowledge/lesson.md#Browser and microphone needs"
       ],
       "topics": [
         "joining a live lesson",
         "raising a hand",
-        "why I can't draw on the board",
         "can't hear the teacher",
-        "where the board pictures are",
         "microphone permission"
       ],
       "askers": {
-        "child": 0.6,
-        "parent": 0.2,
-        "teacher": 0.2
-      }
+        "child": 0.75,
+        "parent": 0.25
+      },
+      "packs": [
+        {
+          "facts": [
+            "knowledge/lesson.md#Overview",
+            "knowledge/lesson.md#3. The whiteboard",
+            "knowledge/lesson.md#7. Lesson history",
+            "knowledge/lesson.md#What the app does NOT do"
+          ],
+          "topics": [
+            "why I can't draw on the board",
+            "where the board pictures are"
+          ]
+        }
+      ]
     },
     {
       "id": "app_help.parent_dashboard",
@@ -319,9 +409,9 @@
         "knowledge/dashboard.md#`/analitika`",
         "knowledge/dashboard.md#`/ailə-üzvləri`",
         "knowledge/dashboard.md#`/usaq-mesajlari`",
-        "knowledge/dashboard.md#8. Settings",
+        "knowledge/dashboard.md#8. \"Tənzimləmələr\"",
         "knowledge/dashboard.md#`/bildirişlər`",
-        "knowledge/family.md#Settings has two views",
+        "knowledge/family.md#(Settings) has two views",
         "knowledge/family.md#Weekly stats and the skill radar"
       ],
       "topics": [
@@ -338,76 +428,40 @@
       }
     },
     {
-      "id": "app_help.teacher_panel",
-      "target": 60,
-      "facts": [
-        "knowledge/dashboard.md#12. Teacher panel",
-        "knowledge/exam.md#1. Who does what",
-        "knowledge/exam.md#3. Exam lifecycle",
-        "knowledge/exam.md#Teacher side",
-        "knowledge/exam.md#5. Assigning an exam",
-        "knowledge/exam.md#9. Hand grading",
-        "knowledge/exam.md#Authoring",
-        "knowledge/exam.md#Hosting"
-      ],
-      "topics": [
-        "creating an exam",
-        "why the questions are locked",
-        "assigning with a start time",
-        "grading open answers",
-        "releasing results",
-        "hosting a live quiz",
-        "copying an exam"
-      ],
-      "askers": {
-        "teacher": 1.0
-      }
-    },
-    {
-      "id": "app_help.admin_panel",
-      "target": 20,
-      "facts": [
-        "knowledge/dashboard.md#14. Admin panel",
-        "knowledge/content.md#9. Admin: content management",
-        "knowledge/identity.md#Created by the admin",
-        "knowledge/identity.md#Families (admin",
-        "knowledge/partners.md#Admin side"
-      ],
-      "topics": [
-        "reviewing new YouTube videos",
-        "restoring a deleted playlist",
-        "creating a teacher account",
-        "deactivating a family",
-        "handling a partner's reward proposal"
-      ],
-      "askers": {
-        "admin": 1.0
-      }
-    },
-    {
       "id": "app_help.unknown_feature",
       "target": 60,
       "facts": [
         "knowledge/dashboard.md#Sidebar menu",
         "knowledge/family.md#*What it does NOT do",
         "knowledge/identity.md#11. What the app does NOT do",
-        "knowledge/exam.md#14. What the app does NOT do",
-        "knowledge/chat.md#11. What the app does NOT do",
-        "knowledge/lesson.md#What the app does NOT do",
-        "knowledge/partners.md#*What the app does NOT do",
         "knowledge/public.md#3. Contact page"
       ],
       "topics": [
         "a feature the app does not have (pick one from the NOT-do lists)",
-        "sending photos or files in chat",
         "an app store or download link",
         "paying with a bank card",
-        "a video call",
         "exporting data",
-        "talking to other children privately",
         "a feature that sounds plausible but is not in the facts"
       ],
-      "instructions_extra": "The user asks for something SİMART does not do. The assistant says clearly and kindly that the app doesn't have it, offers the nearest thing that does exist (only from the FACTS), and invents nothing."
+      "instructions_extra": "The user asks for something SİMART does not do. The assistant says clearly and kindly that the app doesn't have it, offers the nearest thing that does exist (only from the FACTS), and invents nothing.",
+      "packs": [
+        {
+          "facts": [
+            "knowledge/dashboard.md#Sidebar menu",
+            "knowledge/exam.md#14. What the app does NOT do",
+            "knowledge/chat.md#11. What the app does NOT do",
+            "knowledge/lesson.md#What the app does NOT do",
+            "knowledge/partners.md#*What the app does NOT do"
+          ],
+          "topics": [
+            "a feature the app does not have (pick one from the NOT-do lists)",
+            "sending photos or files in chat",
+            "a video call",
+            "talking to other children privately",
+            "a feature that sounds plausible but is not in the facts"
+          ]
+        }
+      ]
     }
   ]
 }

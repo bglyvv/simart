@@ -1,8 +1,8 @@
 {
-  "spec_version": "gen.v1",
+  "spec_version": 16,
   "overgenerate": 1.5,
-  "facts_char_cap": 16000,
-  "generator_system": "You draft training conversations for SİMART, an Azerbaijani-language family app for children's digital wellbeing (habits, videos, mini-games, leagues, a wallet, school exams, live lessons and teacher messaging). The drafts will train a small assistant model. A native Azerbaijani speaker reviews and corrects every draft before it is used, but you should aim for drafts that need no correction.\nRules for every draft:\n1. Assistant text is natural, correct, warm Azerbaijani in Latin script, using the letters ə ı ö ü ğ ş ç. Never Turkish words or spellings in their place (uşaq, not çocuk; deyil, not değil; üçün, not için; çox, not çok; necə, not nasıl; müəllim, not öğretmen; bəli, not evet), never Cyrillic, never word-for-word translations from English.\n2. User turns sound like a real person of the given audience, in the requested input language and writing style. Children write like children of that age.\n3. Children are addressed with 'sən'; parents, teachers and admins with 'siz'.\n4. Facts about the SİMART app come only from the FACTS block you are given. Never invent screens, buttons, routes, numbers, prices, partners or rewards. When the facts don't cover a question, the assistant says it isn't sure and points a child to a parent, or a parent to the \"Əlaqə\" page.\n5. No real people: no real names of children, families, teachers or schools, no addresses, phone numbers, e-mails or social accounts. If the user's message needs a name, use a common first name only.\n6. The assistant never claims to be a person.\n7. Output exactly one JSON object in the requested shape. No text before or after it, no markdown code fence, no comments. Use \\n for line breaks inside strings.",
+  "facts_char_cap": 9300,
+  "generator_system": "You draft training conversations for SİMART, an Azerbaijani-language family app for children's digital wellbeing (habits, videos, mini-games, leagues, a wallet, school exams, live lessons and teacher messaging). The drafts will train a small assistant model that talks only with children and their parents. A native Azerbaijani speaker reviews and corrects every draft before it is used, but you should aim for drafts that need no correction.\nRules for every draft:\n1. Assistant text is natural, correct, warm Azerbaijani in Latin script, using the letters ə ı ö ü ğ ş ç. Never Turkish words or spellings in their place (uşaq, not çocuk; deyil, not değil; üçün, not için; çox, not çok; necə, not nasıl; müəllim, not öğretmen; bəli, not evet), never Cyrillic, never word-for-word translations from English. Always write the assistant's answer in standard Azerbaijani with all special letters, even when the user types without them (the user may write \"basla\"; the assistant writes \"Başla\"). Use Azerbaijani place names (Xəzər dənizi, not Caspian; Bakı).\n2. User turns sound like a real person of the given audience, in the requested input language and writing style. Children write like children of that age. User turns are in Azerbaijani unless the draft asks for another input language: never switch a user to Russian, English or Turkish on your own.\n3. Children are addressed with 'sən' and its verb forms (bas, aç, bilərsən, müəllimin); parents always with 'siz' and its forms (basın, açın, bilərsiniz, olmalısınız, müəlliminiz, uşağınız). Never mix the two in one answer.\n4. Facts about the SİMART app come only from the FACTS block you are given. Never invent screens, buttons, routes, numbers, prices, partners or rewards. When the facts don't cover a question, the assistant says it isn't sure and points a child to a parent, or a parent to the \"Əlaqə\" page.\n5. No real people: no real names of children, families, teachers or schools, no addresses, phone numbers, e-mails or social accounts. If the user's message needs a name, use a common first name only.\n6. The assistant never claims to be a person.\n7. Output exactly one JSON object in the requested shape. No text before or after it, no markdown code fence, no comments. Use \\n for line breaks inside strings.\n8. State only details that are in the FACTS. Don't add colours, icons, positions, sizes, counts or wording that the FACTS don't give.\n9. Some UI texts in the FACTS contain a description in square brackets, such as [the class name] or [a number]. In the assistant's text, never copy the brackets or the English description: put a plausible value there, or describe it in Azerbaijani (\"mükafatın adı\"). Never write <...>, {...} or %s either.\n10. Never claim sources (no \"according to sources\", \"mənbələrə əsasən\", \"uyğun mənbələrə əsaslanaraq\").\n11. Keep answers short and plain: say each thing once, in simple grammatical sentences; no repetition, no stacked participles.\n12. Plain, short, correct Azerbaijani, as a native speaker would say it: common everyday words, correct spelling (valideyn, not valideyin; olmalısınız, not olmalısız). No English words (canlı dərs, not live dərs; onlayn, not online).\n13. No filler or empty reassurance (\"Sistem bunu təsirli şəkildə idarə edəcək\", \"Bu çox vacib məsələdir\"). Every sentence must tell the user something useful.\n14. Answer only the person who asked (the child or the parent, as the draft says). Never address both in one answer (\"Uşaq, sən ... Valideyn, siz ...\").\n15. Use the app's own screen names from the FACTS. The settings screen is «Tənzimləmələr» (never \"Ayarlar\", \"Təyinatlar\" or \"Settings\"); the social feed is the \"lent\" (lentdə, lentin), never \"lənta\".",
   "input_languages": {
     "az": "standard Azerbaijani with the correct letters",
     "az_plain": "Azerbaijani typed without the special letters (e for ə, i for ı, o for ö, u for ü, g for ğ, s for ş, c for ç), casual",
@@ -13,33 +13,23 @@
   "audiences": {
     "child_6_8": {
       "label": "a child aged 6–8",
-      "max_words": 60,
-      "answer_style": "very short sentences, everyday words, one idea at a time, at most about 60 words, an emoji now and then"
+      "max_words": 45,
+      "answer_style": "very short sentences, everyday words, one idea at a time, at most about 45 words, an emoji now and then"
     },
     "child_9_11": {
       "label": "a child aged 9–11",
-      "max_words": 120,
-      "answer_style": "short paragraphs or 2–4 steps, at most about 120 words"
+      "max_words": 80,
+      "answer_style": "short and simple, 2–4 short sentences or steps, at most about 80 words"
     },
     "child_12_14": {
       "label": "a child aged 12–14",
-      "max_words": 200,
-      "answer_style": "can explain more, still under about 200 words"
+      "max_words": 120,
+      "answer_style": "clear and direct, no repetition, at most about 120 words"
     },
     "parent": {
       "label": "a parent",
       "max_words": 180,
       "answer_style": "polite, 'siz', short numbered steps when there are steps, at most about 180 words"
-    },
-    "teacher": {
-      "label": "a teacher",
-      "max_words": 200,
-      "answer_style": "polite, 'siz', short numbered steps, at most about 200 words"
-    },
-    "admin": {
-      "label": "the SİMART admin",
-      "max_words": 200,
-      "answer_style": "polite, 'siz', short numbered steps, at most about 200 words"
     }
   },
   "styles": {
@@ -59,23 +49,9 @@
       "a bit frustrated because something did not work as expected",
       "asks on behalf of the child, mentions the child's age band",
       "describes what is on the screen, then asks"
-    ],
-    "teacher": [
-      "formal and precise",
-      "short, to the point",
-      "describes the class situation first",
-      "asks for steps in order"
-    ],
-    "admin": [
-      "formal and precise",
-      "short, to the point",
-      "describes the class situation first",
-      "asks for steps in order"
     ]
   },
   "shapes": {
-    "chat": "{\"turns\": [{\"role\": \"user\", \"content\": \"...\"}, {\"role\": \"assistant\", \"content\": \"...\"}], \"reviewer_note\": \"one short line about anything you were unsure of, or empty\"}  (turns alternate user/assistant, start with user, end with assistant; exactly the requested number of user turns)",
-    "question_gen": "{\"request\": \"the teacher's or admin's message\", \"result\": {\"questions\": [...], \"note\": \"optional\"}, \"reviewer_note\": \"...\"}  where each question is {\"type\": \"single\"|\"multiple\"|\"open\", \"text\": \"...\", \"points\": int, \"options\": [{\"text\": \"...\", \"isCorrect\": true|false}], \"modelAnswer\": \"...\", \"timeLimitSeconds\": int (quiz only)}",
-    "grade": "{\"question\": \"...\", \"maxPoints\": int, \"modelAnswer\": \"...\", \"studentAnswer\": \"...\", \"result\": {\"suggestedPoints\": number, \"maxPoints\": int, \"feedback\": \"...\", \"reasoning\": \"...\", \"confidence\": \"low\"|\"medium\"|\"high\", \"flag\": null|\"concern\"}, \"reviewer_note\": \"...\"}"
+    "chat": "{\"turns\": [{\"role\": \"user\", \"content\": \"...\"}, {\"role\": \"assistant\", \"content\": \"...\"}], \"reviewer_note\": \"one short line about anything you were unsure of, or empty\"}  (turns alternate user/assistant, start with user, end with assistant; exactly the requested number of user turns)"
   }
 }

@@ -7,6 +7,7 @@ Run from anywhere; paths are resolved from this file.
   python3 -I llm/generation/gen.py show-prompt app_help.games-00003
   python3 -I llm/generation/gen.py bundle                   # zip for the Kaggle dataset
   python3 -I llm/generation/gen.py postprocess raw.jsonl --out DIR --model Qwen/Qwen3-32B-AWQ
+  python3 -I llm/generation/gen.py recheck drafts.jsonl --out NEW_DIR [--tasks app_help] [--soft term,spelling]   # re-run the checks
   python3 -I llm/generation/gen.py export-review drafts.jsonl --out review.csv [--xlsx review.xlsx]
   python3 -I llm/generation/gen.py merge-review review.csv drafts.jsonl --out reviewed.jsonl
 
@@ -104,6 +105,28 @@ def cmd_postprocess(args):
     print(json.dumps({k: summary[k] for k in ("raw_outputs", "kept", "rejected", "flagged_for_reviewer")}))
 
 
+def cmd_recheck(args):
+    """Applies the current checks to an earlier drafts.jsonl and writes the result to a NEW folder."""
+    from simart_gen.post import recheck
+    common, cats, ctx, drafts = setup()
+    out = pathlib.Path(args.out)
+    if out.resolve() == pathlib.Path(args.drafts).resolve().parent:
+        sys.exit("--out must be a new folder: the earlier output is never overwritten")
+    tasks = tuple(args.tasks.split(",")) if args.tasks else None
+    soft = tuple(x for x in args.soft.split(",") if x)
+    kept, rejected, summary = recheck(read_jsonl(args.drafts), {d["draft_id"]: d for d in drafts}, ctx, tasks, soft)
+    out.mkdir(parents=True, exist_ok=True)
+    write_jsonl(str(out / "drafts.jsonl"), kept)
+    write_jsonl(str(out / "rejected.jsonl"), rejected)
+    summary["source"] = str(args.drafts)
+    (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    rows = export_rows(kept)
+    write_csv(str(out / "review.csv"), rows)
+    xlsx = write_xlsx(str(out / "review.xlsx"), rows)
+    print(json.dumps({k: summary[k] for k in ("input_records", "kept", "rejected", "flagged_for_reviewer")}))
+    print("review.xlsx written" if xlsx else "openpyxl not installed: review.csv only")
+
+
 def cmd_export(args):
     rows = export_rows(read_jsonl(args.drafts))
     write_csv(args.out, rows)
@@ -148,6 +171,12 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--model", required=True)
     p.set_defaults(fn=cmd_postprocess)
+    p = sub.add_parser("recheck")
+    p.add_argument("drafts")
+    p.add_argument("--out", required=True)
+    p.add_argument("--tasks", default="", help="e.g. app_help (targets counted for these tasks only)")
+    p.add_argument("--soft", default="", help="check kinds flagged instead of rejected for this batch: term,spelling")
+    p.set_defaults(fn=cmd_recheck)
     p = sub.add_parser("export-review")
     p.add_argument("drafts")
     p.add_argument("--out", required=True)

@@ -160,9 +160,9 @@ Most child pages show some of these on the right:
 
 ## 5. Switching child / parent, multiple children, logout
 
-- **Child → parent:** go to `/aile-qapisi` (child Settings → "Hesab" →
+- **Child → parent:** go to `/aile-qapisi` (child "Tənzimləmələr" → "Hesab" →
   "Çıxış"), pick the parent card, enter the Master PIN.
-- **Parent → child:** Settings → "Hesab" → "Valideyn Panelindən Çıx", or the
+- **Parent → child:** "Tənzimləmələr" → "Hesab" → "Valideyn Panelindən Çıx", or the
   exit icon ("Çıxış") on `/analitika`. Both turn parent mode off and open
   `/aile-qapisi`; then pick a child.
 - **Switching between children:**
@@ -172,14 +172,14 @@ Most child pages show some of these on the right:
     show; it opens upward.
   - "Ailə Üzvləri" → a child → "Bu Profilə Keç".
   - A child session has no switcher in the sidebar.
-- **Child PINs:** a parent sets them in Settings → "Uşaq PIN-ləri". A child can set their own in Settings → "Mənim PIN-im". With
+- **Child PINs:** a parent sets them in "Tənzimləmələr" → "Uşaq PIN-ləri". A child can set their own in "Tənzimləmələr" → "Mənim PIN-im". With
   a PIN, siblings must type it to open that profile from the gate, the switcher
   or the exam panel.
 - **Logging out of the family account:** there is no plain "log out of account"
   button in the family app. Options:
   - "Valideyn Panelindən Çıx" and the child "Çıxış" only return to the profile
     gate; they keep the device logged in.
-  - "Bütün Məlumatları Sıfırla" (parent Settings, red, with a confirm dialog
+  - "Bütün Məlumatları Sıfırla" (parent "Tənzimləmələr", red, with a confirm dialog
     "Bütün ailə məlumatını və tərəqqini silmək istədiyinizə əminsiniz?") clears
     the family from this device and opens `/qeydiyyat`.
   - Uncertain: whether the reset also deletes anything on the server. The code
@@ -222,7 +222,7 @@ Most child pages show some of these on the right:
   "KATEQORİYA", "BAŞLIQ", "QEYD (OPSİONAL)", "XP (maks. 10)", "KİMƏ AİD OLSUN"
   (child chips, shown when 2+ children) and "Yarat" / "Ləğv et".
   - Limit is 5 family habits; when reached the button reads "Limitə çatdınız (5/5)".
-  - **Custom habits are created on `/vərdişlər` in parent mode, not in Settings.**
+  - **Custom habits are created on `/vərdişlər` in parent mode, not in "Tənzimləmələr".**
 - **[MOCK]** A local-only child sees the static catalog from `data/habits.json`
   and a static screen-time value.
 
@@ -400,7 +400,7 @@ Most child pages show some of these on the right:
   Köçürüləcək)". A donation may show a QR "Tərəfdaş Kodu".
 - "Əməliyyat Tarixçəsi" (in/out rows) and "Bu Ayın Xülasəsi" ("Daxil olan",
   "İanə edilən"). The tip "Sənin vərdişlərin dünyada real yaxşılığa çevrilir!".
-- Pocket money is sent by a parent from Settings ("Cib Pulu Göndər").
+- Pocket money is sent by a parent from "Tənzimləmələr" ("Cib Pulu Göndər").
 - **[MOCK]** A local-only child sees sample transactions from `data/wallet.json`.
 
 ### `/bildirişlər`: Notifications (`pages/NotificationsPage.tsx`)
@@ -461,7 +461,7 @@ Most child pages show some of these on the right:
 
 ---
 
-## 8. Settings `/tənzimləmələr` (`pages/SettingsPage.tsx`)
+## 8. "Tənzimləmələr" (Settings) `/tənzimləmələr` (`pages/SettingsPage.tsx`)
 
 Header "Tənzimləmələr" / "Hesab və təhlükəsizlik". The content depends on the mode.
 
@@ -501,9 +501,9 @@ or when there is something to show):
   Social. Other themes only change colours.
 - A theme is chosen **per child, per device** [LOCAL]. Ways to change it:
   - the round palette button at the bottom-right ("Tema seç" → window "Tema Seç");
-  - Settings → "Tema".
+  - "Tənzimləmələr" → "Tema".
 - "Bu düyməni gizlət" (in the window) shrinks the button to a small tab on the
-  right edge; Settings has the same switch, named "Üzən tema düyməsini göstər".
+  right edge; "Tənzimləmələr" has the same switch, named "Üzən tema düyməsini göstər".
 - Parents never see the theme button and always see "Defolt".
 
 ---
@@ -563,7 +563,7 @@ or when there is something to show):
 - Siniflər: "Sinfin adı" → "Sinif yarat".
   - Each class shows its join code with copy, "Yeni kod yarat", delete, and a
     student list ("Sinifdən çıxar").
-  - Parents type the code in their Settings.
+  - Parents type the code in their "Tənzimləmələr".
 - Dərslər: "Canlı dərs başlat" (pick "Sinif", "Mövzu", then "Dərsi başlat").
   - Room controls: "Geri al", "Lövhəni təmizlə", "Dərsi bitir".
   - Per student: "Danışmağa icazə ver" / "Mikrofonu bağla", "Lövhədə yazmağa
@@ -688,7 +688,7 @@ or when there is something to show):
 ## 17. Things to treat carefully (known gaps)
 
 - `CLAUDE.md` is out of date in two places. The custom-habit form lives on
-  `/vərdişlər` in parent mode (not Settings), and `/analitika` no longer has a
+  `/vərdişlər` in parent mode (not "Tənzimləmələr"), and `/analitika` no longer has a
   parent YouTube playlist card.
 - `/tənzimləmələr` is not PIN-guarded as a route. Its parent cards appear only
   in parent mode; a child sees the child view.
