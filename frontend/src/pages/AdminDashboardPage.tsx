@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, RefreshCw, Info, Check, ChevronDown, Trash2, Plus, AlertTriangle, Archive, RotateCcw, ArrowRightLeft, Loader2, Link2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,6 +7,7 @@ import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
+import Select from '../components/ui/Select';
 import { useAdminStore } from '../store/useAdminStore';
 import { formatAzDate } from '../lib/date';
 import {
@@ -46,6 +47,11 @@ const AUDIENCE_BADGE: Record<Audience, string> = {
   child: 'bg-purple-100 text-purple-700',
 };
 const NO_PLAYLIST = '__none__';
+
+const AUDIENCE_OPTIONS = [
+  { value: 'child', label: 'Uşaq' },
+  { value: 'parent', label: 'Valideyn' },
+];
 
 type DeleteTarget =
   | { kind: 'video'; playlistId: string; youtubeId: string; title: string }
@@ -470,8 +476,7 @@ function VideoRow({
   onRequestDelete: () => void;
   onMove: (youtubeId: string, newPlaylistId: string | null) => void;
 }) {
-  function handleChangePlaylist(e: ChangeEvent<HTMLSelectElement>) {
-    const value = e.target.value;
+  function handleChangePlaylist(value: string) {
     onMove(video.youtubeId, value === NO_PLAYLIST ? null : value);
   }
 
@@ -487,17 +492,15 @@ function VideoRow({
         <p className="truncate text-body-sm font-bold text-text-900">{video.title}</p>
         <p className="truncate text-caption text-text-400">{video.duration} · {video.youtubeId}</p>
       </div>
-      <select
+      <Select variant="bold"
         value={currentPlaylistId}
         onChange={handleChangePlaylist}
         aria-label="Playlisti dəyiş"
-        className="h-9 shrink-0 rounded-lg border-2 border-border bg-surface px-2 text-caption text-text-900 outline-none focus:border-purple-600"
-      >
-        <option value={NO_PLAYLIST}>Heç biri</option>
-        {allPlaylists.map((p) => (
-          <option key={p.id} value={p.id}>{p.title}</option>
-        ))}
-      </select>
+        size="sm"
+        fullWidth={false}
+        className="w-full shrink-0 sm:w-48"
+        options={[{ value: NO_PLAYLIST, label: 'Heç biri' }, ...allPlaylists.map((p) => ({ value: p.id, label: p.title }))]}
+      />
       <button
         type="button"
         onClick={onRequestDelete}
@@ -723,14 +726,7 @@ function CreatePlaylistModal({
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">AUDİTORİYA</span>
-          <select
-            value={audience}
-            onChange={(e) => setAudience(e.target.value as Audience)}
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
-          >
-            <option value="child">Uşaq</option>
-            <option value="parent">Valideyn</option>
-          </select>
+          <Select variant="bold" value={audience} onChange={(v) => setAudience(v as Audience)} options={AUDIENCE_OPTIONS} />
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">TƏSVİR (OPSİONAL)</span>
@@ -818,24 +814,22 @@ function PendingVideoRow({
         <p className="truncate text-body-sm font-bold text-text-900">{video.title}</p>
         <p className="truncate text-caption text-text-400">{video.duration} · {video.youtubeVideoId}</p>
       </div>
-      <select
+      <Select variant="bold"
         value={playlistId}
-        onChange={(e) => setPlaylistId(e.target.value)}
-        className="h-10 rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
-      >
-        <option value={NO_PLAYLIST}>Heç biri</option>
-        {playlists.map((p) => (
-          <option key={p.id} value={p.id}>{p.title}</option>
-        ))}
-      </select>
-      <select
+        onChange={setPlaylistId}
+        aria-label="Playlist"
+        fullWidth={false}
+        className="w-full sm:w-48"
+        options={[{ value: NO_PLAYLIST, label: 'Heç biri' }, ...playlists.map((p) => ({ value: p.id, label: p.title }))]}
+      />
+      <Select variant="bold"
         value={audience}
-        onChange={(e) => setAudience(e.target.value as Audience)}
-        className="h-10 rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
-      >
-        <option value="child">Uşaq</option>
-        <option value="parent">Valideyn</option>
-      </select>
+        onChange={(v) => setAudience(v as Audience)}
+        aria-label="Auditoriya"
+        fullWidth={false}
+        className="w-full sm:w-32"
+        options={AUDIENCE_OPTIONS}
+      />
       <Button onClick={handleConfirm} disabled={submitting} size="sm" variant="success">
         {submitting ? 'Yadda saxlanılır...' : <><Check size={14} /> Təsdiqlə</>}
       </Button>
@@ -1117,16 +1111,15 @@ function DeletedVideoRow({
             <Button onClick={handleRestoreBoth} disabled={restoringBoth} size="sm" variant="secondary">
               {restoringBoth ? 'Bərpa olunur...' : 'Playlisti də bərpa et'}
             </Button>
-            <select
+            <Select variant="bold"
               value={moveTarget}
-              onChange={(e) => setMoveTarget(e.target.value)}
-              className="h-9 rounded-lg border-2 border-border bg-surface px-2 text-caption text-text-900 outline-none focus:border-purple-600"
-            >
-              <option value={NO_PLAYLIST}>Başqa playlist seç...</option>
-              {activePlaylists.map((p) => (
-                <option key={p.id} value={p.id}>{p.title}</option>
-              ))}
-            </select>
+              onChange={setMoveTarget}
+              aria-label="Başqa playlist"
+              size="sm"
+              fullWidth={false}
+              className="w-56 max-w-full"
+              options={[{ value: NO_PLAYLIST, label: 'Başqa playlist seç...' }, ...activePlaylists.map((p) => ({ value: p.id, label: p.title }))]}
+            />
             <Button onClick={handleMove} disabled={moving} size="sm" variant="secondary">
               {moving ? 'Köçürülür...' : <><ArrowRightLeft size={13} /> Köçür</>}
             </Button>

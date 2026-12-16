@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import LogoMark from './LogoMark';
+import BetaBanner from './BetaBanner';
 import ThemeAvatar from './illustrations/ThemeAvatar';
 
 /** The İmtahan paneli's layout: a full-screen page with no sidebar or app
@@ -18,6 +19,7 @@ export default function ExamPanelShell({
 }) {
   return (
     <div className="flex min-h-screen w-full flex-col bg-bg">
+      <BetaBanner />
       <header className="sticky top-0 z-20 flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 py-3 backdrop-blur sm:px-8">
         <div className="flex items-center gap-4">
           <LogoMark height={28} />

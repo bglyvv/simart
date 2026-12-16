@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
+import Select from '../ui/Select';
 import {
   createAssignment,
   deleteAssignment,
@@ -15,9 +16,6 @@ import {
   type ClassSummary,
   type ExamSummary,
 } from '../../lib/examService';
-
-const selectClass =
-  'h-12 w-full rounded-sm border border-border bg-surface px-3 text-body text-text-900 outline-none focus:border-primary';
 
 /** Assign a published exam. A teacher picks one of their classes; the admin
  *  assigns to all children, optionally only an age range. Both can set a
@@ -148,14 +146,16 @@ export default function AssignModal({
             freeClasses.length === 0 && classes.length === 0 ? (
               <p className="text-body-sm text-text-500">Əvvəlcə "Siniflər" bölməsində sinif yaradın.</p>
             ) : (
-              <select value={classId} onChange={(e) => setClassId(e.target.value)} className={selectClass}>
-                <option value="">Sinif seçin</option>
-                {freeClasses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.memberCount} şagird)
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={classId}
+                onChange={setClassId}
+                size="lg"
+                aria-label="Sinif"
+                options={[
+                  { value: '', label: 'Sinif seçin' },
+                  ...freeClasses.map((c) => ({ value: c.id, label: `${c.name} (${c.memberCount} şagird)` })),
+                ]}
+              />
             )
           ) : (
             <div className="flex items-center gap-3">

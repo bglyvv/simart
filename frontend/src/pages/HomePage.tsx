@@ -12,6 +12,7 @@ import { Icon } from '../lib/icons';
 import { useActiveChild, EMPTY_RECORD } from '../store/useAppStore';
 import habitsData from '../data/habits.json';
 import navData from '../data/sidebarNav.json';
+import { isPathEnabled } from '../lib/features';
 
 const QUICK_LINKS = [
   { to: '/vərdişlər', icon: 'check-square', label: 'Vərdişlər' },
@@ -20,7 +21,7 @@ const QUICK_LINKS = [
   { to: '/sosial', icon: 'users', label: 'Sosial' },
   { to: '/liqalar', icon: 'trophy', label: 'Liqalar' },
   { to: '/cüzdan', icon: 'wallet', label: 'Cüzdan' },
-];
+].filter((link) => isPathEnabled(link.to));
 
 export default function HomePage() {
   const illustrated = useIsIllustratedTheme();

@@ -6,6 +6,7 @@ import ChildSwitcher from './ChildSwitcher';
 import navData from '../data/sidebarNav.json';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { Icon } from '../lib/icons';
+import { isPathEnabled } from '../lib/features';
 import ThemeAvatar from './illustrations/ThemeAvatar';
 import { unreadTotal, useChatInbox, type Viewer } from '../lib/chatService';
 
@@ -55,6 +56,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const authedAsParent = useAppStore((s) => s.authedAsParent);
   const unread = useChildUnread(!authedAsParent);
   const items = navData.nav.filter((item) => {
+    if (!isPathEnabled(item.path)) return false;
     if (item.parentOnly) return authedAsParent;
     if (item.childOnly) return !authedAsParent;
     return true;
@@ -127,7 +129,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export default function Sidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean; onMobileClose: () => void }) {
   return (
     <>
-      <aside className="hidden h-screen w-[var(--sidebar-w)] shrink-0 md:block">
+      <aside className="hidden w-[var(--sidebar-w)] shrink-0 md:block">
         <SidebarContent />
       </aside>
 

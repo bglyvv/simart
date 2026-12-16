@@ -7,6 +7,7 @@ import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { fetchChildXp } from '../lib/habitsService';
 import { useActiveThemeId } from '../lib/useActiveTheme';
 import LiveLessonBanner from './lesson/LiveLessonBanner';
+import BetaBanner from './BetaBanner';
 
 /** Applies the active child's own chosen color theme (see src/lib/themes.ts
  * and index.css's [data-theme] blocks) to the whole document — every page
@@ -68,11 +69,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useApplyChildTheme();
 
   return (
-    <div className="flex min-h-screen w-full bg-bg md:h-screen md:overflow-hidden">
-      <Sidebar mobileOpen={mobileOpen} onMobileClose={closeMobileMenu} />
-      <div className="flex min-w-0 flex-1 flex-col bg-bg pb-16 md:h-screen md:overflow-y-auto md:pb-0">
-        <LiveLessonBanner />
-        {children}
+    <div className="flex min-h-screen w-full flex-col bg-bg md:h-screen md:overflow-hidden">
+      <BetaBanner />
+      <div className="flex w-full flex-1 md:min-h-0">
+        <Sidebar mobileOpen={mobileOpen} onMobileClose={closeMobileMenu} />
+        <div className="flex min-w-0 flex-1 flex-col bg-bg pb-16 md:overflow-y-auto md:pb-0">
+          <LiveLessonBanner />
+          {children}
+        </div>
       </div>
       <BottomNav />
       <ThemeFab />

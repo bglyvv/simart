@@ -9,6 +9,7 @@ import { useIsIllustratedTheme } from '../lib/useActiveTheme';
 import { useActiveChild } from '../store/useAppStore';
 import { useActivityStore, type ActivityType, type ActivityEntry } from '../store/useActivityStore';
 import { formatAzDate, formatAzTime } from '../lib/date';
+import { WALLET_ENABLED } from '../lib/features';
 
 const TYPE_META: Record<ActivityType, { icon: typeof CheckCircle2; bg: string; text: string }> = {
   habit_completed: { icon: CheckCircle2, bg: 'bg-success-tint', text: 'text-success' },
@@ -29,7 +30,9 @@ export default function NotificationsPage() {
   const navigate = useNavigate();
   const child = useActiveChild();
   const xp = child?.xp ?? 0;
-  const entries = useActivityStore((s) => s.entries);
+  const allEntries = useActivityStore((s) => s.entries);
+  // Allowance grants are part of the wallet; hidden with it (lib/features.ts).
+  const entries = WALLET_ENABLED ? allEntries : allEntries.filter((e) => e.type !== 'allowance_granted');
   const lastSeenAt = useActivityStore((s) => s.lastSeenAt);
   const markAllSeen = useActivityStore((s) => s.markAllSeen);
 

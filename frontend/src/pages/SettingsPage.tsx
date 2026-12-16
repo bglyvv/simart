@@ -6,6 +6,7 @@ import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
 import { useAppStore, useActiveChild, type ChildProfile } from '../store/useAppStore';
 import { useActivityStore } from '../store/useActivityStore';
 import {
@@ -15,6 +16,7 @@ import {
   type RewardRedemption,
 } from '../lib/leaguesService';
 import { grantAllowance } from '../lib/walletService';
+import { WALLET_ENABLED } from '../lib/features';
 import ClassesCard from '../components/exam/ClassesCard';
 import {
   requestProfileChange,
@@ -116,7 +118,7 @@ export default function SettingsPage() {
 
               {parent?.familyId && <RewardApprovalsCard familyId={parent.familyId} token={parent.token} />}
 
-              {parent?.familyId && backendChildren.length > 0 && (
+              {WALLET_ENABLED && parent?.familyId && backendChildren.length > 0 && (
                 <AllowanceCard childOptions={backendChildren} token={parent.token} />
               )}
 
@@ -342,15 +344,11 @@ function AllowanceCard({ childOptions, token }: { childOptions: ChildProfile[]; 
         {childOptions.length > 1 && (
           <label>
             <span className="mb-1.5 block text-caption font-bold text-text-700">UŞAQ</span>
-            <select
+            <Select variant="bold"
               value={selectedLocalId}
-              onChange={(e) => setSelectedLocalId(e.target.value)}
-              className="h-11 w-full rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-primary"
-            >
-              {childOptions.map((c) => (
-                <option key={c.localId} value={c.localId}>{c.avatar} {c.name}</option>
-              ))}
-            </select>
+              onChange={setSelectedLocalId}
+              options={childOptions.map((c) => ({ value: c.localId, label: `${c.avatar} ${c.name}` }))}
+            />
           </label>
         )}
         <div className="flex gap-3">

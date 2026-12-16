@@ -7,6 +7,7 @@ import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
+import Select from '../components/ui/Select';
 import { useAdminStore } from '../store/useAdminStore';
 import {
   bookImageUrl,
@@ -508,11 +509,7 @@ function BookFormModal({
             />
             {!form.backCoverImageId && (
               <Field label="Şəkil yoxdursa, arxa üz mövzusu">
-                <select value={form.backScene} onChange={(e) => set('backScene', e.target.value as BookScene)} className={inputClass}>
-                  {SCENES.map((s) => (
-                    <option key={s.value} value={s.value}>{s.label}</option>
-                  ))}
-                </select>
+                <Select variant="bold" value={form.backScene} onChange={(v) => set('backScene', v as BookScene)} options={SCENES} />
               </Field>
             )}
           </div>
@@ -542,10 +539,14 @@ function BookFormModal({
                 <input value={author.name} onChange={(e) => setAuthor(i, 'name', e.target.value)} placeholder="Ad Soyad" className={inputClass} maxLength={120} />
               </Field>
               <Field label="Cinsi">
-                <select value={author.gender} onChange={(e) => setAuthor(i, 'gender', e.target.value as AuthorGender)} className={inputClass}>
-                  <option value="female">Qadın</option>
-                  <option value="male">Kişi</option>
-                </select>
+                <Select variant="bold"
+                  value={author.gender}
+                  onChange={(v) => setAuthor(i, 'gender', v as AuthorGender)}
+                  options={[
+                    { value: 'female', label: 'Qadın' },
+                    { value: 'male', label: 'Kişi' },
+                  ]}
+                />
               </Field>
               <Field label="Qısa bioqrafiya" className="sm:col-span-2">
                 <textarea value={author.bio} onChange={(e) => setAuthor(i, 'bio', e.target.value)} rows={3} maxLength={1000} className={textareaClass} />

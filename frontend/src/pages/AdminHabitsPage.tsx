@@ -5,6 +5,7 @@ import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
 import IconTile from '../components/ui/IconTile';
 import { Icon } from '../lib/icons';
 import { useAdminStore } from '../store/useAdminStore';
@@ -120,17 +121,13 @@ function NewCategoryCard({ onCreated }: { onCreated: () => void }) {
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">İKONA</span>
-          <select
+          <Select variant="bold"
             value={icon}
-            onChange={(e) => setIcon(e.target.value)}
-            className="h-11 rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
-          >
-            {ICON_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
+            onChange={setIcon}
+            fullWidth={false}
+            className="w-44"
+            options={ICON_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
+          />
         </label>
         <div className="flex gap-2">
           <Button type="submit" disabled={submitting} size="sm">

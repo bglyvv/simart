@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import {
   ArrowRight,
   CheckCircle2,
-  ChevronDown,
   Clock,
   Handshake,
   List,
@@ -24,6 +23,7 @@ import kidsArt from '../assets/contact/kids.webp';
 import puzzleArt from '../assets/contact/puzzle.webp';
 import { SITE_FOOTER, siteHeader } from './landing/markup';
 import { handleSiteLinkClick } from './landing/siteLinks';
+import Select from '../components/ui/Select';
 import { FORM_TOPICS, sendContactMessage, type ContactMessageInput } from '../lib/contactService';
 
 const EMPTY: ContactMessageInput = { fullName: '', email: '', topic: '', message: '', website: '' };
@@ -121,23 +121,17 @@ export default function ContactPage() {
                   onChange={(e) => set('email', e.target.value)}
                 />
               </Field>
-              <Field icon={<List size={20} />} trailing={<ChevronDown size={20} />}>
-                <select
+              <Field icon={<List size={20} />}>
+                <Select
                   required
                   aria-label="Mövzu"
-                  className={form.topic ? '' : 'is-placeholder'}
+                  placeholder="Mövzu"
+                  size="lg"
+                  className={form.topic ? 'contact-select' : 'contact-select is-placeholder'}
                   value={form.topic}
-                  onChange={(e) => set('topic', e.target.value as ContactMessageInput['topic'])}
-                >
-                  <option value="" disabled>
-                    Mövzu
-                  </option>
-                  {FORM_TOPICS.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => set('topic', v as ContactMessageInput['topic'])}
+                  options={FORM_TOPICS.map((t) => ({ value: t.value, label: t.label }))}
+                />
               </Field>
               <Field icon={<MessageCircle size={20} />} tall>
                 <textarea
@@ -394,18 +388,13 @@ function PartnershipDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Field({ icon, trailing, tall, children }: { icon: ReactNode; trailing?: ReactNode; tall?: boolean; children: ReactNode }) {
+function Field({ icon, tall, children }: { icon: ReactNode; tall?: boolean; children: ReactNode }) {
   return (
     <label className={tall ? 'contact-field tall' : 'contact-field'}>
       <span className="contact-field-icon" aria-hidden="true">
         {icon}
       </span>
       {children}
-      {trailing && (
-        <span className="contact-field-trailing" aria-hidden="true">
-          {trailing}
-        </span>
-      )}
     </label>
   );
 }

@@ -73,7 +73,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export default function AdminSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean; onMobileClose: () => void }) {
   return (
     <>
-      <aside className="hidden h-screen w-[var(--sidebar-w)] shrink-0 md:block">
+      <aside className="hidden w-[var(--sidebar-w)] shrink-0 md:block">
         <SidebarContent />
       </aside>
 

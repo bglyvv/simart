@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { GraduationCap, LogOut } from 'lucide-react';
 import LogoMark from './LogoMark';
+import BetaBanner from './BetaBanner';
 import { useUiStore } from '../store/useUiStore';
 import { useTeacherStore } from '../store/useTeacherStore';
 import { Icon } from '../lib/icons';
@@ -92,29 +93,32 @@ export default function TeacherShell({ children }: { children: ReactNode }) {
   const closeMobileMenu = useUiStore((s) => s.closeMobileMenu);
 
   return (
-    <div className="flex min-h-screen w-full bg-bg md:h-screen md:overflow-hidden">
-      <aside className="hidden h-screen w-[var(--sidebar-w)] shrink-0 md:block">
-        <SidebarContent />
-      </aside>
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div className="fixed inset-0 z-40 md:hidden" initial="closed" animate="open" exit="closed">
-            <motion.div
-              className="absolute inset-0 bg-text-900/40"
-              variants={{ open: { opacity: 1 }, closed: { opacity: 0 } }}
-              onClick={closeMobileMenu}
-            />
-            <motion.div
-              className="absolute inset-y-0 left-0 w-[85%] max-w-72"
-              variants={{ open: { x: 0 }, closed: { x: '-100%' } }}
-              transition={{ type: 'spring', stiffness: 360, damping: 36 }}
-            >
-              <SidebarContent onNavigate={closeMobileMenu} />
+    <div className="flex min-h-screen w-full flex-col bg-bg md:h-screen md:overflow-hidden">
+      <BetaBanner />
+      <div className="flex w-full flex-1 md:min-h-0">
+        <aside className="hidden w-[var(--sidebar-w)] shrink-0 md:block">
+          <SidebarContent />
+        </aside>
+        <AnimatePresence>
+          {mobileOpen && (
+            <motion.div className="fixed inset-0 z-40 md:hidden" initial="closed" animate="open" exit="closed">
+              <motion.div
+                className="absolute inset-0 bg-text-900/40"
+                variants={{ open: { opacity: 1 }, closed: { opacity: 0 } }}
+                onClick={closeMobileMenu}
+              />
+              <motion.div
+                className="absolute inset-y-0 left-0 w-[85%] max-w-72"
+                variants={{ open: { x: 0 }, closed: { x: '-100%' } }}
+                transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+              >
+                <SidebarContent onNavigate={closeMobileMenu} />
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <div className="flex min-w-0 flex-1 flex-col bg-bg md:h-screen md:overflow-y-auto">{children}</div>
+          )}
+        </AnimatePresence>
+        <div className="flex min-w-0 flex-1 flex-col bg-bg md:overflow-y-auto">{children}</div>
+      </div>
     </div>
   );
 }

@@ -18,7 +18,7 @@ export default function TeacherMessagesPage() {
     <TeacherShell>
       <Topbar title="Mesajlar" subtitle="Şagirdlərlə yazışma və sinif qrupları" onMenuClick={openMenu} />
       <div className="p-4 md:p-6">
-        {viewer && <ChatView viewer={viewer} className="h-[calc(100dvh-76px-2rem)] md:h-[calc(100dvh-76px-3rem)]" />}
+        {viewer && <ChatView viewer={viewer} className="h-[calc(100dvh-var(--beta-h)-76px-2rem)] md:h-[calc(100dvh-var(--beta-h)-76px-3rem)]" />}
       </div>
     </TeacherShell>
   );

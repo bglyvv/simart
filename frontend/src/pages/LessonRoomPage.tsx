@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import Whiteboard from '../components/lesson/Whiteboard';
 import { Elapsed, ParticipantList, RoomHeader } from '../components/lesson/LessonParts';
 import ConnectionBanner from '../components/ui/ConnectionBanner';
+import BetaBanner from '../components/BetaBanner';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import {
   fetchBoardCopy,
@@ -192,19 +193,22 @@ export default function LessonRoomPage() {
 
   if (!joined) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-bg p-6">
-        <div className="flex max-w-sm flex-col items-center gap-4 rounded-md border border-border bg-surface p-8 text-center shadow-soft">
-          <span className="flex size-16 items-center justify-center rounded-full bg-surface-alt text-primary">
-            <Presentation size={30} />
-          </span>
-          <p className="text-h4 font-bold text-text-900">Canlı dərs</p>
-          <p className="text-body-sm text-text-500">Müəllimin səsini eşitmək üçün qulaqlıq taxmaq tövsiyə olunur.</p>
-          <button onClick={() => setJoined(true)} className="h-12 w-full rounded-sm bg-primary font-semibold text-white hover:brightness-95">
-            Dərsə qoşul
-          </button>
-          <Link to="/dersler" className="text-body-sm font-semibold text-text-500">
-            Geri
-          </Link>
+      <div className="flex h-dvh flex-col bg-bg">
+        <BetaBanner />
+        <div className="flex flex-1 items-center justify-center p-6">
+          <div className="flex max-w-sm flex-col items-center gap-4 rounded-md border border-border bg-surface p-8 text-center shadow-soft">
+            <span className="flex size-16 items-center justify-center rounded-full bg-surface-alt text-primary">
+              <Presentation size={30} />
+            </span>
+            <p className="text-h4 font-bold text-text-900">Canlı dərs</p>
+            <p className="text-body-sm text-text-500">Müəllimin səsini eşitmək üçün qulaqlıq taxmaq tövsiyə olunur.</p>
+            <button onClick={() => setJoined(true)} className="h-12 w-full rounded-sm bg-primary font-semibold text-white hover:brightness-95">
+              Dərsə qoşul
+            </button>
+            <Link to="/dersler" className="text-body-sm font-semibold text-text-500">
+              Geri
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -215,13 +219,16 @@ export default function LessonRoomPage() {
 
   if (state.ended) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-bg p-6">
-        <div className="flex max-w-sm flex-col items-center gap-4 rounded-md border border-border bg-surface p-8 text-center shadow-soft">
-          <p className="text-h4 font-bold text-text-900">Dərs bitdi</p>
-          <p className="text-body-sm text-text-500">Lövhənin şəklinə “Dərslər” bölməsindəki dərs tarixçəsindən baxa bilərsən.</p>
-          <button onClick={() => navigate('/dersler')} className="h-12 w-full rounded-sm bg-primary font-semibold text-white">
-            Dərslərə qayıt
-          </button>
+      <div className="flex h-dvh flex-col bg-bg">
+        <BetaBanner />
+        <div className="flex flex-1 items-center justify-center p-6">
+          <div className="flex max-w-sm flex-col items-center gap-4 rounded-md border border-border bg-surface p-8 text-center shadow-soft">
+            <p className="text-h4 font-bold text-text-900">Dərs bitdi</p>
+            <p className="text-body-sm text-text-500">Lövhənin şəklinə “Dərslər” bölməsindəki dərs tarixçəsindən baxa bilərsən.</p>
+            <button onClick={() => navigate('/dersler')} className="h-12 w-full rounded-sm bg-primary font-semibold text-white">
+              Dərslərə qayıt
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -237,6 +244,7 @@ export default function LessonRoomPage() {
 
   return (
     <div className="flex h-dvh flex-col bg-bg">
+      <BetaBanner />
       <ConnectionBanner show={!connected} />
       <audio ref={audioRef} autoPlay className="hidden" />
       <RoomHeader title={state.lesson.title} subtitle={`${state.lesson.teacherName} · ${state.lesson.className}`}>

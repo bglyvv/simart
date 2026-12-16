@@ -337,11 +337,24 @@
 .landing-page .contact-field:focus-within{border-color:#8a55b3;box-shadow:0 0 0 4px rgba(138,85,179,.15)}
 .landing-page .contact-field.tall{align-items:flex-start;padding-top:16px;padding-bottom:12px}
 .landing-page .contact-field-icon{display:flex;color:#5b4a68;flex:none}
-.landing-page .contact-field-trailing{position:absolute;right:16px;display:flex;color:#3b2450;pointer-events:none}
-.landing-page .contact-field input,.landing-page .contact-field select,.landing-page .contact-field textarea{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-weight:600;font-size:16px;color:#2c1838}
+.landing-page .contact-field input,.landing-page .contact-field textarea{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-weight:600;font-size:16px;color:#2c1838}
 .landing-page .contact-field input::placeholder,.landing-page .contact-field textarea::placeholder{color:#6b5a76;font-weight:600}
-.landing-page .contact-field select{appearance:none;-webkit-appearance:none;padding-right:28px;cursor:pointer;height:56px}
-.landing-page .contact-field select.is-placeholder{color:#6b5a76}
+/* The shared <Select> (components/ui/Select.tsx) inside a contact field: the
+   field draws the border, so the trigger is bare text like the inputs. The
+   generic `.landing-page button` reset already clears its border/padding/
+   background; this restores the height, font and colours. */
+/* With `required`, Select wraps the trigger in a div (plus a hidden input for
+   the browser's required bubble); that div is then the field's flex child. */
+.landing-page .contact-field>div:has(>.contact-select){flex:1;min-width:0}
+.landing-page .contact-field .contact-select{flex:1;min-width:0;width:100%;height:56px;padding:0;border:0;background:transparent;box-shadow:none;font:inherit;font-weight:600;font-size:16px;color:#2c1838}
+.landing-page .contact-field .contact-select.is-placeholder{color:#6b5a76}
+.landing-page .contact-field .contact-select.is-placeholder>span{color:inherit}
+.landing-page .contact-field .contact-select>svg{width:20px;height:20px;color:#3b2450}
+/* Its option list is portaled to <body>, outside .landing-page: give it the
+   public pages' font and purple while a public page is on screen. */
+body:has(.landing-page)>[role="listbox"]{font-family:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;border-radius:14px;border-color:#e6d9ee}
+body:has(.landing-page)>[role="listbox"] [role="option"]{font-size:15px;font-weight:600;color:#2c1838;border-radius:10px}
+body:has(.landing-page)>[role="listbox"] [role="option"][aria-selected="true"],body:has(.landing-page)>[role="listbox"] [role="option"] svg{color:#8a55b3}
 .landing-page .contact-field textarea{resize:vertical;min-height:120px;line-height:1.5}
 .landing-page .contact-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .landing-page .contact-submit{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;margin-top:6px;border-radius:16px;background:linear-gradient(135deg,#7a3fb0,#5b2a7e);color:#fff;font-weight:800;font-size:18px;box-shadow:0 12px 26px rgba(91,42,126,.3);transition:filter .2s,transform .2s}

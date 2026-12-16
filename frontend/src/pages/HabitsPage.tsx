@@ -8,6 +8,7 @@ import Card from '../components/ui/Card';
 import ProgressBar from '../components/ui/ProgressBar';
 import IconTile from '../components/ui/IconTile';
 import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
 import XpBurst, { type XpBurstItem } from '../components/ui/XpBurst';
 import { Icon } from '../lib/icons';
 import ThemeArt from '../components/illustrations/ThemeArt';
@@ -633,15 +634,11 @@ function NewHabitCard({
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">KATEQORİYA</span>
-          <select
+          <Select variant="bold"
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-primary"
-          >
-            {(categories ?? []).map((c) => (
-              <option key={c.id} value={c.id}>{c.title}</option>
-            ))}
-          </select>
+            onChange={setCategoryId}
+            options={(categories ?? []).map((c) => ({ value: c.id, label: c.title }))}
+          />
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">BAŞLIQ</span>

@@ -211,6 +211,9 @@
 :root {
   --sidebar-w: 272px;
   --topbar-h: 76px;
+  /* Height of the logged-in app's "Beta versiya" strip (BetaBanner.tsx).
+     Full-height screens inside a shell subtract it. */
+  --beta-h: 2rem;
 }
 
 /* ==========================================================================

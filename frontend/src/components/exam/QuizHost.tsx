@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Check, EyeOff, Megaphone, Play, SkipForward, Square, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import LogoMark from '../LogoMark';
+import BetaBanner from '../BetaBanner';
 import ConnectionBanner from '../ui/ConnectionBanner';
 import TimeBar from './TimeBar';
 import { BombIntro, DoublePointsBadge } from './DoublePoints';
@@ -48,6 +49,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
 
   return (
     <div className="flex min-h-screen flex-col bg-grad-focus text-white">
+      <BetaBanner />
       <ConnectionBanner
         show={!gone && (!online || !connected)}
         message="Bağlantı kəsildi, yenidən qoşulur… Oyun serverdə davam edir: suallar vaxtı bitəndə özü açılır."

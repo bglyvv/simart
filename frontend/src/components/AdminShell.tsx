@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import AdminSidebar from './AdminSidebar';
+import BetaBanner from './BetaBanner';
 import { useUiStore } from '../store/useUiStore';
 
 /** Admin pages call this to wire Topbar's hamburger button to the mobile drawer —
@@ -18,9 +19,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const closeMobileMenu = useUiStore((s) => s.closeMobileMenu);
 
   return (
-    <div className="flex min-h-screen w-full bg-bg md:h-screen md:overflow-hidden">
-      <AdminSidebar mobileOpen={mobileOpen} onMobileClose={closeMobileMenu} />
-      <div className="flex min-w-0 flex-1 flex-col bg-bg md:h-screen md:overflow-y-auto">{children}</div>
+    <div className="flex min-h-screen w-full flex-col bg-bg md:h-screen md:overflow-hidden">
+      <BetaBanner />
+      <div className="flex w-full flex-1 md:min-h-0">
+        <AdminSidebar mobileOpen={mobileOpen} onMobileClose={closeMobileMenu} />
+        <div className="flex min-w-0 flex-1 flex-col bg-bg md:overflow-y-auto">{children}</div>
+      </div>
     </div>
   );
 }

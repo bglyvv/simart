@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { WALLET_ENABLED } from './lib/features';
 import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
 import LandingPage from './pages/LandingPage';
@@ -99,7 +100,7 @@ export default function App() {
           <Route path="/liqalar" element={<RequireFamily><LeaguesPage /></RequireFamily>} />
           <Route path="/məqsədlər" element={<RequireFamily><GoalsPage /></RequireFamily>} />
           <Route path="/oyunlar" element={<RequireFamily><GamesPage /></RequireFamily>} />
-          <Route path="/cüzdan" element={<RequireFamily><WalletPage /></RequireFamily>} />
+          <Route path="/cüzdan" element={WALLET_ENABLED ? <RequireFamily><WalletPage /></RequireFamily> : <Navigate to="/ana-sehife" replace />} />
           <Route path="/imtahanlar" element={<RequireFamily><ExamsPage /></RequireFamily>} />
           <Route path="/dersler" element={<RequireFamily><LessonsPage /></RequireFamily>} />
           <Route path="/ders/:lessonId" element={<RequireFamily><LessonRoomPage /></RequireFamily>} />

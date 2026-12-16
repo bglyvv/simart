@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import LogoMark from '../components/LogoMark';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
+import BetaBanner from '../components/BetaBanner';
 import QrScanner from '../components/QrScanner';
 import { usePartnerStore } from '../store/usePartnerStore';
 import {
@@ -124,6 +126,7 @@ export default function PartnerDashboardPage() {
 
   return (
     <div className="min-h-screen bg-surface-alt">
+      <BetaBanner />
       <header className="flex items-center justify-between border-b border-border-soft bg-surface px-4 py-4 sm:px-8">
         <LogoMark height={28} />
         <div className="flex items-center gap-3">
@@ -396,15 +399,7 @@ function RewardProposalsSection({ token }: { token: string }) {
             </label>
             <label className="flex-1">
               <span className="mb-1.5 block text-caption font-bold text-text-700">İKONA</span>
-              <select
-                value={icon}
-                onChange={(e) => setIcon(e.target.value)}
-                className="h-11 w-full rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
-              >
-                {ICON_OPTIONS.map((i) => (
-                  <option key={i} value={i}>{i}</option>
-                ))}
-              </select>
+              <Select variant="bold" value={icon} onChange={setIcon} options={ICON_OPTIONS.map((i) => ({ value: i, label: i }))} />
             </label>
           </div>
           <div className="flex gap-2">

@@ -20,7 +20,7 @@ export default function MessagesPage() {
       <Topbar title="Mesajlar" subtitle="Müəllimlərinlə və sinif qruplarınla yazış" onMenuClick={openMenu} />
       <div className="p-4 md:p-6">
         {viewer ? (
-          <ChatView viewer={viewer} className="h-[calc(100dvh-76px-64px-2rem)] md:h-[calc(100dvh-76px-3rem)]" />
+          <ChatView viewer={viewer} className="h-[calc(100dvh-var(--beta-h)-76px-64px-2rem)] md:h-[calc(100dvh-var(--beta-h)-76px-3rem)]" />
         ) : (
           <Card padding="lg" className="text-center text-body text-text-700">
             Mesajlar qeydiyyatdan keçmiş uşaq profili üçündür. Valideyn hesabı ilə daxil olun.

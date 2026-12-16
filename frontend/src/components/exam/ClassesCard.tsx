@@ -3,6 +3,7 @@ import { GraduationCap, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
+import Select from '../ui/Select';
 import { useActiveChild, type ChildProfile } from '../../store/useAppStore';
 import {
   childClasses,
@@ -86,17 +87,11 @@ export default function ClassesCard({ childOptions, token }: { childOptions: Chi
       {childOptions.length > 1 && (
         <label className="mb-3 block">
           <span className="mb-1.5 block text-caption font-bold text-text-700">UŞAQ</span>
-          <select
+          <Select variant="bold"
             value={selectedLocalId}
-            onChange={(e) => setSelectedLocalId(e.target.value)}
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-primary"
-          >
-            {childOptions.map((c) => (
-              <option key={c.localId} value={c.localId}>
-                {c.avatar} {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedLocalId}
+            options={childOptions.map((c) => ({ value: c.localId, label: `${c.avatar} ${c.name}` }))}
+          />
         </label>
       )}
       <form onSubmit={join} className="flex gap-3">

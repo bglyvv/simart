@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
+import Select from '../components/ui/Select';
 import ChatView from '../components/chat/ChatView';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import type { Viewer } from '../lib/chatService';
@@ -29,18 +30,14 @@ export default function ParentMessagesPage() {
         onMenuClick={openMenu}
         actions={
           children.length > 1 ? (
-            <select
+            <Select
               value={childId ?? ''}
-              onChange={(e) => setPicked(e.target.value)}
+              onChange={setPicked}
               aria-label="Uşaq"
-              className="h-10 rounded-sm border border-border bg-surface px-3 text-body-sm font-semibold text-text-900"
-            >
-              {children.map((c) => (
-                <option key={c.localId} value={c.childId ?? ''}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              fullWidth={false}
+              className="w-44 font-semibold"
+              options={children.map((c) => ({ value: c.childId ?? '', label: c.name }))}
+            />
           ) : undefined
         }
       />
@@ -50,7 +47,7 @@ export default function ParentMessagesPage() {
             key={viewer.id}
             viewer={viewer}
             readOnly
-            className="h-[calc(100dvh-76px-64px-2rem)] md:h-[calc(100dvh-76px-3rem)]"
+            className="h-[calc(100dvh-var(--beta-h)-76px-64px-2rem)] md:h-[calc(100dvh-var(--beta-h)-76px-3rem)]"
           />
         ) : (
           <Card padding="lg" className="text-center text-body text-text-700">

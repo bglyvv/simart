@@ -5,6 +5,7 @@ import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
 import Modal from '../components/ui/Modal';
 import { useAdminStore } from '../store/useAdminStore';
 import {
@@ -282,15 +283,7 @@ function EditProposalModal({
           </label>
           <label className="flex-1">
             <span className="mb-1.5 block text-caption font-bold text-text-700">İKONA</span>
-            <select
-              value={icon}
-              onChange={(e) => setIcon(e.target.value)}
-              className="h-11 w-full rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
-            >
-              {ICON_OPTIONS.map((i) => (
-                <option key={i} value={i}>{i}</option>
-              ))}
-            </select>
+            <Select variant="bold" value={icon} onChange={setIcon} options={ICON_OPTIONS.map((i) => ({ value: i, label: i }))} />
           </label>
         </div>
         <div className="flex gap-2">

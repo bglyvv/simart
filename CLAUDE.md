@@ -1764,6 +1764,17 @@ backend-synced child.
 
 ## Wallet — real backend for balance, donations, and a parent allowance grant
 
+**Hidden since 2026-12-16, at the user's request, for parents and
+children.** One flag in `src/lib/features.ts` controls it:
+`WALLET_ENABLED = false`. `isPathEnabled` filters the wallet out of the
+sidebar, the "Daha" drawer and the home shortcuts. While the flag is off:
+- `/cüzdan` redirects to `/ana-sehife`;
+- the Settings "Cib Pulu Göndər" card is hidden;
+- notifications about pocket money (`allowance_granted`) are hidden.
+
+The page, its API client and the backend are unchanged. Set the flag to
+`true` to bring it all back.
+
 Requested explicitly: "Wallet backend" — the last fully-mock domain, picked
 from a short list of remaining gaps (test coverage, the Node environment
 issue, and a few small flagged loose ends were the other options offered).
@@ -2695,6 +2706,59 @@ child's name.
 **Not verified in the browser:** a level
 going down in the UI (covered by the script), and playing a reverse Colors
 round past its first colour.
+
+## Beta banner and one shared dropdown (2026-12-16)
+
+Requested together: mark the site as a beta/pilot, and make every dropdown
+match the site's design.
+
+- **Beta banner** (`src/components/BetaBanner.tsx`): «Beta versiya · SİMART
+  pilot rejimdədir və hələ təkmilləşdirilir», only "Beta versiya" under 400px.
+  Decided by the user: **logged-in app only, always shown (no close
+  button)**.
+  - **Shown in:** `AppShell`, `AdminShell`, `TeacherShell`,
+    `PartnerDashboardPage`, `ExamPanelShell`, `QuizHost` and both lesson
+    rooms.
+  - **Not shown on:** the public pages, the login/signup/password pages, the
+    family gate or the public quiz (`/quiz`).
+  - **Layout:** it sits in normal flow, 32px tall (`--beta-h` in
+    `index.css`). The three shells are now a column (banner, then a row with
+    the sidebar and main column), and the sidebars lost `h-screen`. The chat
+    pages subtract `var(--beta-h)` from their height.
+- **`src/components/ui/Select.tsx`** replaces every native `<select>` (no
+  `<select>` is left in `src`) and the old hand-made `ChildSwitcher`
+  dropdown.
+  - **API:** `value`/`onChange(string)` with `options` (or groups).
+    `variant="bold"` (`rounded-xl border-2`) matches forms whose inputs use
+    that style; `default` matches `Input`.
+  - **Accessibility:** follows the select-only combobox ARIA pattern, with
+    full keyboard support and type-ahead using Azerbaijani lowercasing
+    ("i" finds "İyun").
+  - **Popup:** portaled to `body`, `fixed`, `z-[70]` (above modals). It
+    flips upward when needed and stays inside the screen at 375px.
+  - **Forms:** `name` adds a hidden input. `required` adds an invisible
+    required input, so the browser's required-field check still works.
+  - **Styling:** theme tokens only, so it follows every theme. The Contact
+    form styles its own copy in `LandingPage.css`, because
+    `.landing-page button` would restyle the trigger.
+- **Verified** by `simart-test` in the browser, desktop and 375px:
+  - where the banner is shown and where it isn't;
+  - the shell layouts and keyboard use;
+  - the popup over the `lg` modal;
+  - real submissions: signup and add-child dates of birth, a custom habit,
+    the allowance child pick, and the contact topic. Disposable data was
+    deleted (0 leftovers).
+- **Not verified:** the lesson rooms, the quiz host, and the selects that
+  need admin or teacher data (`AssignModal`, `ClassesCard`,
+  `TeacherLessonsPage`, `AdminHabitsPage`, `AdminRewardProposalsPage`),
+  for lack of credentials; Safari and Firefox.
+- **Found in passing, older than this change:**
+  - the chat pages assume a 76px topbar, so they scroll a little at 375px
+    and under the illustrated theme;
+  - `/partners` and `/admin` scroll sideways at 375px (the "Axtar" button
+    and the topbar buttons);
+  - the partner icon picker shows English slugs;
+  - the add-child button shows the sample name "Farid".
 
 ## SİMART LLM — fine-tuned Qwen, data drafted by an open model (in progress)
 

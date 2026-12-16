@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
+import Select from '../ui/Select';
 import {
   createExam,
   updateExam,
@@ -251,13 +252,17 @@ export default function ExamEditor({
                 <span className="flex size-8 items-center justify-center rounded-full bg-primary text-body-sm font-bold text-white">
                   {i + 1}
                 </span>
-                <select value={q.type} onChange={(e) => changeType(i, e.target.value as QuestionType)} className={selectClass}>
-                  {(kind === 'quiz' ? (['single', 'multiple'] as const) : (['single', 'multiple', 'open'] as const)).map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABEL[t]}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  value={q.type}
+                  onChange={(v) => changeType(i, v as QuestionType)}
+                  fullWidth={false}
+                  className="w-60 max-w-full"
+                  aria-label="Sualın növü"
+                  options={(kind === 'quiz' ? (['single', 'multiple'] as const) : (['single', 'multiple', 'open'] as const)).map((t) => ({
+                    value: t,
+                    label: TYPE_LABEL[t],
+                  }))}
+                />
                 {kind === 'exam' ? (
                   <label className="flex items-center gap-2 text-body-sm text-text-700">
                     Bal
@@ -273,17 +278,13 @@ export default function ExamEditor({
                 ) : (
                   <label className="flex items-center gap-2 text-body-sm text-text-700">
                     Vaxt
-                    <select
-                      value={q.timeLimitSeconds ?? 20}
-                      onChange={(e) => setQ(i, { timeLimitSeconds: Number(e.target.value) })}
-                      className={selectClass}
-                    >
-                      {[5, 10, 20, 30, 60, 90, 120].map((s) => (
-                        <option key={s} value={s}>
-                          {s} san
-                        </option>
-                      ))}
-                    </select>
+                    <Select
+                      value={String(q.timeLimitSeconds ?? 20)}
+                      onChange={(v) => setQ(i, { timeLimitSeconds: Number(v) })}
+                      fullWidth={false}
+                      className="w-28"
+                      options={[5, 10, 20, 30, 60, 90, 120].map((s) => ({ value: String(s), label: `${s} san` }))}
+                    />
                   </label>
                 )}
                 {kind === 'quiz' && (

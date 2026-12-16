@@ -7,6 +7,7 @@ import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import Select from '../components/ui/Select';
 import { LessonHistory } from '../components/lesson/LessonParts';
 import { useOpenMobileMenu } from '../components/AdminShell';
 import { useTeacherStore } from '../store/useTeacherStore';
@@ -95,17 +96,12 @@ export default function TeacherLessonsPage() {
                 <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
                   <label className="flex flex-col gap-1.5">
                     <span className="text-body-sm font-semibold text-text-900">Sinif</span>
-                    <select
+                    <Select
                       value={chosen}
-                      onChange={(e) => setClassId(e.target.value)}
-                      className="h-12 rounded-sm border border-border bg-surface px-3 text-body text-text-900"
-                    >
-                      {(classes ?? []).map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.memberCount})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setClassId}
+                      size="lg"
+                      options={(classes ?? []).map((c) => ({ value: c.id, label: `${c.name} (${c.memberCount})` }))}
+                    />
                   </label>
                   <label className="flex flex-col gap-1.5">
                     <span className="text-body-sm font-semibold text-text-900">Mövzu</span>

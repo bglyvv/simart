@@ -7,6 +7,7 @@ import AuthLayout from '../components/AuthLayout';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import Input from '../components/ui/Input';
+import Select from '../components/ui/Select';
 import PinPad from '../components/ui/PinPad';
 import { useAppStore } from '../store/useAppStore';
 import { signUpFamily, addChildAccount } from '../lib/identityService';
@@ -390,9 +391,9 @@ export default function SignupPage() {
               <div>
                 <span className="mb-1.5 block text-body-sm font-semibold text-text-700">DOĞUM TARİXİ</span>
                 <div className="grid grid-cols-3 gap-3">
-                  <Select value={dobDay} onChange={setDobDay} options={DAYS} />
-                  <Select value={dobMonth} onChange={setDobMonth} options={MONTHS_AZ} />
-                  <Select value={dobYear} onChange={setDobYear} options={YEARS} />
+                  <DobSelect value={dobDay} onChange={setDobDay} options={DAYS} label="Gün" />
+                  <DobSelect value={dobMonth} onChange={setDobMonth} options={MONTHS_AZ} label="Ay" />
+                  <DobSelect value={dobYear} onChange={setDobYear} options={YEARS} label="İl" />
                 </div>
               </div>
 
@@ -464,18 +465,16 @@ function ErrorMessage({ error }: { error: string }) {
   );
 }
 
-function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-11 w-full rounded-sm border border-border bg-surface px-3 text-body-sm text-text-900 outline-none transition-colors focus:border-primary"
-    >
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o}
-        </option>
-      ))}
-    </select>
-  );
+function DobSelect({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+  label: string;
+}) {
+  return <Select value={value} onChange={onChange} size="md" aria-label={label} options={options.map((o) => ({ value: o, label: o }))} />;
 }

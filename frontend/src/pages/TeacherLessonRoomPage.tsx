@@ -6,6 +6,7 @@ import Whiteboard from '../components/lesson/Whiteboard';
 import { Elapsed, ParticipantList, RoomHeader, type LinkState } from '../components/lesson/LessonParts';
 import { ConfirmModal } from '../components/chat/ChatModals';
 import ConnectionBanner from '../components/ui/ConnectionBanner';
+import BetaBanner from '../components/BetaBanner';
 import { useTeacherStore } from '../store/useTeacherStore';
 import {
   endLesson,
@@ -233,6 +234,7 @@ export default function TeacherLessonRoomPage() {
 
   return (
     <div className="flex h-dvh flex-col bg-bg">
+      <BetaBanner />
       <ConnectionBanner show={!connected} />
       <RoomHeader title={state.lesson.title} subtitle={`${state.lesson.className} · müəllim`}>
         <Elapsed since={state.lesson.startedAt} />

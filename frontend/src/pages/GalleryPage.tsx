@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import LogoMark from '../components/LogoMark';
+import { isPathEnabled } from '../lib/features';
 
 const SCREENS = [
   { num: '01', title: 'Ailə Hesabının Yaradılması', path: '/qeydiyyat' },
@@ -13,7 +14,7 @@ const SCREENS = [
   { num: '09', title: 'Zəka Oyunları Mərkəzi', path: '/oyunlar' },
   { num: '10', title: 'Valideyn Dashboard', path: '/analitika' },
   { num: '11', title: 'Uşaq Cüzdanı', path: '/cüzdan' },
-];
+].filter((s) => isPathEnabled(s.path));
 
 export default function GalleryPage() {
   return (

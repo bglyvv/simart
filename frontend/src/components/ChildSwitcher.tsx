@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ChevronDown } from 'lucide-react';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import Modal from './ui/Modal';
 import PinPad from './ui/PinPad';
+import Select from './ui/Select';
 
 /** Lets a parent switch which child the app is currently acting as — hidden
  *  entirely for a single-child family so the common case stays exactly as
@@ -20,7 +20,6 @@ export default function ChildSwitcher() {
   const authedAsParent = useAppStore((s) => s.authedAsParent);
   const verifyChildPinAsync = useAppStore((s) => s.verifyChildPinAsync);
   const active = useActiveChild();
-  const [open, setOpen] = useState(false);
   const [pinTarget, setPinTarget] = useState<string | null>(null);
 
   if (children.length <= 1) return null;
@@ -28,7 +27,6 @@ export default function ChildSwitcher() {
   const pinTargetChild = children.find((c) => c.localId === pinTarget);
 
   function handlePick(localId: string) {
-    setOpen(false);
     if (localId === active?.localId) return;
 
     const target = children.find((c) => c.localId === localId);
@@ -59,39 +57,14 @@ export default function ChildSwitcher() {
   }
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2 rounded-sm border border-border bg-surface px-3 py-2 text-left text-body-sm font-semibold text-text-900 hover:bg-surface-alt"
-      >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-sm">
-          {active?.avatar}
-        </span>
-        <span className="min-w-0 flex-1 truncate">{active?.name}</span>
-        <ChevronDown size={14} className={`shrink-0 text-text-400 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-
-      {open && (
-        // Opens upward (bottom-full), not downward — this switcher sits at
-        // the very bottom of the sidebar, so a downward-opening panel had no
-        // room to render and got clipped against the viewport edge.
-        <div className="absolute inset-x-0 bottom-full z-10 mb-1 overflow-hidden rounded-sm border border-border bg-surface shadow-float">
-          {children.map((c) => (
-            <button
-              key={c.localId}
-              onClick={() => handlePick(c.localId)}
-              className={`flex w-full items-center gap-2 px-3 py-2.5 text-left text-body-sm font-medium transition-colors ${
-                c.localId === active?.localId ? 'bg-surface-alt text-text-900' : 'text-text-700 hover:bg-surface-alt'
-              }`}
-            >
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-alt text-sm">
-                {c.avatar}
-              </span>
-              <span className="min-w-0 flex-1 truncate">{c.name}</span>
-            </button>
-          ))}
-        </div>
-      )}
+    <div>
+      <Select
+        value={active?.localId ?? ''}
+        onChange={handlePick}
+        aria-label="Aktiv uşaq"
+        className="font-semibold"
+        options={children.map((c) => ({ value: c.localId, label: `${c.avatar} ${c.name}` }))}
+      />
 
       <Modal open={!!pinTargetChild} onClose={() => setPinTarget(null)} title={`${pinTargetChild?.name ?? ''} üçün PIN`}>
         <div className="flex flex-col items-center">
