@@ -77,6 +77,10 @@ llm/
                            retrieve.py (BM25 over the fact sheets, the facts block added to the prompt)
     full/                  the FULL run's downloaded results and its fact audit
     tests/test_finetune.py Mac checks with a fake trainer (also runs the whole notebook)
+  serve/shared/            the tester pages' one request path (retrieval, prompts, loop guard, feedback, queue), page, llama.cpp backend
+  serve/modal_demo/        tester chat page on Modal (GPU); on hold: Modal sign-up refused the user's phone number
+  serve/hf_space/          tester chat page on a Hugging Face ZeroGPU Space (HF PRO; adapter as is, Gradio); README inside;
+                           CPU_OPTION.md = the GGUF-on-CPU variant kept for later
   notebooks/
     draft_data.ipynb       Kaggle notebook: drafts with the open-weight generator
     finetune.ipynb         Kaggle notebook: the first fine-tune and base-vs-tuned comparison
@@ -517,6 +521,18 @@ current quote before it is proposed for real:
 
 Whether llama.cpp and vLLM support Qwen3.5's architecture must be checked
 when we get there (Qwen3-8B has no such question).
+
+**Tester page (2026-12-16):** `serve/modal_demo/` runs the facts_run3 adapter on a Modal T4, scaling to
+zero, behind a tester code, with 👍/👎 feedback. The user deploys it. It is a test page for a few outside
+testers, not the family-facing assistant. Steps, costs and limits are in `serve/modal_demo/README.md`.
+Modal's sign-up refused the user's Azerbaijani phone number, so the page now goes on a **free Hugging Face
+Space** (`serve/hf_space/`): the model is merged and converted to GGUF on Kaggle (`notebooks/hf_convert.ipynb`)
+and answers on 2 CPU cores in about 1–2 minutes (estimate). Both versions share `serve/shared/`.
+Then free accounts turned out to get only Static Spaces, so the user took HF PRO and the Space runs on
+**ZeroGPU** (Gradio 5.50): the audited setup with no conversion (Qwen3-4B from the Hub, the facts_run3 adapter
+unmerged, 4-bit nf4 like the audit, the eval's decoding), a Gradio UI with its text taken from `page.html`, and
+`serve/hf_space/compare_space.py` to compare 20 test answers with the audited ones. The CPU/GGUF path is
+kept as an option (`serve/hf_space/CPU_OPTION.md`).
 
 Integration (gateway and backend agents): a new Go `assistant` service puts
 the model behind one interface (`Generate`/`Stream` on SİMART's own message

@@ -1,0 +1,5 @@
+# Keep llama-cpp-python the same as hf_convert.ipynb's LLAMA_CPP_PYTHON (the version the Kaggle check used).
+llama-cpp-python==0.3.16
+fastapi==0.115.12
+uvicorn==0.34.2
+huggingface_hub>=0.30,<1.0

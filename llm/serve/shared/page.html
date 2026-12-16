@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<!-- SİMART tester page, shared by the Modal demo and the Hugging Face Space (llm/serve/shared/page.html).
+     The Azerbaijani text here is UI copy for testers, not training data. -->
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="simart-backend" content="__BACKEND__">
+<title>SİMART köməkçisi: sınaq</title>
+<style>
+  :root { --bg:#f6f5fb; --card:#fff; --ink:#1d1b2f; --muted:#6b6880; --accent:#6c4cf1; --line:#e4e1f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.3rem; margin:8px 0; }
+  .note { background:#fff7e0; border:1px solid #f0dca0; border-radius:10px; padding:10px 12px; font-size:.92rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; }
+  label { font-size:.9rem; color:var(--muted); display:block; margin-bottom:4px; }
+  input, select, textarea, button { font:inherit; }
+  input, select, textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  button { padding:9px 14px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; align-items:flex-end; }
+  .row > :first-child { flex:1; }
+  #log { display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 12px; border-radius:10px; white-space:pre-wrap; }
+  .q { align-self:flex-end; background:#ece8ff; max-width:85%; }
+  .a { align-self:flex-start; background:#fff; border:1px solid var(--line); max-width:95%; }
+  .rate { margin-top:8px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .rate button { background:#fff; color:var(--ink); border:1px solid var(--line); padding:4px 10px; }
+  .rate button.on { border-color:var(--accent); background:#ece8ff; }
+  .rate input { flex:1; min-width:160px; padding:5px 8px; }
+  .muted { color:var(--muted); font-size:.88rem; }
+  .err { color:#b42318; font-size:.92rem; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SİMART köməkçisi: sınaq</h1>
+  <p class="note">Bu, sınaq versiyasıdır, cavablar səhv ola bilər. Ad, telefon nömrəsi, ünvan və ya başqa şəxsi məlumat yazmayın. Suallar və cavablar yoxlama üçün saxlanılır.</p>
+
+  <section id="login" class="card">
+    <label for="code">Sınaq kodu</label>
+    <div class="row">
+      <input id="code" type="password" autocomplete="off">
+      <button id="enter">Daxil ol</button>
+    </div>
+    <p id="loginErr" class="err hidden"></p>
+  </section>
+
+  <section id="chat" class="hidden">
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="aud">Kim soruşur?</label>
+          <select id="aud">
+            <option value="parent">Valideyn</option>
+            <option value="child_6_8">Uşaq (6–8 yaş)</option>
+            <option value="child_9_11">Uşaq (9–11 yaş)</option>
+            <option value="child_12_14">Uşaq (12–14 yaş)</option>
+          </select>
+        </div>
+        <button id="reset" class="ghost">Yeni söhbət</button>
+      </div>
+      <p id="speedGpu" class="muted">İlk cavab 1–2 dəqiqə çəkə bilər: model işə düşür. Sonrakılar bir neçə saniyədir.</p>
+      <p id="speedCpu" class="note hidden">Bu sınaq pulsuz serverdə işləyir: bir cavab təxminən 1 dəqiqə, bəzən daha çox çəkə bilər. Eyni anda bir sual cavablanır, digərləri növbədə gözləyir.</p>
+    </div>
+
+    <div class="card"><div id="log"></div></div>
+
+    <div class="card">
+      <div class="row">
+        <textarea id="q" rows="2" maxlength="500" placeholder="Sualınızı yazın"></textarea>
+        <button id="send">Göndər</button>
+      </div>
+      <p id="status" class="muted"></p>
+    </div>
+  </section>
+</main>
+<script>
+const T = {
+  wait: "Cavab hazırlanır…",
+  badCode: "Kod səhvdir.",
+  rate_session: "Çox tez-tez soruşursunuz. Bir dəqiqə gözləyin.",
+  rate_global: "İndi çox sual var. Bir dəqiqə sonra yenidən cəhd edin.",
+  rate_day: "Bu günün limiti doldu. Sabah yenidən cəhd edin.",
+  queue_full: "Növbə doludur. Bir az sonra yenidən cəhd edin.",
+  queue: "Növbədə: ",
+  loading: "Model yüklənir, bu bir neçə dəqiqə çəkə bilər…",
+  writing: "Cavab yazılır…",
+  bad_question: "Sual boşdur və ya çox uzundur (ən çox 500 simvol).",
+  error: "Xəta baş verdi. Yenidən cəhd edin.",
+  comment: "Şərh (istəyə görə)",
+  save: "Göndər",
+  thanks: "Təşəkkürlər!",
+  // used only by the ZeroGPU Space (llm/serve/hf_space/zerogpu_app.py reads its copy from this file)
+  gpu_quota: "Bugünkü pulsuz GPU limiti doldu. Hugging Face hesabınıza daxil olsanız, limit artır; yoxsa sabah yenidən cəhd edin.",
+  rated_last: "Son cavabı qiymətləndirin:",
+};
+const $ = (id) => document.getElementById(id);
+const session = sessionStorage.getItem("simartSession") || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+sessionStorage.setItem("simartSession", session);
+let code = sessionStorage.getItem("simartCode") || "";
+let history = [];
+let lastId = null;
+const cpu = document.querySelector('meta[name="simart-backend"]').content === "cpu";
+if (cpu) { $("speedGpu").classList.add("hidden"); $("speedCpu").classList.remove("hidden"); }
+
+function headers() {
+  return { "Content-Type": "application/json", "X-Tester-Code": code, "X-Session": session };
+}
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: headers(), body: JSON.stringify(body || {}) });
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  return { status: r.status, data };
+}
+function showChat() { $("login").classList.add("hidden"); $("chat").classList.remove("hidden"); $("q").focus(); }
+
+async function enter() {
+  code = $("code").value.trim();
+  const { status, data } = await post("/api/start");
+  if (status === 200) { sessionStorage.setItem("simartCode", code); showChat(); startStatus(data); }
+  else { $("loginErr").textContent = status === 401 ? T.badCode : T.error; $("loginErr").classList.remove("hidden"); }
+}
+$("enter").onclick = enter;
+$("code").addEventListener("keydown", (e) => { if (e.key === "Enter") enter(); });
+
+function resetChat() { history = []; lastId = null; $("log").innerHTML = ""; $("status").textContent = ""; }
+$("reset").onclick = resetChat;
+$("aud").onchange = resetChat;
+
+function addMsg(cls, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  $("log").appendChild(d);
+  d.scrollIntoView({ block: "end" });
+  return d;
+}
+
+function addRating(box, id) {
+  const wrap = document.createElement("div");
+  wrap.className = "rate";
+  const up = document.createElement("button"); up.textContent = "👍";
+  const down = document.createElement("button"); down.textContent = "👎";
+  const note = document.createElement("input"); note.placeholder = T.comment; note.maxLength = 500;
+  const save = document.createElement("button"); save.textContent = T.save;
+  const done = document.createElement("span"); done.className = "muted";
+  let rating = null;
+  async function send() {
+    if (!rating) return;
+    const { status } = await post("/api/feedback", { id, rating, comment: note.value });
+    done.textContent = status === 200 ? T.thanks : T.error;
+  }
+  up.onclick = () => { rating = "up"; up.classList.add("on"); down.classList.remove("on"); send(); };
+  down.onclick = () => { rating = "down"; down.classList.add("on"); up.classList.remove("on"); send(); };
+  save.onclick = send;
+  wrap.append(up, down, note, save, done);
+  box.appendChild(wrap);
+}
+
+function finishAnswer(box, data, question) {
+  box.textContent = data.answer;
+  addRating(box, data.id);
+  history.push({ role: "user", content: question }, { role: "assistant", content: data.answer });
+  lastId = data.id;
+  $("status").textContent = "";
+}
+
+// The Space streams one JSON object per line (queue position, tokens, the final answer); Modal answers once.
+async function readStream(r, question) {
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "", box = null, ok = false;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line) continue;
+      const ev = JSON.parse(line);
+      if (ev.type === "queue") $("status").textContent = T.queue + ev.position;
+      else if (ev.type === "loading") $("status").textContent = T.loading;
+      else if (ev.type === "start") { $("status").textContent = T.writing; box = addMsg("a", ""); }
+      else if (ev.type === "token") { if (!box) box = addMsg("a", ""); $("status").textContent = T.writing; box.textContent += ev.text; box.scrollIntoView({ block: "end" }); }
+      else if (ev.type === "done") { if (!box) box = addMsg("a", ""); finishAnswer(box, ev, question); ok = true; }
+      else if (ev.type === "error") { if (box) box.remove(); $("status").textContent = T.error; ok = true; }
+    }
+  }
+  if (!ok) { if (box) box.remove(); $("status").textContent = T.error; }
+}
+
+async function ask() {
+  const question = $("q").value.trim();
+  if (!question) return;
+  $("send").disabled = true;
+  $("status").textContent = T.wait;
+  addMsg("q", question);
+  $("q").value = "";
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: headers(),
+      body: JSON.stringify({ audience: $("aud").value, question, history, previous_id: lastId }) });
+    if (r.status === 200 && (r.headers.get("content-type") || "").includes("ndjson")) {
+      await readStream(r, question);
+    } else {
+      let data = {};
+      try { data = await r.json(); } catch (e) {}
+      if (r.status === 200) finishAnswer(addMsg("a", ""), data, question);
+      else if (r.status === 401) { sessionStorage.removeItem("simartCode"); location.reload(); }
+      else $("status").textContent = T[data.error] || T.error;
+    }
+  } catch (e) {
+    $("status").textContent = T.error;
+  }
+  $("send").disabled = false;
+}
+$("send").onclick = ask;
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
+
+function startStatus(data) { if (data && data.ready === false) $("status").textContent = T.loading; }
+if (code) { post("/api/start").then(({ status, data }) => { if (status === 200) { showChat(); startStatus(data); } else sessionStorage.removeItem("simartCode"); }); }
+</script>
+</body>
+</html>

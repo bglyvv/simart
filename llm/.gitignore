@@ -6,3 +6,12 @@ finetune/**/*.zip
 finetune/**/.DS_Store
 finetune/**/simart-lora-adapter/
 finetune/**/*.safetensors
+
+# Modal tester page: build output and downloaded feedback
+serve/modal_demo/_build/
+serve/modal_demo/_feedback/
+serve/**/__pycache__/
+serve/hf_space/_build/
+serve/hf_space/_feedback/
+**/*.gguf
+serve/hf_space/_compare/

@@ -760,6 +760,13 @@ That is about 2.1 h less than with 3 epochs.
 2. Compare tuned_facts with B7's 79% (86% on the 81 unchanged questions) on the same 109 questions.
 3. Look separately at the parent gaps questions: are they sent to «Əlaqə»?
 
+## C. The model for the tester Space (`hf_convert.ipynb`, about 2.5–4 hours)
+
+Merges the facts_run3 adapter into Qwen3-4B, converts it to GGUF with llama.cpp, makes Q4_K_M, Q5_K_M and Q8_0,
+answers 20 test questions with each on 2 CPU threads through the Space's own code, and uploads the GGUFs to your
+private HF model repo (Kaggle secret `HF_WRITE_TOKEN`). Inputs, settings and every step:
+`llm/serve/hf_space/CPU_OPTION.md`, step 3. (Only for the CPU option: the tester Space now runs on ZeroGPU with the adapter as is, no Kaggle step; see `llm/serve/hf_space/README.md`.)
+
 ## B5. If something fails
 
 | Problem | What to do |
