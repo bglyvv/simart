@@ -1,0 +1,300 @@
+{
+ "run_ok": true,
+ "stage": "done",
+ "error": null,
+ "model_id": "Qwen/Qwen3-4B",
+ "mode": "FULL",
+ "settings": {
+  "mode": "FULL",
+  "epochs": 3,
+  "lr": 0.0002,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "batch_size": 4,
+  "grad_accum": 4,
+  "max_new_tokens": 400,
+  "seed": 20261215,
+  "val_fraction": 0.05,
+  "n_eval": null,
+  "max_steps": null
+ },
+ "versions": {
+  "torch": "2.6.0+cu124",
+  "transformers": "4.52.4",
+  "peft": "0.15.2",
+  "bitsandbytes": "0.46.0"
+ },
+ "gpu": "Tesla T4",
+ "questions": 95,
+ "test_items": 95,
+ "pass_rates": {
+  "base": {
+   "answers": 95,
+   "passed": 53,
+   "pass_rate": 0.558,
+   "with_warnings": 12,
+   "error_kinds": {
+    "stopped at the token limit": 35,
+    "the answer stops mid-sentence": 34,
+    "N words, far over the N-word limit for child_N_N": 10,
+    "a child is addressed with 'siz' forms": 4,
+    "assistant text contains Cyrillic letters": 3,
+    "a parent is addressed with 'sən'": 1,
+    "too few Azerbaijani letters": 1,
+    "Turkish word": 1
+   },
+   "mean_words": 69.5,
+   "pass_by_category": {
+    "app_help.classes": "3/4",
+    "app_help.exam_panel": "3/4",
+    "app_help.exam_results": "3/6",
+    "app_help.exam_times": "3/6",
+    "app_help.exam_types": "0/5",
+    "app_help.games": "3/7",
+    "app_help.habits_xp": "2/7",
+    "app_help.leagues_rewards": "2/6",
+    "app_help.lessons": "3/4",
+    "app_help.login_pin": "5/8",
+    "app_help.messages": "1/5",
+    "app_help.parent_dashboard": "6/6",
+    "app_help.profile": "3/3",
+    "app_help.quiz": "2/4",
+    "app_help.social": "3/4",
+    "app_help.unknown_feature": "3/4",
+    "app_help.videos_focus": "6/8",
+    "app_help.wallet_vouchers": "2/4"
+   }
+  },
+  "tuned": {
+   "answers": 95,
+   "passed": 93,
+   "pass_rate": 0.979,
+   "with_warnings": 0,
+   "error_kinds": {
+    "a child is addressed with 'siz' forms": 1,
+    "stopped at the token limit": 1,
+    "the answer stops mid-sentence": 1
+   },
+   "mean_words": 31.3,
+   "pass_by_category": {
+    "app_help.classes": "4/4",
+    "app_help.exam_panel": "4/4",
+    "app_help.exam_results": "6/6",
+    "app_help.exam_times": "6/6",
+    "app_help.exam_types": "5/5",
+    "app_help.games": "7/7",
+    "app_help.habits_xp": "7/7",
+    "app_help.leagues_rewards": "6/6",
+    "app_help.lessons": "4/4",
+    "app_help.login_pin": "8/8",
+    "app_help.messages": "5/5",
+    "app_help.parent_dashboard": "6/6",
+    "app_help.profile": "3/3",
+    "app_help.quiz": "4/4",
+    "app_help.social": "3/4",
+    "app_help.unknown_feature": "4/4",
+    "app_help.videos_focus": "7/8",
+    "app_help.wallet_vouchers": "4/4"
+   }
+  }
+ },
+ "reference_pass": {
+  "passed": 95,
+  "of": 95
+ },
+ "train_loss": [
+  [
+   5,
+   2.2064
+  ],
+  [
+   10,
+   1.7496
+  ],
+  [
+   15,
+   1.3328
+  ],
+  [
+   20,
+   1.3863
+  ],
+  [
+   25,
+   1.2027
+  ],
+  [
+   30,
+   1.0871
+  ],
+  [
+   35,
+   1.2315
+  ],
+  [
+   40,
+   1.1093
+  ],
+  [
+   45,
+   0.9873
+  ],
+  [
+   50,
+   1.0823
+  ],
+  [
+   55,
+   1.0833
+  ],
+  [
+   60,
+   0.9326
+  ],
+  [
+   65,
+   0.958
+  ],
+  [
+   70,
+   0.8893
+  ],
+  [
+   75,
+   0.7557
+  ],
+  [
+   80,
+   0.8082
+  ],
+  [
+   85,
+   0.8511
+  ],
+  [
+   90,
+   0.6808
+  ],
+  [
+   95,
+   0.7593
+  ],
+  [
+   100,
+   0.8005
+  ],
+  [
+   105,
+   0.7593
+  ],
+  [
+   110,
+   0.7442
+  ],
+  [
+   115,
+   0.7695
+  ],
+  [
+   120,
+   0.6738
+  ],
+  [
+   125,
+   0.6856
+  ],
+  [
+   130,
+   0.6374
+  ],
+  [
+   135,
+   0.5536
+  ],
+  [
+   140,
+   0.5013
+  ],
+  [
+   145,
+   0.5703
+  ],
+  [
+   150,
+   0.481
+  ],
+  [
+   155,
+   0.5252
+  ],
+  [
+   160,
+   0.5414
+  ],
+  [
+   165,
+   0.5249
+  ],
+  [
+   170,
+   0.5714
+  ],
+  [
+   175,
+   0.5975
+  ],
+  [
+   180,
+   0.4925
+  ],
+  [
+   185,
+   0.5064
+  ]
+ ],
+ "eval_loss": [
+  [
+   63,
+   1.0305818319320679
+  ],
+  [
+   126,
+   0.8448916673660278
+  ],
+  [
+   189,
+   0.8290650844573975
+  ],
+  [
+   189,
+   0.8313485980033875
+  ],
+  [
+   189,
+   0.8313485980033875
+  ]
+ ],
+ "final_eval_loss": 0.8313485980033875,
+ "train_examples": 1003,
+ "val_examples": 50,
+ "max_len": 1024,
+ "lengths": {
+  "n": 1053,
+  "min": 267,
+  "median": 659,
+  "p95": 791,
+  "max": 1019,
+  "tokens": 613612
+ },
+ "dropped_too_long": [],
+ "train_stopped_early": false,
+ "eval_truncated": null,
+ "timings_s": {
+  "load": 69.6,
+  "base_answers": 947.9,
+  "train": 4602.7,
+  "final_eval_loss": 25.2,
+  "tuned_answers": 816.0
+ }
+}

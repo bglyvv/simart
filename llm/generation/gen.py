@@ -11,6 +11,9 @@ Run from anywhere; paths are resolved from this file.
   python3 -I llm/generation/gen.py export-review drafts.jsonl --out review.csv [--xlsx review.xlsx]
   python3 -I llm/generation/gen.py merge-review review.csv drafts.jsonl --out reviewed.jsonl
   python3 -I llm/generation/gen.py apply-corrections REVIEWED.xlsx drafts.jsonl --out APPLIED.xlsx [--needs NEEDS.xlsx] [--reviewer R1]
+  python3 -I llm/generation/gen.py export-ref-fixes fact_audit.jsonl reviewed.jsonl --out reference_fixes.xlsx
+  python3 -I llm/generation/gen.py apply-ref-fixes reference_fixes.xlsx reviewed.jsonl --out reference_fixed.jsonl
+  python3 -I llm/generation/gen.py avoid-list llm/data/drafts/gaps/reviewed.jsonl   # questions gaps2 must not repeat
 
 Generation itself runs on Kaggle (llm/notebooks/draft_data.ipynb), never here.
 """
@@ -77,7 +80,9 @@ def cmd_show(args):
 def cmd_bundle(args):
     out = pathlib.Path(args.out)
     include = [GEN_DIR, LLM_DIR / "knowledge", LLM_DIR / "data" / "system_prompts.json",
-               LLM_DIR / "data" / "SAFETY.md", LLM_DIR / "scripts" / "validate_data.py"]
+               LLM_DIR / "data" / "SAFETY.md", LLM_DIR / "scripts" / "validate_data.py",
+               # retrieval, for the app_help_gaps check of what the trained model will see (stdlib only)
+               LLM_DIR / "finetune" / "simart_ft" / "__init__.py", LLM_DIR / "finetune" / "simart_ft" / "retrieve.py"]
     root = LLM_DIR.parent
     n = 0
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -92,6 +97,25 @@ def cmd_bundle(args):
                 z.write(p, str(rel))
                 n += 1
     print(f"wrote {out} ({n} files). Upload it as a private Kaggle dataset (see llm/notebooks/KAGGLE_GUIDE.md).")
+
+
+AVOID_FILE = GEN_DIR / "specs" / "app_help_gaps2_avoid.json"
+AVOID_THRESHOLD = 0.4   # Jaccard of the question's word starts; same-topic rephrasings of reviewed questions score 0.4+
+
+
+def cmd_avoid_list(args):
+    """specs/app_help_gaps2_avoid.json: the first user question of every reviewed gaps record (the reviewer kept
+    the drafted questions as they were), for the gaps2 near-duplicate check. Questions only, no answers."""
+    import hashlib
+    recs = read_jsonl(args.reviewed)
+    qs = [{"id": r["id"], "audience": r["audience"],
+           "question": next(m["content"] for m in r["messages"] if m["role"] == "user")} for r in recs]
+    data = {"about": "Questions already reviewed in the first gaps round; a gaps2 draft whose question nearly "
+                     "repeats one is rejected (simart_gen/post.py near_reviewed). Built by gen.py avoid-list.",
+            "source": str(pathlib.Path(args.reviewed).resolve().relative_to(LLM_DIR.parent)),
+            "source_sha256": hashlib.sha256(pathlib.Path(args.reviewed).read_bytes()).hexdigest(), "threshold": AVOID_THRESHOLD, "questions": qs}
+    AVOID_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {AVOID_FILE} ({len(qs)} questions, threshold {AVOID_THRESHOLD})")
 
 
 def cmd_postprocess(args):
@@ -144,7 +168,8 @@ def cmd_merge(args):
         sys.exit(str(e))
     guard = FactGuard()
     recs, report = merge(read_jsonl(args.drafts), sheet, lambda r: validate(r, ctx),
-                         guard_fn=guard.check, sha_fn=validator().turns_sha)
+                         guard_fn=guard.check, sha_fn=validator().turns_sha,
+                         first_exchange_ids=id_list(args.first_exchange), provenance=provenance(args.provenance))
     write_jsonl(args.out, recs)
     print(json.dumps(report, ensure_ascii=False, indent=1))
     if report["duplicate_ids"]:
@@ -155,6 +180,20 @@ def cmd_merge(args):
         print("Some 'edit' rows had no change: recorded as approved.")
     if report["edit_errors"]:
         print("Some corrections break a rule (status needs_edit): fix them in the sheet and merge again.")
+
+
+def id_list(value):
+    """--first-exchange: comma-separated ids, or @file with one id per line (# comments allowed)."""
+    if not value:
+        return set()
+    if value.startswith("@"):
+        lines = pathlib.Path(value[1:]).read_text(encoding="utf-8").splitlines()
+        return {l.split("#", 1)[0].strip() for l in lines if l.split("#", 1)[0].strip()}
+    return {v.strip() for v in value.split(",") if v.strip()}
+
+
+def provenance(value):
+    return {"provenance": value} if value else None
 
 
 APPLIED_COLUMNS = COLUMNS + ["apply_status", "apply_reason"]
@@ -224,6 +263,93 @@ def cmd_apply(args):
     print(f"wrote {args.out} and {needs_path} ({len(needs)} rows)")
 
 
+REF_FIX_COLUMNS = ["id", "category", "audience", "question", "current_answer", "flagged", "fact", "conversation",
+                   "correction", "comment", "reviewer"]
+REF_FIX_WIDTHS = {"id": 30, "category": 22, "audience": 11, "question": 45, "current_answer": 60, "flagged": 55,
+                  "fact": 50, "conversation": 70, "correction": 80, "comment": 25, "reviewer": 9}
+
+
+def cmd_export_ref_fixes(args):
+    """One row per reference answer that the fact audit flagged (fact_audit.jsonl rows with a ref_issue).
+    The reviewer writes the full corrected text in "correction"; nothing is written for them."""
+    from simart_gen.review import ASSISTANT_MARK, USER_MARK, render
+    recs = {r["id"]: r for r in read_jsonl(args.reviewed)}
+    flags = collections.OrderedDict()
+    for row in read_jsonl(args.audit):
+        if (row.get("ref_issue") or "").strip():
+            f = flags.setdefault(row["id"], {"issues": [], "facts": [], "n": 0})
+            f["n"] += 1
+            for key, val in (("issues", row["ref_issue"]), ("facts", row.get("fact") or "")):
+                if val.strip() and val.strip() not in f[key]:
+                    f[key].append(val.strip())
+    rows, missing = [], []
+    for rid, f in flags.items():
+        rec = recs.get(rid)
+        if rec is None:
+            missing.append(rid)
+            continue
+        turns = rec["messages"][1:]
+        rows.append({"id": rid, "category": rec["category"], "audience": rec["audience"],
+                     "question": "\n\n".join(t["content"] for t in turns if t["role"] == "user"),
+                     "current_answer": "\n\n".join(t["content"] for t in turns if t["role"] == "assistant"),
+                     "flagged": f"({f['n']} audit rows)\n- " + "\n- ".join(f["issues"]),
+                     "fact": "- " + "\n- ".join(f["facts"]) if f["facts"] else "",
+                     "conversation": render(rec), "correction": "", "comment": "", "reviewer": ""})
+    if missing:
+        sys.exit(f"ids not in {args.reviewed}: {missing}")
+    if not write_xlsx(args.out, rows, REF_FIX_COLUMNS, REF_FIX_WIDTHS):
+        sys.exit("openpyxl is needed for export-ref-fixes")
+    n = sum(len(f["issues"]) for f in flags.values())
+    print(f"wrote {args.out}: {len(rows)} reference answers ({sum(f['n'] for f in flags.values())} audit rows, "
+          f"{n} distinct notes). In \"correction\": the whole corrected answer; for a conversation with more than "
+          f"one answer, the whole conversation with [{USER_MARK['parent']}]/[{USER_MARK['child_9_11']}] and "
+          f"[{ASSISTANT_MARK}] lines, as in the \"conversation\" column.")
+
+
+def cmd_apply_ref_fixes(args):
+    """Merges the full corrected texts from export-ref-fixes' sheet into the reviewed records (re-validated, as
+    merge-review does). Writes only the corrected records: the input of prep.py facts-split --replace."""
+    from simart_gen.review import merge
+    common, cats, ctx, _ = setup()
+    if pathlib.Path(args.out).resolve() == pathlib.Path(args.reviewed).resolve():
+        sys.exit("--out must be a new file")
+    recs = {r["id"]: r for r in read_jsonl(args.reviewed)}
+    try:
+        sheet = read_sheet(args.fixes, required=("id", "correction"))
+    except ValueError as e:
+        sys.exit(str(e))
+    rows, skipped, problems = [], 0, {}
+    for row in sheet:
+        rid, text = (row.get("id") or "").strip(), (row.get("correction") or "").strip()
+        if not rid:
+            continue
+        if not text:
+            skipped += 1
+            continue
+        rec = recs.get(rid)
+        if rec is None:
+            problems[rid] = ["id not in the reviewed records"]
+            continue
+        rows.append({"id": rid, "decision": "edit", "correction": text, "comment": row.get("comment") or "",
+                     "reviewer": (row.get("reviewer") or "").strip() or args.reviewer})
+    subset = [json.loads(json.dumps(recs[r["id"]])) for r in rows]
+    guard = FactGuard()
+    merged, report = merge(subset, rows, lambda r: validate(r, ctx), guard_fn=guard.check,
+                           sha_fn=validator().turns_sha, first_exchange_ids=id_list(args.first_exchange),
+                           provenance=provenance(args.provenance))
+    problems.update(report["edit_errors"])
+    fixed = [r for r in merged if r["review"]["status"] == "edited"]
+    for r in fixed:
+        r["review"]["reference_fix"] = True
+    write_jsonl(args.out, fixed)
+    print(json.dumps({"rows_with_text": len(rows), "empty_rows": skipped, "fixed": len(fixed),
+                      "unchanged": report["edit_unchanged"], "first_exchange_only": report["first_exchange_only"],
+                      "problems": problems}, ensure_ascii=False, indent=1))
+    print(f"wrote {args.out} ({len(fixed)} records). Next: python3 -I llm/finetune/prep.py facts-split --replace {args.out}")
+    if problems:
+        sys.exit(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -231,6 +357,9 @@ def main():
     p = sub.add_parser("show-prompt")
     p.add_argument("draft_id")
     p.set_defaults(fn=cmd_show)
+    p = sub.add_parser("avoid-list")
+    p.add_argument("reviewed")
+    p.set_defaults(fn=cmd_avoid_list)
     p = sub.add_parser("bundle")
     p.add_argument("--out", default=str(GEN_DIR / "dist" / "simart-gen-bundle.zip"))
     p.set_defaults(fn=cmd_bundle)
@@ -254,6 +383,9 @@ def main():
     p.add_argument("review")
     p.add_argument("drafts")
     p.add_argument("--out", required=True)
+    p.add_argument("--first-exchange", default="", help="ids (comma-separated or @file) whose bare correction answers "
+                   "the first question of a longer conversation: keep only that exchange")
+    p.add_argument("--provenance", default="", help="a note stored in each decided record's review")
     p.set_defaults(fn=cmd_merge)
     p = sub.add_parser("apply-corrections")
     p.add_argument("reviewed")
@@ -262,6 +394,20 @@ def main():
     p.add_argument("--needs", help="sheet of edit rows still needing full text (default: needs_full_text.xlsx next to --out)")
     p.add_argument("--reviewer", default="R1", help="used where the sheet's reviewer cell is empty")
     p.set_defaults(fn=cmd_apply)
+    p = sub.add_parser("export-ref-fixes", help="sheet of the reference answers the fact audit flagged")
+    p.add_argument("audit")
+    p.add_argument("reviewed")
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_export_ref_fixes)
+    p = sub.add_parser("apply-ref-fixes", help="merge the full corrected texts back (for prep.py facts-split --replace)")
+    p.add_argument("fixes")
+    p.add_argument("reviewed")
+    p.add_argument("--out", required=True)
+    p.add_argument("--reviewer", default="R1")
+    p.add_argument("--first-exchange", default="", help="ids (comma-separated or @file) whose bare correction answers "
+                   "the first question of a longer conversation: keep only that exchange")
+    p.add_argument("--provenance", default="", help="a note stored in each decided record's review")
+    p.set_defaults(fn=cmd_apply_ref_fixes)
     args = ap.parse_args()
     if args.cmd == "bundle":
         pathlib.Path(args.out).parent.mkdir(parents=True, exist_ok=True)

@@ -15,7 +15,9 @@ from . import SPECS_DIR
 GLOBAL_SEED = 20261214
 # The teacher/admin tools (question_gen, grade) were dropped on 2026-12-14: the assistant serves families only.
 # Homework help (homework_hint) was dropped the same day; child_chat.homework_redirect replaces it.
-SPEC_FILES = ("app_help", "child_chat", "safety")
+SPEC_FILES = ("app_help", "child_chat", "safety", "app_help_gaps", "app_help_gaps2")
+# app_help_gaps (2026-12-15): questions the app facts don't answer; its records are app_help records
+# app_help_gaps2 (2026-12-16): a second, parent-heavy round of them ("no, then route, then stop")
 CHILD_BANDS = ("child_6_8", "child_9_11", "child_12_14")
 ASKER_PROMPT = {"child": "child.v2", "parent": "parent_help.v1"}
 MAX_NEW_TOKENS = {"chat": 1000}   # floor; see token_budget
@@ -126,7 +128,8 @@ def smoke_subset(drafts, n=20, per_task=6):
         if d["category"] not in by_task[d["task"]]:
             by_task[d["task"]].append(d["category"])
     picked_cats = [c for c in SMOKE_REQUIRED if c in by_cat]
-    for task in sorted(by_task):
+    # the main tasks first, the small gaps tasks (two categories each) last, so they never crowd out safety
+    for task in sorted(by_task, key=lambda t: (len(by_task[t]) <= 2, t)):
         cats = sorted(by_task[task])
         have = [c for c in picked_cats if c in cats]
         # evenly spaced categories of this task

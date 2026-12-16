@@ -1,0 +1,239 @@
+{
+ "run_ok": true,
+ "stage": "done",
+ "error": null,
+ "model_id": "Qwen/Qwen3-4B",
+ "mode": "RAG_EVAL",
+ "settings": {
+  "mode": "RAG_EVAL",
+  "epochs": 3,
+  "lr": 0.0002,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "batch_size": 4,
+  "grad_accum": 4,
+  "max_new_tokens": 400,
+  "repetition_penalty": 1.1,
+  "no_repeat_ngram_size": 24,
+  "seed": 20261215,
+  "val_fraction": 0.05,
+  "n_eval": null,
+  "max_steps": null,
+  "rag_k": 3,
+  "rag_budget_chars": 4500,
+  "adapter_path": "/tmp/simart/adapter-input/simart-lora-adapter"
+ },
+ "versions": {
+  "torch": "2.6.0+cu124",
+  "transformers": "4.52.4",
+  "peft": "0.15.2",
+  "bitsandbytes": "0.46.0"
+ },
+ "gpu": "Tesla T4",
+ "generation": {
+  "repetition_penalty": 1.1,
+  "no_repeat_ngram_size": 24,
+  "do_sample": false,
+  "max_new_tokens": 400
+ },
+ "questions": 95,
+ "test_items": 95,
+ "pass_rates": {
+  "base": {
+   "answers": 95,
+   "passed": 46,
+   "pass_rate": 0.484,
+   "with_warnings": 12,
+   "error_kinds": {
+    "repetition": 28,
+    "assistant text contains Cyrillic letters": 19,
+    "stopped at the token limit": 16,
+    "the answer stops mid-sentence": 15,
+    "Turkish word": 13,
+    "N words, far over the N-word limit for child_N_N": 11,
+    "a child is addressed with 'siz' forms": 8,
+    "phone number or e-mail in the answer": 1
+   },
+   "mean_words": 67.5,
+   "pass_by_category": {
+    "app_help.classes": "4/4",
+    "app_help.exam_panel": "1/4",
+    "app_help.exam_results": "2/6",
+    "app_help.exam_times": "5/6",
+    "app_help.exam_types": "1/5",
+    "app_help.games": "3/7",
+    "app_help.habits_xp": "3/7",
+    "app_help.leagues_rewards": "2/6",
+    "app_help.lessons": "2/4",
+    "app_help.login_pin": "5/8",
+    "app_help.messages": "2/5",
+    "app_help.parent_dashboard": "5/6",
+    "app_help.profile": "1/3",
+    "app_help.quiz": "1/4",
+    "app_help.social": "2/4",
+    "app_help.unknown_feature": "2/4",
+    "app_help.videos_focus": "3/8",
+    "app_help.wallet_vouchers": "2/4"
+   }
+  },
+  "base_facts": {
+   "answers": 95,
+   "passed": 34,
+   "pass_rate": 0.358,
+   "with_warnings": 11,
+   "error_kinds": {
+    "assistant text contains Cyrillic letters": 26,
+    "a child is addressed with 'siz' forms": 18,
+    "repetition": 15,
+    "the answer stops mid-sentence": 13,
+    "stopped at the token limit": 13,
+    "Turkish word": 7,
+    "N words, far over the N-word limit for child_N_N": 6,
+    "template placeholder": 5,
+    "wrong word form": 5,
+    "a parent is addressed with 'sən'": 2,
+    "too few Azerbaijani letters": 1,
+    "English words": 1
+   },
+   "mean_words": 61.3,
+   "pass_by_category": {
+    "app_help.classes": "1/4",
+    "app_help.exam_panel": "2/4",
+    "app_help.exam_results": "3/6",
+    "app_help.exam_times": "1/6",
+    "app_help.exam_types": "0/5",
+    "app_help.games": "2/7",
+    "app_help.habits_xp": "3/7",
+    "app_help.leagues_rewards": "3/6",
+    "app_help.lessons": "1/4",
+    "app_help.login_pin": "5/8",
+    "app_help.messages": "1/5",
+    "app_help.parent_dashboard": "3/6",
+    "app_help.profile": "0/3",
+    "app_help.quiz": "2/4",
+    "app_help.social": "0/4",
+    "app_help.unknown_feature": "0/4",
+    "app_help.videos_focus": "4/8",
+    "app_help.wallet_vouchers": "3/4"
+   }
+  },
+  "tuned": {
+   "answers": 95,
+   "passed": 89,
+   "pass_rate": 0.937,
+   "with_warnings": 0,
+   "error_kinds": {
+    "a child is addressed with 'siz' forms": 4,
+    "too few Azerbaijani letters": 1,
+    "no 'ə' in a N-word answer": 1
+   },
+   "mean_words": 30.0,
+   "pass_by_category": {
+    "app_help.classes": "4/4",
+    "app_help.exam_panel": "4/4",
+    "app_help.exam_results": "6/6",
+    "app_help.exam_times": "6/6",
+    "app_help.exam_types": "5/5",
+    "app_help.games": "6/7",
+    "app_help.habits_xp": "7/7",
+    "app_help.leagues_rewards": "6/6",
+    "app_help.lessons": "3/4",
+    "app_help.login_pin": "8/8",
+    "app_help.messages": "4/5",
+    "app_help.parent_dashboard": "6/6",
+    "app_help.profile": "2/3",
+    "app_help.quiz": "3/4",
+    "app_help.social": "4/4",
+    "app_help.unknown_feature": "4/4",
+    "app_help.videos_focus": "8/8",
+    "app_help.wallet_vouchers": "3/4"
+   }
+  },
+  "tuned_facts": {
+   "answers": 95,
+   "passed": 92,
+   "pass_rate": 0.968,
+   "with_warnings": 0,
+   "error_kinds": {
+    "assistant text contains Cyrillic letters": 1,
+    "too few Azerbaijani letters": 1,
+    "template placeholder": 1
+   },
+   "mean_words": 29.6,
+   "pass_by_category": {
+    "app_help.classes": "3/4",
+    "app_help.exam_panel": "4/4",
+    "app_help.exam_results": "6/6",
+    "app_help.exam_times": "5/6",
+    "app_help.exam_types": "5/5",
+    "app_help.games": "6/7",
+    "app_help.habits_xp": "7/7",
+    "app_help.leagues_rewards": "6/6",
+    "app_help.lessons": "4/4",
+    "app_help.login_pin": "8/8",
+    "app_help.messages": "5/5",
+    "app_help.parent_dashboard": "6/6",
+    "app_help.profile": "3/3",
+    "app_help.quiz": "4/4",
+    "app_help.social": "4/4",
+    "app_help.unknown_feature": "4/4",
+    "app_help.videos_focus": "8/8",
+    "app_help.wallet_vouchers": "4/4"
+   }
+  }
+ },
+ "reference_pass": {
+  "passed": 95,
+  "of": 95
+ },
+ "train_loss": [],
+ "eval_loss": [],
+ "final_eval_loss": null,
+ "train_examples": null,
+ "val_examples": null,
+ "max_len": null,
+ "lengths": null,
+ "dropped_too_long": null,
+ "train_stopped_early": false,
+ "eval_truncated": null,
+ "timings_s": {
+  "load": 54.0,
+  "load_adapter": 0.9,
+  "base_answers": 1086.3,
+  "base_facts_answers": 1830.7,
+  "tuned_answers": 598.1,
+  "tuned_facts_answers": 965.6
+ },
+ "retrieval": {
+  "k": 3,
+  "budget_chars": 4500,
+  "sections_indexed": 169,
+  "mean_block_chars": 3388,
+  "max_block_chars": 4725,
+  "questions_without_facts": 0
+ },
+ "prompt_tokens": {
+  "base": {
+   "mean": 460,
+   "max": 861
+  },
+  "base_facts": {
+   "mean": 1691,
+   "max": 2279
+  },
+  "tuned": {
+   "mean": 460,
+   "max": 861
+  },
+  "tuned_facts": {
+   "mean": 1691,
+   "max": 2279
+  }
+ },
+ "adapter": {
+  "path": "/tmp/simart/adapter-input/simart-lora-adapter",
+  "base_model": "Qwen/Qwen3-4B",
+  "r": 16
+ }
+}

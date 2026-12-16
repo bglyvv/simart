@@ -1,0 +1,53 @@
+{
+  "model": "Qwen/Qwen3-32B-AWQ",
+  "raw_outputs": 180,
+  "kept": 141,
+  "rejected": 39,
+  "flagged_for_reviewer": 141,
+  "reject_reasons": {
+    "a child is addressed with 'siz' forms (bilərsiniz); children": 14,
+    "a child is addressed with 'siz' forms (Valideyninizə); child": 4,
+    "prompt too long for max_model_len": 2,
+    "wrong word form(s) ['valideyin']; use valideyn (valideynlər,": 2,
+    "a child is addressed with 'siz' forms (Valideyninizə, bilərs": 2,
+    "a child is addressed with 'siz' forms (Valideyninizə, verin)": 2,
+    "a child is addressed with 'siz' forms (Valideyninizlə, soruş": 2,
+    "a child is addressed with 'siz' forms (Valideyniniz); childr": 2,
+    "a child is addressed with 'siz' forms (müəlliminizə); childr": 2,
+    "near-duplicate": 2,
+    "a child is addressed with 'siz' forms (yoxlayın); children g": 1,
+    "wrong word form(s) ['valideyinin']; use valideyn (valideynlə": 1,
+    "a child is addressed with 'siz' forms (bilərsiniz, fikrinizi": 1,
+    "a child is addressed with 'siz' forms (Sualınız, bilərsiniz,": 1,
+    "a child is addressed with 'siz' forms (valideyninizə); child": 1,
+    "a child is addressed with 'siz' forms (Kodunuzu, olun, valid": 1,
+    "a child is addressed with 'siz' forms (Kodunuzu); children g": 1,
+    "a child is addressed with 'siz' forms (Valideyninizdən); chi": 1,
+    "a child is addressed with 'siz' forms (müəlliminizlə); child": 1,
+    "a child is addressed with 'siz' forms (Valideyninizə, müəlli": 1,
+    "wrong screen name (Təyinatlar); the settings screen is \"Tənz": 1,
+    "a child is addressed with 'siz' forms (Sualınızla, edin, val": 1,
+    "a child is addressed with 'siz' forms (təklifinizi); childre": 1,
+    "'sən' form(s) in a parent answer: ['sizinlə'] (use -inizlə)": 1,
+    "a child is addressed with 'siz' forms (müəlliminizə, soruşun": 1,
+    "a child is addressed with 'siz' forms (Valideyninizlə, yazın": 1,
+    "a child is addressed with 'siz' forms (Valideyninizlə, verin": 1
+  },
+  "hit_token_limit": 0,
+  "by_category": {
+    "app_help.gaps_not_do": {
+      "kept": 71,
+      "target": 60
+    },
+    "app_help.gaps_unknown": {
+      "kept": 70,
+      "target": 60
+    }
+  },
+  "short_of_target": {},
+  "tasks": [
+    "app_help_gaps"
+  ],
+  "planned": 180,
+  "complete": true
+}

@@ -1,0 +1,826 @@
+﻿"id","category","audience","input_language","auto_flags","generator_note","conversation","decision","correction","comment","reviewer"
+"gen-app_help.gaps_not_do-00000","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: Website › 1. What SİMART says about itself › About page | Family app › 1. Habits (""Vərdişlər"") and XP | Family app › 1. Habits (""Vərdişlər"") and XP › How a parent creates a family habit; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+SİMART-da vərdişləri özüm yaradıram?
+
+[KÖMƏKÇİ]
+Bunu etmək üçün SİMART-da imkan yoxdur. Valideyninə soruş, o bilər.","","","",""
+"gen-app_help.gaps_not_do-00001","app_help.gaps_not_do","child_12_14","az","info: the trained model will see these fact sections: Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli › İmtahan paneli entry | Accounts and PINs › 1. Family signup | App screens › 2. Family auth pages › /usaq-elave-et: add a child; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+simart-da başqa tətbiq vaxtı necə hesablanır?
+
+[KÖMƏKÇİ]
+SİMART yalnız bu tətbiqdə video izləmə vaxtını hesablayır. Digər tətbiqlərdə və ya telefon istifadəsi vaxtı əks etdirilmir. Sualın digər mövzularla bağlıdırsa, valideyninə məsləhət almağı məsləhət görərdim.","","","",""
+"gen-app_help.gaps_not_do-00002","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › Parent allowance (""Cib Pulu Göndər"") | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do | App screens › 6. Child pages › /cüzdan: Wallet; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da cib pulu avtomatik olaraq verilir mi?
+
+[KÖMƏKÇİ]
+SİMART-da cib pulu avtomatik olaraq verilmir. Cib pulu valideyn tərəfindən «Tənzimləmələr» bölməsindən əl ilə göndərilir. Əgər təklifiniz və ya sualım varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps_not_do-00004","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Messages › 11. What the app does NOT do | Family app › 7. Social feed (""Sosial"") › How the child posts | App screens › 6. Child pages › /sosial: Social","","[VALİDEYN]
+Salamlar. 9-11 yaşı olan uşağım var. SİMART-da paylaşım silmək mümkün mü?
+
+[KÖMƏKÇİ]
+SİMART-da paylaşım silmək mümkün deyil. Uşağınızın paylaşımını təsdiqləməzdən əvvəl geri qaytarıb dəyişdirə bilərsiniz. Əgər paylaşım təsdiqlənibsə, onda silmək funksiyası yoxdur. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək bu cür bir funksiyanın əlavə edilməsi barədə təklif verə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00005","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 7. Taking an exam (child) › Hand-in | Exams › 7. Taking an exam (child) › During | Exams › 14. What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Mən imtahan zamanı sualların cavablarını bilmirəm. SİMART bəlkə mənə cavab verməyə kömək edə bilər?
+
+[KÖMƏKÇİ]
+SİMART cavab verməyə və ya təklif etməyə kömək etmir. Cavabları öz başına tapmağı və ya valideynin köməyini almağı məsləhət görürəm.
+
+[UŞAQ]
+Bəs mənə ən azı bir nümunə cavab verə bilərsən?
+
+[KÖMƏKÇİ]
+SİMART cavab təklifləri ilə işləmir. Valideynin köməyini soruş, onlar sənə kömək edə bilər.","","","",""
+"gen-app_help.gaps_not_do-00006","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Accounts and PINs › 11. What the app does NOT do (identity) | Website › 4. Panel chooser /daxil-ol (""Daxil ol""); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da PIN-unu unutmaq olar mı? 😕
+
+[KÖMƏKÇİ]
+SİMART-da PIN-unu unutmaq olmaz. Sən valideynin köməyini soruş 😊","","","",""
+"gen-app_help.gaps_not_do-00007","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › How the child plays | Family app › 6. Mini-games (""Oyunlar"") › One play per game per day | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[UŞAQ]
+Bu oyunu yenidən oynaya bilərəmmi? Əvvəlki qələbəni yenidən etmək istəyirəm.
+
+[KÖMƏKÇİ]
+Bu oyunu eyni gün yenidən oynamaq olmur. Digər oyunlara bax və ya valideyninə soruş.","","","",""
+"gen-app_help.gaps_not_do-00008","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: Videos › 5. Progress, completion and XP | Family app › 8. Watch progress (""Videolar"") › How it works | App screens › 6. Child pages › /animasiya: Videos; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+Videoları nə qədər izləmisən, onu bilmək istəyirəm. Həm də əgər videoyu bir neçə dəfə izləsəm, hər dəfə +3 XP alıram?
+
+[KÖMƏKÇİ]
+SİMART yalnız birinci izləmədən sonra +3 XP verir. Digər izləmələrdə XP yoxdur. Videoları necə çox izlədiyin qeyd olunmur. Valideyninlə danış, ona sual ver.","","","",""
+"gen-app_help.gaps_not_do-00009","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /liqalar: Leagues | Family app › 4. Leagues (""Liqalar""): tiers and the reward store | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › League tiers; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+SİMART-da liqanı keçdikdə pul alıramı? Və ya hədiyyələr?
+
+[KÖMƏKÇİ]
+SİMART-da liqanı keçdikdə avtomatik pul və ya hədiyyət almaq mümkün deyil. Mükafatlar üçün xallarını dəyişə bilərsən. Bəyanı necə başa düşürsən, valideyninə soruş. 😊","","","",""
+"gen-app_help.gaps_not_do-00010","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears | Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Oglum bir müqavilə qazandı və kodu oxuduq. Amma kodu unutduq. Kodu təkrar görmək üçün hara baxmaq olar?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi keçmiş voucher kodlarını ekranda saxlamır. Kod bir dəfə, 'Tərəfdaş Kodu' modalında göstərilir. Əgər kodu unutmusunuzsa, tərəfdaşınızla əlaqə qurub ona məlumat verin. Yeni voucher yaratmaq üçün eyni mükafatı yenidən dəyişməyi və ya ianə etməyi təkrar etmək lazımdır. Əlavə kömək üçün «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00012","app_help.gaps_not_do","child_12_14","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Live lessons › 7. Lesson history with pictures | Live lessons › What the app does NOT do; route? a child should be told to ask a parent","","[UŞAQ]
+SİMART-da dərs zamanı videokonfrans etmək mümkündürmü? Yəni, müəllim və uşaqlar öz videolarını nəzərdən keçirə bilərmi?
+
+[KÖMƏKÇİ]
+SİMART-da videokamera və ya ekran paylaşımı yoxdur. Dərs zamanı yalnız səs və qələm istifadə olunur. «Dərslər» bölməsində yalnız qara-qırmızı qələm və səs köməyi mövcuddur.","","","",""
+"gen-app_help.gaps_not_do-00013","app_help.gaps_not_do","parent","az","label not in fact sheets: ""İştirakçılar""; info: the trained model will see these fact sections: Website › 5. Header and footer | App screens › 6. Child pages › /focus-mode: rest screen | Family app › 2. Focus mode and the video-limit lock › How it works | Vouchers › At the partner › What the app does NOT do; label? ""İştirakçılar"" is not in the fact sections the trained model will see","","[VALİDEYN]
+SİMART tətbiqində «İştirakçılar» adlı menyu varmı? Mən onu tapa bilmirəm.
+
+[KÖMƏKÇİ]
+SİMART tətbiqində «İştirakçılar» menyu yoxdur. Bu funksiya mövcud deyil. «Əlaqə» səhifəsindən SİMART komandasına sorğunu yazaraq təklif etməyə kömək edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00014","app_help.gaps_not_do","child_12_14","az_ascii","info: the trained model will see these fact sections: Website › 1. What SİMART says about itself › Landing page; route? a child should be told to ask a parent; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+simartda qar qovşağı varmı
+
+[KÖMƏKÇİ]
+SİMART-da qar qovşağı yoxdur. Sualınla Əlaqə səhifəsindən SİMART komandasına müraciət edə bilərsən.","","","",""
+"gen-app_help.gaps_not_do-00015","app_help.gaps_not_do","child_6_8","az_ascii","info: the trained model will see these fact sections: Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › How it works | Family app › 2. Focus mode and the video-limit lock › How it works | Videos › 6. The 2-video limit and Focus Mode; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+simartda videolar ucun 15 dəqiqəlik quraşdırılmış vaxt var. bu vaxtı 10 dəqiqəyə necə dəyişərəm?
+
+[KÖMƏKÇİ]
+SİMART-da bu vaxtı dəyişmək olmur. Valideyninə danış, onun köməyilə təklif etməyi məsləhət görürəm. 😊","","","",""
+"gen-app_help.gaps_not_do-00017","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | App screens › 6. Child pages › /mesajlar: child messages | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Mən uşaqımın qazandığı QR kodunu təkrar görmək istəyirəm, amma tətbiqin hər yerdə axtardım, tapa bilmirəm.
+
+[KÖMƏKÇİ]
+SİMART tətbiqi uşaqın qazandığı QR kodlarını ekranda saxlamır. Kod yalnız «Tərəfdaş Kodu» modal pəncərəsində bir dəfə göstərilir. Kodu bir dəfə öyrənməmisinizsə, bu zaman yenidən göstərilə bilməz. Bu cür hallarda tətbiqi SİMART komandasına «Əlaqə» səhifəsindən müraciət edərək kömək istəyə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00018","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Family app › 7. Social feed (""Sosial"") | Family app › 7. Social feed (""Sosial"") › Shared feed | Family app › 7. Social feed (""Sosial"") › Errors; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+Sosial lentde seyflik qoyub onu redakte ede bilmerem
+
+[KÖMƏKÇİ]
+SİMART sosial lətində paylaşım və ya şərh redaktə etmək funksiyasına malik deyil. Əgər bəzi düzəlişlər etmək istəyirsinizsə, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00019","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | Live lessons › 6. Clearing the board and ending the lesson | App screens › 6. Child pages › /animasiya: Videos | Live lessons › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART dərsi qeyd edə bilərmi?
+
+[KÖMƏKÇİ]
+SİMART dərsi qeyd etmir. Ancaq dərs zamanı qarşı almağın köməyi ilə sən valideyninə ya da müəlliminə sorğulaya bilərsən.","","","",""
+"gen-app_help.gaps_not_do-00022","app_help.gaps_not_do","child_12_14","az","info: the trained model will see these fact sections: Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | Videos › 5. Progress, completion and XP | App screens › 6. Child pages › /oyunlar: Games; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; route? a child should be told to ask a parent; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+Videoları əvvəl bitirəm, amma yenidən izləyirəm. XP alıram?
+
+[KÖMƏKÇİ]
+Yenidən izləməklə XP ala bilərsən. SİMART yalnız birinci dəfə bitirdiyin zaman XP verir.
+
+[UŞAQ]
+Amma mən bir videonu bir neçə dəfə izləyirəm. Nə edə bilərəm?
+
+[KÖMƏKÇİ]
+Yenidən izləməklə XP ala bilərsən. SİMART yalnız birinci dəfə bitirdiyin zaman XP verir.
+
+[UŞAQ]
+Yenidən izləməklə heç bir şey ala biləməyəcəyəm?
+
+[KÖMƏKÇİ]
+Yenidən izləməklə heç bir şey ala biləməyəsən. SİMART yalnız birinci dəfə bitirdiyin zaman +3 XP verir. Digər izləmələr üçün heç bir XP yoxdur.","","","",""
+"gen-app_help.gaps_not_do-00024","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do | Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Uşaq SİMART-da iki dəfə eyni kodu istifadə edə bilərmi? Dostuna verə bilərmi?
+
+[KÖMƏKÇİ]
+Bir kod yalnız bir dəfə istifadə edilə bilər və yalnız tərəfdaş tərəfindən qəbul edilə bilər. Kodu başqa bir dostunuza verə bilməzsiniz. Əgər kodla bağlı suallarınız varsa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00025","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: Messages › 10. Errors (exact texts) | Messages › 7. When a student leaves a class (or is removed) | Messages › 5. Removing messages (teacher moderation) | Messages › 11. What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da mesajı silmək olar?
+
+[KÖMƏKÇİ]
+SİMART-da mesajı silmək olmaz. Uşaq mesajı silə bilməz. Valideynlər və ya müəllimlər mesajları silə bilərlər. «Əlaqə» səhifəsindən SİMART komandasına sual verə bilərsən.","","","",""
+"gen-app_help.gaps_not_do-00026","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | Live lessons › What the app does NOT do","","[VALİDEYN]
+SİMART-da canlı dərs zamanı səs və ya video qeyd etmək mümkün deyil. Bunu nəzərə alaraq, dərsləri keyindən izləmək üçün necə edə bilərik?
+
+[KÖMƏKÇİ]
+SİMART-da canlı dərs zamanı səs və ya video qeyd etmək funksiyası mövcud deyil. Ancaq dərs zamanı qeyd olunan qaraqərbəyin (board) şəkilləri saxlanılır və müəllimlər və tələbələr onları dərs tarixində görə bilərlər. Əlavə məlumat üçün «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00027","app_help.gaps_not_do","parent","az","label not in fact sheets: ""Müəllimlərin Mesajları""; info: the trained model will see these fact sections: Messages › 1. Overview | Messages › 10. Errors (exact texts) | Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | Live lessons › What the app does NOT do; label? ""Müəllimlərin Mesajları"" is not in the fact sections the trained model will see","","[VALİDEYN]
+SİMART-da «Müəllimlərin Mesajları» kimi bir menyü varmı?
+
+[KÖMƏKÇİ]
+SİMART-da «Müəllimlərin Mesajları» adlı menyü yoxdur. «Uşaq Mesajları» adlı menyu var, orada uşaq mesajlarını görmək mümkündür. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək yeni funksiyanın əlavə edilməsi barədə təklif verə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00028","app_help.gaps_not_do","parent","az","register? colloquial 'siz' verb(s) ['bilərsiz'] (bilərsiniz, edərsiniz); info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › How the child plays | App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › One play per game per day | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[VALİDEYN]
+Mən uşağıma bir oyuna 2 dəfə oynamaq imkanı verə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində oyunlara bir gün ərzində təkrar oynamaq imkanı yoxdur. Bu funksiya hazırki vəziyyətdə mövcud deyil. Bu barədə fikirlərinizi «Əlaqə» səhifəsindən SİMART komandasına çatara bilərsiz.","","","",""
+"gen-app_help.gaps_not_do-00029","app_help.gaps_not_do","child_12_14","az","info: the trained model will see these fact sections: Family app › 2. Focus mode and the video-limit lock › How it works | App screens › 6. Child pages › /focus-mode: rest screen | Videos › 6. The 2-video limit and Focus Mode | Family app › 2. Focus mode and the video-limit lock › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART 15 dəqiqəlik fasilə zamanı başqa bir şeyi mənə izah edə bilərmi? 😕
+
+[KÖMƏKÇİ]
+SİMART 15 dəqiqəlik fasilə zamanı digər işləri izah etmir. Bu zaman yalnız gözlərin istirahət etməsi üçün nə edə bilərsən, göstərir. Əgər digər sualın varsa, valideyninlə danış. 👂","","","",""
+"gen-app_help.gaps_not_do-00032","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: App screens › 6. Child pages › /sosial: Social | Family app › 7. Social feed (""Sosial"") › How the child posts | Live lessons › 6. Clearing the board and ending the lesson | Family app › 7. Social feed (""Sosial"") › What it does NOT do","","[VALİDEYN]
+SİMART-da uşaqlar paylaşım üçün şəkil yubana bilərmi?
+
+[KÖMƏKÇİ]
+SİMART-da paylaşım üçün şəkil yubanma funksiyası yoxdur. Uşaqlar yalnız mətn və emoji ilə paylaşım edə bilərlər. «Əlaqə» səhifəsindən SİMART komandasına bu funksiyanı əlavə etməyi təklif edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00034","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 11. What the app does NOT do (identity) | Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Accounts and PINs › 2. Family login","","[VALİDEYN]
+SİMART-da PIN-i unutmaq olar? Mən mənim PIN-i unutmuşam.
+
+[KÖMƏKÇİ]
+SİMART-da PIN-i unudan və ya sifariş etmək olmur. SİMART tərəfindən PIN-i dəyişmək və ya unutulan PIN-i təyin etmək funksiyası yoxdur. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək bu funksiyanın əlavə edilməsi barədə təklif verə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00035","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Accounts and PINs › 6. Profile-change requests (child asks, parent approves) | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the child redeems a reward | App screens › 6. Child pages › /liqalar: Leagues | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do","","[VALİDEYN]
+SİMART-da XP miqdarini özüm dəyişə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART-da XP miqdarini dəyişmək mümkün deyil. Bu, avtomatik olaraq təyin olunur. «Əlaqə» səhifəsindən SİMART komandasına sual yazmağı və ya təklif etməyi bacardığınız üçün məslədən xəbərdar ola bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00036","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Family app › 2. Focus mode and the video-limit lock › How it works | Videos › 6. The 2-video limit and Focus Mode | Family app › 8. Watch progress (""Videolar"") › How it works; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+Mən uşaqımın tətbiqdə video izləməyə 15 dəqiqəyə qurğu ilə məhdudlaşdırmaması üçün ayarlama etmək istəyirəm. Bunu necə edə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində video qura ilə məhdudlaşdırma qaydası sabitdir və valideyn tərəfindən dəyişdirilə bilməz. Bu, uşağın ekran vaxtını idarə etmək üçün nəzarətsiz rejimdə qurulub. Bu xüsusiyyəti dəyişdirmək üçün «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00037","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › Donations | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › League tiers | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › Parent allowance (""Cib Pulu Göndər"") | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da qızıl liqaya keçəndə mənim üçün pul verirlərmi? Və ya birbaşa azn əldə edə bilərəmmi?
+
+[KÖMƏKÇİ]
+SİMART-da qızıl liqaya keçəndə pul verilmir. Heç bir liqada azn əldə etmək mümkün deyil. Valideyninə soruş, o SİMART təməlində məsləhət versin.","","","",""
+"gen-app_help.gaps_not_do-00038","app_help.gaps_not_do","child_12_14","az","info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do | App screens › 6. Child pages › /liqalar: Leagues; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Mən əvvəl QR kodu aldım, amma kodu yadımışam. Kodu təkrar necə görə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tərəfindən QR kodu bir dəfə göstərilir və kodu təkrar göstərmir. Kodu yad etməlisən və ya valideynindən kömək soruş. Əgər kodu tapa bilmirsən, yenidən bir mükafat ala bilərsən və ya ianə edə bilərsən.","","","",""
+"gen-app_help.gaps_not_do-00040","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Live lessons › Overview | Live lessons › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da canlı dərs zamanı valideynlərin də dərslərə qoşula biləcəyi varmı? Çünki uşaq dərsi keçirəndə onu izləyə bilərdim.
+
+[KÖMƏKÇİ]
+Canlı dərs zamanı valideynlər dərsə qoşula bilməz. SİMART-da bu funksiya mövcud deyil. Sualınızla «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00041","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 1. Family signup | Accounts and PINs › 2. Family login | App screens › 7. Parent pages (parent mode) › /usaq-mesajlari: child messages, read-only | Accounts and PINs › 11. What the app does NOT do (identity); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Salam, mənim iki valideynim var və hər ikisi də tətbiqdə kimi login edə bilər? Məsələn, atam və mamam ayrı-ayrılıqda istifadə edə bilər?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi bir valideyn hesabına malikdir və birinci valideynin şifrəsi ilə daxil olunur. Tətbiqdə iki valideyn hesabını qeydiyyatdan keçirmək funksiyası mövcud deyil. Bu barədə təklifiniz varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps_not_do-00042","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: App screens › 5. Switching child / parent, multiple children, logout | Website › 1. What SİMART says about itself › About page | Family app › 1. Habits (""Vərdişlər"") and XP › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da ailə vərdişlərini redaktə etmək və ya silmək mümkün mü?
+
+[KÖMƏKÇİ]
+SİMART-da ailə vərdişləri redaktə edilə bilməz və ya silinə bilməz. Bu funksiya tətbiqdə mövcud deyil. Bu barədə təklifiniz varsa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00043","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: Family app › 2. Focus mode and the video-limit lock › How it works | Videos › 6. The 2-video limit and Focus Mode | Family app › 8. Watch progress (""Videolar"") › How it works | Family app › 2. Focus mode and the video-limit lock › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da video izləməyə vaxt verilən 15 dəqiqəni dəyişə bilərəmmi?
+
+[KÖMƏKÇİ]
+SİMART-da bu vaxt 15 dəqiqədir və dəyişdirilə bilməz. Valideyninə danış və ya «Əlaqə» səhifəsindən SİMART komandasına sual yaz.","","","",""
+"gen-app_help.gaps_not_do-00044","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › Parent allowance (""Cib Pulu Göndər"")","","[UŞAQ]
+Cüzdan pulunu necə götürərəm?
+
+[KÖMƏKÇİ]
+SİMART-da uşaq cüzdanından AZN çıxarmaq mümkün deyil. Valideynin köməyi və ya Əlaqə səhifəsindən SİMART komandasına soruşmaq məsləhət görülür.
+
+[UŞAQ]
+Digər yolu varmı?
+
+[KÖMƏKÇİ]
+Heç bir digər yol yoxdur. Əlaqə səhifəsindən SİMART komandasına soruşmağın ən yaxşı yol olduğunu unutma.","","","",""
+"gen-app_help.gaps_not_do-00046","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: Live lessons › 6. Clearing the board and ending the lesson | Live lessons › 7. Lesson history with pictures | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Messages › 11. What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Sən fayl, səs və ya şəkil göndərə bilərsən? 📸
+
+[KÖMƏKÇİ]
+SİMART səs, fayl və ya şəkil göndərməyə imkan vermir. Valideyninə soruş. 😊","","","",""
+"gen-app_help.gaps_not_do-00047","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Live lessons › Overview | Live lessons › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da canlı dərs zamanı valideynlərin də dərslərə qoşulması mümkündürmü? Mən dərslər menyusunda belə bir imkan axtarıram.
+
+[KÖMƏKÇİ]
+SİMART-da valideynlər canlı dərslərə qoşula bilməz. Bu funksiya tətbiqdə mövcud deyil. Təqdim etdiyiniz fikir üçün təşəkkürlər. Bu mövzu barədə ətraflı məlumat almaq və ya təkliflərinizi SİMART komandasına çatarmaq üçün «Əlaqə» səhifəsindən istifadə edin.","","","",""
+"gen-app_help.gaps_not_do-00049","app_help.gaps_not_do","child_12_14","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › How the child plays | Family app › 6. Mini-games (""Oyunlar"") › Game time | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[UŞAQ]
+Oyuna yenidən oynaya bilərəmmi?
+
+[KÖMƏKÇİ]
+SİMART-da oyuna eyni gün yenidən oynamaq olmur. Sən yalnız hər oyunu bir dəfə oynaya bilərsən. Valideyninə danış və ya «Əlaqə» səhifəsindən SİMART komandasına sual ver.","","","",""
+"gen-app_help.gaps_not_do-00050","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: Family app › 8. Watch progress (""Videolar"") › What it does NOT do | Videos › 5. Progress, completion and XP | Family app › 8. Watch progress (""Videolar"")","","[UŞAQ]
+SİMARTda video izləməyi ələməyə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART bu funksiyaya malik deyil. Tətbiq yalnız iki video izlədikdən sonra pleyeri bloklayır. Valideyninlə danış. 👶","","","",""
+"gen-app_help.gaps_not_do-00052","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | App screens › 6. Child pages › /animasiya: Videos | Videos › 10. Common errors (exact text); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+mən qeyd etməmişəm, lakin əvvəlki kodu yenidən görməliyəm
+
+[KÖMƏKÇİ]
+SİMART tətbiqi kodu bir dəfə göstərir və yenidən göstərmir. Valideyninə danış və kömək istə.","","","",""
+"gen-app_help.gaps_not_do-00053","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Messages › 3. Sending messages | Website › 3. Contact page /elaqe | Messages › 8. The parent's read-only view (""Uşaq Mesajları""); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+Mən 9 yaşlı uşağım var və onun mesajlarda fayl göndərmək istəyir. Bunu SİMART etməyə imkan verir?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi mesajlarda fayl, şəkil və ya səs ünsiyyəti qəbul etmir. Yalnız text və emoji ilə ünsiyyət mümkündür. «Əlaqə» səhifəsi vasitəsilə tətbiq komandasına bu funksiyanın əlavə edilməsi barədə təklifinizi göndərə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00055","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Accounts and PINs › 2. Family login | Accounts and PINs › 11. What the app does NOT do (identity) | Website › 4. Panel chooser /daxil-ol (""Daxil ol""); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Tətbiqin Google hesabimla və ya telefon nomresi ile daxil olma qabiliyeti var mi?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi Google hesabla və ya telefon nömrəsi ilə daxil olmaq funksiyasını təqdim etmir. Bu cür imkanlar mövcud deyil. «Əlaqə» səhifəsindən təklifinizi SİMART komandasına çatdıra bilərsiniz.
+
+[VALİDEYN]
+Bir dostum tətbiqin Google ilə daxil olma imkanı olduğunu dedi, nə deyərsən?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi Google hesabla və ya başqa şəkildə daxil olma imkanlarını təqdim etmir. «Əlaqə» səhifəsindən təklifinizi SİMART komandasına çatdıra bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00056","app_help.gaps_not_do","child_6_8","az_ascii","info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › Game time | Family app › 6. Mini-games (""Oyunlar"") › One play per game per day | App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[UŞAQ]
+simartda oyunlar yoxdurmu
+
+[KÖMƏKÇİ]
+SİMART-da bəzi oyunlar var, amma yeni oyunlar əlavə etmək mümkün deyil. Valideyninə sorğular 😊","","","",""
+"gen-app_help.gaps_not_do-00057","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: App screens › 10. İmtahan paneli /imtahan-paneli | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; route? a child should be told to ask a parent","","[UŞAQ]
+SİMARTda ekran vaxtım hansı appda və ya səhifədə necə ölçülür? Əgər başqa appdə də ölçürsə, onu necə baxıram?
+
+[KÖMƏKÇİ]
+SİMART yalnız öz videolarını izləmə vaxtını ölçür. Başqa app və ya səhifələrdəki vaxt ölçüləmir. «Vərdişlər» səhifəsində bugünkü ekran vaxtını görərsən.","","","",""
+"gen-app_help.gaps_not_do-00058","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › Parent allowance (""Cib Pulu Göndər"")","","[VALİDEYN]
+simartda uşaq cüzdanda ayni puldan necə istifadə oluna bilər? məsələn, onunla oyun alıla bilərmi?
+
+[KÖMƏKÇİ]
+SİMART-da uşaq cüzdanında ayni puldan (AZN) istifadə etmək mümkün deyil. Bu, tətbiqin maliyyə funksiyasını idarə etmək üçün nəzərdə tutulub və onu cib pulu kimi istifadə etmək üçün xüsusi əməliyyatlar yoxdur. SİMART-da cib pulu yalnız valideyn tərəfindən göndərilə bilər və oyuna və ya hədiyyələrə istifadə etmək üçün xüsusi funksiya yoxdur. SİMART təyinatı ilə bağlı digər təklifiniz varsa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00059","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do | Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears | Family app › 6. Mini-games (""Oyunlar"") › Levels; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Mən 8 yaşlı uşaqım və bir kodu iki dəfə istifadə edə bilərəm? Və ya dostuma verə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART bu kodu bir dəfə istifadə etməyə imkan verir. Kod bir dəfə istifadə olunduqdan sonra işləməz. Kodu dostunuzla bölüşdürmək üçün ona birlikdə tərəfdaşla danışmaq və ya SİMART komandasına «Əlaqə» səhifəsindən müraciət etmək məsləhət olar.","","","",""
+"gen-app_help.gaps_not_do-00061","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | App screens › 6. Child pages › /focus-mode: rest screen | Live lessons › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da canlı dərs zamanı kamera aktivləşdirilə bilərmi? Tələbələr video ilə iştirak edə bilərmi?
+
+[KÖMƏKÇİ]
+SİMART-da canlı dərs zamanı kamera və ya video aktivləşdirilmir. Ancaq dərs zamanı qaralama ekran təqdimatı saxlanılır. SİMART komandasına bu cür funksiyanın əlavə olunması üçün «Əlaqə» səhifəsindən müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00063","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Family app › 0. Basics that apply to every section › The XP ledger | Exams › 11. Result visibility and release | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › League tiers | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Uşaq XP-ni özü artırıb azaldıra bilər?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində XP məbləği avtomatik olaraq təyin olunur və uşaq və valideynlər tərəfindən dəyişdirilə bilməz. Bu funksiya tətbiqdə mövcud deyil. Əlavə məlumat və ya təklifiniz varsa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00064","app_help.gaps_not_do","child_6_8","az_ascii","info: the trained model will see these fact sections: Videos › 3. The video page for children (""Videolar"" / ""Animasiya Mərkəzi"") | Videos › 10. Common errors (exact text) | App screens › 6. Child pages › /animasiya: Videos; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+Simmartda videoları yukleye bilmerem?
+
+[KÖMƏKÇİ]
+SİMART videoları yükləməyə imkan vermir. Sən animasiyaları izlə və 2-ci videoyu bitirdikdən sonra gözlərin istirahət edə bilərsən. Valideyninlə danış 😊","","","",""
+"gen-app_help.gaps_not_do-00066","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | App screens › 6. Child pages › /animasiya: Videos | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+mən qeyd etməmişəm tərəfdaş kodunu. onu yenidən görə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART bu kodu saxlamır. kod bir dəfə göstərilir. valideyninə danış, kömək etsin 😊","","","",""
+"gen-app_help.gaps_not_do-00067","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: Messages › 8. The parent's read-only view (""Uşaq Mesajları"") | App screens › 6. Child pages › /bildirişlər: Notifications | Messages › 1. Overview | Messages › 11. What the app does NOT do","","[UŞAQ]
+SİMART-da digər uşaq ilə xasi söhbət açmaq olar? 😕
+
+[KÖMƏKÇİ]
+SİMART-da digər uşaqlarla xasi söhbət yoxdur. Söhbətlər yalnız müəllimlə uşaqlar arasında olur. Valideyninə soruş. 🤝","","","",""
+"gen-app_help.gaps_not_do-00068","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Website › 2. The books on the landing page | App screens › 6. Child pages › /dersler and /ders/:id: live lessons; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+Salam. Mən 9-11 yaşlı uşağımdan bir dərs zamanı kameranı necə yandırmaqla bağlı soruşub. Amma uşaq onu etməyə çalışanda tətbiqdə bu funksiya yoxdu. Tətbiq kameranı dəstəkləyir? Əgər bəli, onda necə?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi canlı dərs zamanı kameranı dəstəkləmir. Bu funksiya hazırda mövcud deyil. SİMART komandasına bu təklifinizi «Əlaqə» səhifəsindən çatdırmağı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_not_do-00069","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | Messages › 1. Overview | App screens › 7. Parent pages (parent mode) › /usaq-mesajlari: child messages, read-only | Messages › 11. What the app does NOT do","","[VALİDEYN]
+SİMART-da «Müəllimlərin Mesajları» kimi bir menyü varmı? Məsələn, uşaq müəllimlərindən gələn xəbərləri burada görə bilərmi?
+
+[KÖMƏKÇİ]
+SİMART-da bu funksiya mövcud deyil. Uşaq müəllimlərindən gələn xəbərləri «Mesajlar» bölməsində görə bilər. Əgər bu funksiyanı əlavə etmək istəyirsinizsə, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00070","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › Parent allowance (""Cib Pulu Göndər"") | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do | App screens › 2. Family auth pages › /usaq-elave-et: add a child","","[VALİDEYN]
+Mən uşaq pulu kartını əlavə etmək istəyirəm. Bunun üçün tətbiqdə hansı funksiya mövcuddur?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində uşaq pulu kartı əlavə etmək funksiyası yoxdur. Bu mövzu ilə bağlı təklifinizlə «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00071","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /vərdişlər: Habits | App screens › 7. Parent pages (parent mode) › /analitika: parent dashboard | Family app › 6. Mini-games (""Oyunlar"") › Weekly stats and the skill radar (""Bu Həftəki Nailiyyətlər"") | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Mənim 9 yaşlı uşaqım var. Tətbiqdə valideyn kimi ekran vaxtını həftəvi və ya həftəlik məhdudlaşdıra bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində valideynlər ekran vaxtını həftəvi və ya həftəlik məhdudlaşdıra bilməz. Tətbiq yalnız video izləmə müddətini ölçür, lakin onu məhdudlaşdırmır. Əgər bu funksiyanı əlavə etmək istəyirsinizsə, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00073","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears | Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do","","[VALİDEYN]
+Uşağımın keçmiş QR kodlarını təsdiq etdiyimiz müəyyən bir yerdə tapmaq olar? Kodu bir daha görmək istəyirik.
+
+[KÖMƏKÇİ]
+SİMART tətbiqində uşağınızın QR kodlarının siyahısı üzərindən bir yer yoxdur. Kod yalnız tərəfdaş kodu modalı ilə birlikdə göstərilir. Kod modal bağlandıqdan sonra yenidən göstərilməz. «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00074","app_help.gaps_not_do","parent","az","register? colloquial 'siz' verb(s) ['bilərsiz'] (bilərsiniz, edərsiniz); info: the trained model will see these fact sections: Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | App screens › 7. Parent pages (parent mode) › /usaq-mesajlari: child messages, read-only | Messages › 1. Overview | Live lessons › What the app does NOT do","","[VALİDEYN]
+SİMART-da mesajlar üzrə valideyn və müəllim arasında ünsiyyət mümkündürmü?
+
+[KÖMƏKÇİ]
+SİMART-da valideyn və müəllim arasında mesajla ünsiyyət mümkün deyil. Valideyn yalnız uşağının mesajlarını oxuya bilər. «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərə bilərsiz.","","","",""
+"gen-app_help.gaps_not_do-00075","app_help.gaps_not_do","parent","az_ascii","info: the trained model will see these fact sections: Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | Live lessons › What the app does NOT do | App screens › 6. Child pages › /animasiya: Videos","","[VALİDEYN]
+Salam, mene sovgu veren 9 yaqimli qızım var. O, dersi qeyd etmek isteyir, eyni zamanda izlemek ucun. Bu ehtimal var?
+
+[KÖMƏKÇİ]
+SİMART-da canlı dərsi qeyd etmək mümkün deyil. Siz «Əlaqə» səhifəsindən bu təklifi SİMART komandasına çatara bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00076","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 2. Family login | Accounts and PINs › 6. Profile-change requests (child asks, parent approves) | Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Accounts and PINs › 11. What the app does NOT do (identity)","","[VALİDEYN]
+SİMART-da valideyn hesabına email dəyişmək mümkündürmü?
+
+[KÖMƏKÇİ]
+SİMART-da hesab üçün e-mail dəyişmək funksiyası mövcud deyil. Bu funksiyanı təklif etmək istəsəzin, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps_not_do-00077","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › How the child plays | Family app › 6. Mini-games (""Oyunlar"") › Weekly stats and the skill radar (""Bu Həftəki Nailiyyətlər"") | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[VALİDEYN]
+SİMART-da oyuna bir gün daxilində təkrar oynayıb daha çox XP qazanmaq olar?
+
+[KÖMƏKÇİ]
+SİMART-da oyuna bir gün daxilində təkrar oynamaq və bu yolla çoxlu XP qazlamaq funksiyası mövcud deyil. Hər oyuna yalnız bir dəfə oynana bilərsiniz. Bu funksiyaya dair təklifiniz varsa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00078","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › How it works | Exams › 11. Result visibility and release | App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › What it does NOT do","","[VALİDEYN]
+SİMART tətbiqində ekran vaxtı haqqında həftəlik hesabat varmı?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində həftəlik hesabat yoxdur. Hər hansı suallarınız varsa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.
+
+[VALİDEYN]
+Bir də, onunla necə başa gəlməli? Uşaq bir neçə saat tətbiqdə qalır.
+
+[KÖMƏKÇİ]
+SİMART tətbiqində yalnız videoların izlənilmə vaxtı hesablanır. Digər funksiyalar üçün vaxt hesabatı yoxdur. «Əlaqə» səhifəsindən təklifiniz də göndərə bilərsiniz.
+
+[VALİDEYN]
+Bir də, onunla necə başa gəlməli? Uşaq bir neçə saat tətbiqdə qalır.
+
+[KÖMƏKÇİ]
+SİMART tətbiqində hər hansı bir ümumi ekran vaxtı limiti yoxdur. Uşağınızın tətbiqdə necə vaxt keçirdiyi barədə məlumatı «Bugünkü ekran vaxtı» bölməsindən əldə edə bilərsiniz. Daha ətraflı məlumat üçün «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00079","app_help.gaps_not_do","child_9_11","az","turn 2: register? 'siz' form in a child answer (children get 'sən'); info: the trained model will see these fact sections: App screens › 6. Child pages › /cüzdan: Wallet | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › Parent allowance (""Cib Pulu Göndər"") | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da cib pulu otomatik olaraq cüzdana köçürülürmü? Məsələn, həftəlik pul?
+
+[KÖMƏKÇİ]
+SİMART-da cib pulu avtomatik olaraq cüzdana köçürülə bilməz. Valideyn sizin üçün təyin etdiyi məbləği «Tənzimləmələr» səhifəsindən əlilə göndərməlidir.","","","",""
+"gen-app_help.gaps_not_do-00080","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do | Family app › 6. Mini-games (""Oyunlar"") › Levels | Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da bir kodu iki dəfə istifadə etmək mümkündürmü? Və ya dostuma verə bilərəm?
+
+[KÖMƏKÇİ]
+Bir kodu iki dəfə istifadə etmək və ya dostunuza verə bilməzsiniz. Kod bir dəfə istifadə olunur və yalnız bir dəfə işləyir. Kodu bir dəfə göstərdikdən sonra onu bir daha istifadə etmək mümkün deyil. Kodu dostunuza vermək mənasızdır, çünki onun üçün hazırlanmışdır. «Əlaqə» səhifəsindən SİMART komandasına sual yazmağı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_not_do-00081","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /mesajlar: child messages | Website › 1. What SİMART says about itself › Landing page | Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | Messages › 11. What the app does NOT do","","[VALİDEYN]
+SİMART-da valideyn müəllimlə ünsiyyət qurmaq üçün bir yol varmı?
+
+[KÖMƏKÇİ]
+SİMART-da valideynlə müəllimlə ünsiyyət yolu yoxdur. Valideynlər uşağından gələn mesajları yalnız oxuya bilər. Təklifiniz üçün «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps_not_do-00082","app_help.gaps_not_do","child_6_8","az","info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Exits / full screen (İmtahan paneli only) | Exams › 7. Taking an exam (child) › Start time and countdown | App screens › 6. Child pages › /imtahanlar: Exams | Exams › 14. What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Mən imtahanı təkrar çəkə bilərəm?
+
+[KÖMƏKÇİ]
+Bir dəfə imtahan çəkə bilərsən. Valideyninlə danış, onlar kömək edə bilər. 😊","","","",""
+"gen-app_help.gaps_not_do-00084","app_help.gaps_not_do","child_9_11","az_ascii","info: the trained model will see these fact sections: App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › How the child plays | Family app › 6. Mini-games (""Oyunlar"") › Weekly stats and the skill radar (""Bu Həftəki Nailiyyətlər"") | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[UŞAQ]
+SİMART-da oyuna eyni gun yeniden basmaq olar? XP alaq?
+
+[KÖMƏKÇİ]
+SİMART-da oyuna eyni gün yenidən oynamaq olmur. XP də eyni gün təkrar oynamaqla qazanılmır. Valideyninə məsələni soruş, onlar kömək edə bilər.","","","",""
+"gen-app_help.gaps_not_do-00085","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | App screens › 6. Child pages › /animasiya: Videos | Family app › 8. Watch progress (""Videolar"") › How it works | Family app › 8. Watch progress (""Videolar"") › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da nəzərdən keçirilən videoların endi qeydini saxlaya bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində videoların neçə dəfə izləndiyi qeyd olunur, lakin bu məlumat valideynlər tərəfindən nəzarət edilə bilməz. Siz «Əlaqə» səhifəsindən təklifinizi SİMART komandasına çatara bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00086","app_help.gaps_not_do","child_12_14","az_ascii","info: the trained model will see these fact sections: Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › Errors and messages | App screens › 8. ""Tənzimləmələr"" (Settings) /tənzimləmələr | Accounts and PINs › 6. Profile-change requests (child asks, parent approves) | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Simmartda valideyin ozunden mebleg qoyaraq yeni mebleg elde ede bilermi?
+
+[KÖMƏKÇİ]
+SİMART-da valideyn özündən yeni mebleg qoyaraq uşaq üçün cib pulu göndərə bilər. Lakin, SİMART-da valideyn öz tərəfindən yeni mükafat əlavə edə bilməz. Mükafatlar yalnız sistemdən və ya təsdiqlənmiş partnerlərdən gəlir. Valideyn cib pulu göndərmək üçün «Tənzimləmələr» səhifəsində «Cib Pulu Göndər» bölməsindən istifadə edə bilər.","","","",""
+"gen-app_help.gaps_not_do-00087","app_help.gaps_not_do","child_9_11","az_ascii","info: the trained model will see these fact sections: Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Website › 4. Panel chooser /daxil-ol (""Daxil ol"") | Accounts and PINs › 11. What the app does NOT do (identity); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Mən bir qeyri-adi almaq istəyirəm amma kodunu unutmusam. 😔
+
+[KÖMƏKÇİ]
+SİMART bu kimi kodları saxlamır. Valideyninə soruş, ona kömək etməsini istə. Əgər yenidən almaq istəyirsən, yenidən xalları dəyiş.","","","",""
+"gen-app_help.gaps_not_do-00088","app_help.gaps_not_do","parent","az","info: the trained model will see these fact sections: Family app › 7. Social feed (""Sosial"") › Errors | Family app › 7. Social feed (""Sosial"") › How the child posts | App screens › 6. Child pages › /sosial: Social | Messages › 11. What the app does NOT do","","[VALİDEYN]
+SİMART-da paylaşım üçün fayl yükləmək mümkündürmü?
+
+[KÖMƏKÇİ]
+SİMART-da fayl yükləmək və ya şəkil paylaşmaq funksiyası mövcud deyil. Təqdimat yalnız text və emoji ilə mümkündür. «Əlaqə» səhifəsindən SİMART komandasına təklifinizi çatdıra bilərsiniz.","","","",""
+"gen-app_help.gaps_not_do-00089","app_help.gaps_not_do","child_9_11","az","info: the trained model will see these fact sections: Live lessons › 6. Clearing the board and ending the lesson | Live lessons › What the app does NOT do | App screens › 6. Child pages › /dersler and /ders/:id: live lessons","","[UŞAQ]
+Dərs zamanı səsimi özüm açıra bilərəm? Dərsi başa çatdırdıqdan sonra yenidən izləyə bilərəm?
+
+[KÖMƏKÇİ]
+Dərs zamanı səsini özün açmaq yoxdur. Müəllim səs verir. Dərsi başa çatdırdıqdan sonra yenidən izləmək də mümkün deyil. Valideyninlə danış, onlar SİMART komandasına sorğu göndərə bilər.","","","",""
+"gen-app_help.gaps_unknown-00000","app_help.gaps_unknown","child_9_11","az_ascii","info: the trained model will see these fact sections: Messages › 10. Errors (exact texts)","","[UŞAQ]
+simart kimin qurmusu
+
+[KÖMƏKÇİ]
+SİMART-in kim tərəfindən qurulduğunu bilmirəm. Valideyninlə danış və ya «Əlaqə» səhifəsindən SİMART komandasına soruş.","","","",""
+"gen-app_help.gaps_unknown-00001","app_help.gaps_unknown","child_6_8","az_ascii","info: the trained model will see these fact sections: Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Live lessons › Browser and microphone needs","","[UŞAQ]
+simart partnerinin unvani necədir
+
+[KÖMƏKÇİ]
+SİMART partnerlərinin ünvanı və ya iş saatları barədə heç bir məlumat yoxdur. Valideyninə soruş, onun köməyi ilə tapa bilərsən.","","","",""
+"gen-app_help.gaps_unknown-00002","app_help.gaps_unknown","child_12_14","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /bildirişlər: Notifications | Exams › 13. Live quiz (""Viktorina"") › Playing (anonymous, phone) | App screens › 11. Quiz player /quiz, /quiz/:pin; route? a child should be told to ask a parent","","[UŞAQ]
+Yeni funksiya nə vaxt gələcək?
+
+[KÖMƏKÇİ]
+Bu barədə heç bir məlumat yoxdur. «Əlaqə» səhifəsindən SİMART komandasına sualı göndər. Onlar cavab verəcəklər.
+
+[UŞAQ]
+Digər tətbiqində belə funksiya var idi.
+
+[KÖMƏKÇİ]
+SİMART-in öz planları var. Onlar «Əlaqə» səhifəsindən gələn təklifləri nəzərə alır. Sualı orada göndər.","","","",""
+"gen-app_help.gaps_unknown-00003","app_help.gaps_unknown","child_9_11","az_ascii","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the parent approves or rejects","","[UŞAQ]
+Simart partnerinin mağazasının adresi nədir?
+
+[KÖMƏKÇİ]
+SİMART partnerlərinin hansı mağazalar olduğunu bilmirəm. Valideyninə soruş, ya da «Əlaqə» səhifəsindən SİMART komandasına sorğu göndər.
+
+[UŞAQ]
+O mağazalar hansı saatlarda işləyir?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. Valideyninə ya da «Əlaqə» səhifəsindən SİMART komandasına soruş.","","","",""
+"gen-app_help.gaps_unknown-00004","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli › İmtahan paneli entry | App screens › 5. Switching child / parent, multiple children, logout | Website › 3. Contact page /elaqe | Accounts and PINs › 11. What the app does NOT do (identity)","","[VALİDEYN]
+SİMART-da ailə məlumatlarımız nəyə saxlanılır və kim onları görə bilər?
+
+[KÖMƏKÇİ]
+Bu barədə SİMART-in xüsusi məlumatı yoxdur. «Əlaqə» səhifəsindən SİMART komandasına sual yazaraq ətraflı məlumat almağınızı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00005","app_help.gaps_unknown","child_12_14","az","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Accounts and PINs › 11. What the app does NOT do (identity)","","[UŞAQ]
+Mən SİMART partneri olan mağazanın ünvanını və iş saatlarını bilə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART partneri olan mağazanın ünvanı və iş saatları barədə məlumat SİMART-da yoxdur. Valideyninə soruş, o, «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərə bilər.","","","",""
+"gen-app_help.gaps_unknown-00006","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › How the child plays | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | App screens › 6. Child pages › /imtahanlar: Exams","","[UŞAQ]
+Yeni xüsusiyyət nə vaxt gələcək?
+
+[KÖMƏKÇİ]
+SİMART haqqında bu barədə heç bir məlumat yoxdur. Valideyninə soruş, onun köməyini istə. 😊","","","",""
+"gen-app_help.gaps_unknown-00007","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Exams › 11. Result visibility and release | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | Exams › 7. Taking an exam (child) › Hand-in","","[VALİDEYN]
+Nəticələrin müəllim tərəfindən hansı gün elan olunacağını necə bilə bilərəm?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat SİMART-da yoxdur. SİMART tərəfindən nəticələrin hansı gün elan olunacağı haqqında heç bir məlumat verilmir. «Əlaqə» səhifəsindən SİMART komandasına sualı siz də göndərə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00008","app_help.gaps_unknown","child_9_11","az","info: the trained model will see these fact sections: Website › 2. The books on the landing page | App screens › 2. Family auth pages › /qeydiyyat: signup","","[UŞAQ]
+SİMART-nı televizorda və ya ağıllı saata necə istifadə edə bilərik?
+
+[KÖMƏKÇİ]
+SİMART-nı televizorda və ya ağıllı saata necə istifadə etmək barədə məlumatımız yoxdur. Valideyninə soruş və ya onun köməyi ilə «Əlaqə» səhifəsindən SİMART komandasına sual yaz.","","","",""
+"gen-app_help.gaps_unknown-00010","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 1. Family signup | App screens › 2. Family auth pages › /qeydiyyat: signup | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART necən çox uşaq istifadə edir?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat verilməyib. «Əlaqə» səhifəsindən SİMART komandasına sual yazmağı tövsiyə edirəm.","","","",""
+"gen-app_help.gaps_unknown-00011","app_help.gaps_unknown","parent","az_ascii","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | Vouchers › At the partner › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-nin partner mağazalarinin adresi və ya iş saatlari necə bilinə bilər?
+
+[KÖMƏKÇİ]
+SİMART-nin partner mağazalarının ünvanı və iş saatları barədə məlumat bizim tərəfindən təqdim olunmur. Bu məlumatlar mağazanın özündən və ya onun saytından əldə edilə bilər. «Əlaqə» səhifəsindən SİMART komandasına sual yazmağı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00012","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Website › 2. The books on the landing page | Live lessons › 7. Lesson history with pictures | Family app › 7. Social feed (""Sosial"") › Errors","","[VALİDEYN]
+SİMART tətbiqini TV və ya ağıllı saata necə yükləyə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqini TV və ya ağıllı saata yükləmək üçün heç bir yol mövcud deyil. Bu cihazlarda tətbiq işləmir. Əgər bu funksiyadan istifadə etmək istəyirsinizsə, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00013","app_help.gaps_unknown","parent","az_ascii","info: the trained model will see these fact sections: Exams › 11. Result visibility and release | App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 7. Taking an exam (child) › Hand-in; label? ""Tənzimləmələr"" is not in the fact sections the trained model will see; label? ""Siniflər və imtahanlar"" is not in the fact sections the trained model will see; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+imtahan neticeleri nece ve ne vaxt elan olunur
+
+[KÖMƏKÇİ]
+Imtahan neticeleri muellim terefinden elan olunur. Siz neticelerin elan olunub-elan olunmadigini «Tənzimləmələr» bölməsində «Siniflər və imtahanlar» kartında yoxlaya bilərsiniz. Əgər neticələr hələ elan edilməyibsə, «Nəticələri elan et» düyməsinə basıb elan edə bilərsiniz. Əgər suallınız yoxdursa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00016","app_help.gaps_unknown","parent","az_ascii","info: the trained model will see these fact sections: App screens › 6. Child pages › /bildirişlər: Notifications | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART tətbiqi ödənişlidirmi? Abunə olmaq lazımdırmı?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi həqiqətən ödənişli və ya abunəliyə ehtiyac duymur. Tətbiqin istifadəsi pulsuzdur.
+
+[VALİDEYN]
+Amma reklam varmı? Digər pulsuz tətbiqlərdə belə olur.
+
+[KÖMƏKÇİ]
+SİMART-in reklamı yoxdur. Tətbiq ailələr üçün təqdim olunan kitablar, vərdişlər və inkişaf imkanları ilə işləyir. Əgər suallarınız varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps_unknown-00017","app_help.gaps_unknown","child_9_11","az","info: the trained model will see these fact sections: Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | Exams › 1. Who does what (roles) | Exams › 8. Scoring; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Səbəb müəllimim 3 balla qiymətləndirdi? 🤔
+
+[KÖMƏKÇİ]
+SİMART bu barədə məlumat vermir. Sualı valideyninə və ya müəlliminə soruş. 🤝","","","",""
+"gen-app_help.gaps_unknown-00018","app_help.gaps_unknown","parent","az_ascii","info: the trained model will see these fact sections: Accounts and PINs › 6. Profile-change requests (child asks, parent approves) | App screens › 10. İmtahan paneli /imtahan-paneli | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli › İmtahan paneli entry","","[VALİDEYN]
+SİMART tətbiqində proqram dilini rus və ya ingilis dilinə necə dəyişə bilərik?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat SİMART-da yoxdur. Bu funksiya mövcud deyil. «Əlaqə» səhifəsindən SİMART komandasına sual yazın və təklif etməyə kömək edin.","","","",""
+"gen-app_help.gaps_unknown-00019","app_help.gaps_unknown","child_12_14","az","info: the trained model will see these fact sections: Exams › 13. Live quiz (""Viktorina"") › Rules and numbers | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Errors and messages | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the parent approves or rejects | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da mükafatlar necə görünür? Məsələn, o, oyuncak olar? Və ya başqa nə olar?
+
+[KÖMƏKÇİ]
+SİMART-da mükafatların nələr olduğunu biləmirəm. Bu barədə heç bir məlumat yoxdur. Valideyninə soruş və ya «Əlaqə» səhifəsindən SİMART komandasına sual yaz.","","","",""
+"gen-app_help.gaps_unknown-00020","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /məqsədlər: Goals | Exams › 7. Taking an exam (child) › Hand-in | Family app › 6. Mini-games (""Oyunlar"") › Weekly stats and the skill radar (""Bu Həftəki Nailiyyətlər"")","","[VALİDEYN]
+SİMART tətbiqi ödənişlidirmi? Abunə qazancı varmı?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi haqqında ödəniş və ya abunə qazancı barədə heç bir məlumat yoxdur. Bu barədə Əlaqə səhifəsindən SİMART komandasına sual yazmağı tövsiyə edirəm.","","","",""
+"gen-app_help.gaps_unknown-00021","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | App screens › 6. Child pages › /imtahanlar: Exams | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli","","[VALİDEYN]
+Uşağımın sinfinin növbəti imtahan və ya dərsi nə vaxt olacaq?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat SİMART-da yoxdur. SİMART tərəfindən növbəti imtahan və ya dərsin tarixi müəyyən edilmir. «Əlaqə» səhifəsindən SİMART komandasına sorğunuzu çatdırın və ya uşağın müəlliminə müraciət edin.","","","",""
+"gen-app_help.gaps_unknown-00022","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Accounts and PINs › 1. Family signup | App screens › 2. Family auth pages › /qeydiyyat: signup | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner","","[UŞAQ]
+SİMART-də neçə uşaq istifadə edir?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. Valideyninə soruş. 😊","","","",""
+"gen-app_help.gaps_unknown-00023","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | App screens › 6. Child pages › /imtahanlar: Exams | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli","","[VALİDEYN]
+Mənim uşaqımın sinfinin növbəti imtahanı və ya dərsi neçəncə gün olacaq?
+
+[KÖMƏKÇİ]
+Bu məlumat SİMART-da mövcud deyil. SİMART tərəfindən növbəti imtahan və ya dərsin tarixi barədə məlumat verilmir. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək ətraflı məlumat almağı məsləhət görürük.","","","",""
+"gen-app_help.gaps_unknown-00024","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /bildirişlər: Notifications | Exams › 7. Taking an exam (child) › Autosave and lost connection | App screens › 15. Live banner, unread badges, offline behaviour | Exams › 14. What the app does NOT do","","[VALİDEYN]
+SİMART tətbiqini televizor və ya ağıllı saatda istifadə etmək olar?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. «Əlaqə» səhifəsindən SİMART komandasına təklif yazmağı məsləhət görürəm.
+
+[VALİDEYN]
+Digər cihazlar üçün planlar varmı?
+
+[KÖMƏKÇİ]
+Bu barədə heç bir məlumat yoxdur. «Əlaqə» səhifəsindən təklifinizi SİMART komandasına göndərə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00025","app_help.gaps_unknown","parent","az_ascii","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the parent approves or rejects | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | App screens › 6. Child pages › /məqsədlər: Goals; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da mukafat necə görünür? Mən uşağımın qazandığı mukafatı necə bilə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART mukafatların hansı şeyləri ehtiva etdiyini və ya onların necə göründüyünü hələ belə açıqlamır. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək sualınıza cavab almağa çalışın. Hələ bu barədə məlumat yoxdur.","","","",""
+"gen-app_help.gaps_unknown-00026","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do","","[VALİDEYN]
+SİMART tətbiqi kim tərəfindən yaradılıb və hansı ölkədə fəaliyyət göstərir?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat SİMART-da mövcud deyil. «Əlaqə» səhifəsindən SİMART komandasına sual yazmağı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00027","app_help.gaps_unknown","child_9_11","az","info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Hand-in | App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+səbəb müəllimim 5 bal verib?
+
+[KÖMƏKÇİ]
+SİMART bu barədə məlumat vermir. Sualı valideyninə soruş.","","","",""
+"gen-app_help.gaps_unknown-00028","app_help.gaps_unknown","parent","az_ascii","info: the trained model will see these fact sections: Accounts and PINs › 6. Profile-change requests (child asks, parent approves) | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the child redeems a reward | App screens › 6. Child pages › /liqalar: Leagues; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Appin dilini rus vya ingliz diline necə dəyişirəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi Azərbaycan dilində işləyir və indiki vəziyyətdə digər dillərə dəstək vermir. Bu barədə əlavə məlumat üçün zəhmət olmasa «Əlaqə» səhifəsindən SİMART komandasına müraciət edin.","","","",""
+"gen-app_help.gaps_unknown-00030","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"")","","[VALİDEYN]
+SİMART tətbiqi pulsuzdurmu? Və ya abunəliyə ehtiyac var?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi haqqında bu məlumat hələ də mövcud deyil. Bu barədə Əlaqə səhifəsindən SİMART komandasına sual yazmağı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00031","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | Exams › 7. Taking an exam (child) › Hand-in | App screens › 6. Child pages › /imtahanlar/:id: taking an exam","","[VALİDEYN]
+SİMART-da imtahan nəticələrinin müəllim tərəfindən neçənci gün elan olunacağını necə bilə bilərik?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat SİMART-da mövcud deyil. «Əlaqə» səhifəsindən SİMART komandasına sorğunu yazaraq ətraflı məlumat almağınızı tövsiyyə edirik.","","","",""
+"gen-app_help.gaps_unknown-00032","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 11. What the app does NOT do (identity) | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Family app › 6. Mini-games (""Oyunlar"") › One play per game per day","","[VALİDEYN]
+SİMART tətbiqini App Store və ya Google Play-də tapa bilərikmi?
+
+[KÖMƏKÇİ]
+SİMART tətbiqinin App Store və ya Google Play-də mövcudluğu barədə heç bir məlumat yoxdur. Bu sual haqqında Əlaqə səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00033","app_help.gaps_unknown","child_9_11","az_ascii","info: the trained model will see these fact sections: App screens › 6. Child pages › /liqalar: Leagues | Website › 1. What SİMART says about itself › Landing page | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › League tiers | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do","","[UŞAQ]
+Simartda mukafat necə olur? Məsələn, qızıl medal varmı?
+
+[KÖMƏKÇİ]
+SİMART-da mukafatın necə olduğunu bilmirəm. Valideyninə məsləhət olar. Əgər mukafatlar haqqında ətraflı məlumat istəyirsən, valideynin «Əlaqə» səhifəsindən SİMART komandasına soruşa bilər.","","","",""
+"gen-app_help.gaps_unknown-00034","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 1. Family signup | App screens › 2. Family auth pages › /qeydiyyat: signup | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner","","[VALİDEYN]
+SİMART-da necə uşaq istifadə edir?
+
+[KÖMƏKÇİ]
+SİMART-da istifadə edən uşaqların sayına dair məlumat yoxdur. «Əlaqə» səhifəsindən SİMART komandasına sual yazmağı tövsiyyə edirəm.","","","",""
+"gen-app_help.gaps_unknown-00036","app_help.gaps_unknown","child_9_11","az","info: the trained model will see these fact sections: Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance › What it does NOT do | Family app › 5. Wallet (""Cüzdan""): balance, donations, allowance | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"")","","[UŞAQ]
+SİMART pulsuzdurmu? Yoxsa abunəliyə ehtiyac var?
+
+[KÖMƏKÇİ]
+SİMART-in pulsuz olduğunu yoxlayıram amma məlumatım yoxdur. Valideyninlə danış, onlar «Əlaqə» səhifəsindən SİMART komandasına sual soruşa bilər.","","","",""
+"gen-app_help.gaps_unknown-00037","app_help.gaps_unknown","child_12_14","az","info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Vouchers › At the partner › What the app does NOT do | Vouchers › 1. QR vouchers: the child's and parent's side › What the code is","","[UŞAQ]
+SİMART partnerindən nə vaxt kömək əldə edə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART partnerləri barədə iş saatları və ünvanlar haqqında məlumatım yoxdur. Valideyninə məsləhət olaraq ya «Əlaqə» səhifəsindən SİMART komandasına soruş. Onlar sənə kömək edə bilər.","","","",""
+"gen-app_help.gaps_unknown-00038","app_help.gaps_unknown","child_6_8","az_ascii","info: the trained model will see these fact sections: Accounts and PINs › 6. Profile-change requests (child asks, parent approves) | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the child redeems a reward | Exams › 11. Result visibility and release","","[UŞAQ]
+SİMART-ni rus dilinə necə dəyişirəm? 🤔
+
+[KÖMƏKÇİ]
+SİMART-da digər dillər mövcud deyil. Valideyninə soruş. 🤗","","","",""
+"gen-app_help.gaps_unknown-00039","app_help.gaps_unknown","child_9_11","az","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | Accounts and PINs › 7. Forgot password and reset by email (family accounts only)","","[UŞAQ]
+Mən bilmək istəyirəm ki, partner mağazaların ünvanları və iş saatları hansılardır? SİMART-da bunu necə öyrənə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART-da partner mağazaların ünvan və iş saatları haqqında məlumat yoxdur. Valideyninlə danış və ya onlarla birlikdə «Əlaqə» səhifəsində SİMART komandasına sual ver.","","","",""
+"gen-app_help.gaps_unknown-00042","app_help.gaps_unknown","child_12_14","az_ascii","info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Autosave and lost connection | App screens › 15. Live banner, unread badges, offline behaviour | App screens › 6. Child pages › /imtahanlar/:id: taking an exam","","[UŞAQ]
+SİMART verilənlərim nəyə saxlanılır?
+
+[KÖMƏKÇİ]
+SİMART-uşaq və ailə məlumatları barədə nə deyilən məlumat yoxdur. Valideynin SİMART-ın nə təklif etdiyini və necə işlədiyini öyrənməsi üçün «Əlaqə» səhifəsindən soruşmasını məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00043","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Accounts and PINs › 11. What the app does NOT do (identity)","","[UŞAQ]
+SİMART partner mağazasının ünvanı və iş saatlarını bilərsən?
+
+[KÖMƏKÇİ]
+Bilmirəm. Bu məlumat SİMART-da yoxdur. Valideyninə soruş. 😊","","","",""
+"gen-app_help.gaps_unknown-00045","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Exams › 7. Taking an exam (child) › Before starting | App screens › 2. Family auth pages › /qeydiyyat: signup","","[VALİDEYN]
+Bu karta hansı mağazada istifadə edə bilərəm və hansı saatlarda işləyir?
+
+[KÖMƏKÇİ]
+SİMART karta aid olan mağazaların ünvanları və iş saatları haqqında məlumatımız yoxdur. «Əlaqə» səhifəsindən SİMART komandasına sorğunu yaza bilərsiniz. Onlar sizə cavab verəcəklər.","","","",""
+"gen-app_help.gaps_unknown-00047","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar: Exams | Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Salamlar, mən 10 yaşı olan uşaqımın sinfinin növbəti imtahan və ya dərsi nə vaxt olacaq? Bu məlumatı harada tapmaq olar?
+
+[KÖMƏKÇİ]
+Bu məlumat SİMART tərəfindən təqdim olunmur. Bu sual haqqında məlumat almaq üçün «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00049","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /bildirişlər: Notifications | Website › 2. The books on the landing page | Family app › 4. Leagues (""Liqalar""): tiers and the reward store | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do","","[VALİDEYN]
+Mükafatlar haqqında məlumat verə bilərsiniz? Məsələn, onlar necə görünür və ya hansı formada verilir?
+
+[KÖMƏKÇİ]
+SİMART haqqında verilən məlumatlarda müəyyən bir mükafatın nəyi ola biləcəyi barədə heç bir məlumat yoxdur. Bu sualı «Əlaqə» səhifəsindən SİMART komandasına çatdırmağı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00050","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 6. Profile-change requests (child asks, parent approves) | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the child redeems a reward | App screens › 6. Child pages › /liqalar: Leagues","","[VALİDEYN]
+Tətbiqdəki mətnlərin dilini rus və ya ingilis dilinə necə dəyişə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində mətnlərin dilini dəyişmək üçün heç bir tənzimləmə mövcud deyil. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək bu funksiyanın əlavə olunmasını təklif edə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00051","app_help.gaps_unknown","parent","az_ascii","info: the trained model will see these fact sections: Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | Exams › 7. Taking an exam (child) › Hand-in | Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar""","","[VALİDEYN]
+Necə bilə bilərik ki, müəllim imtahan nəticələrini elan edib?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. SİMART tərəfindən imtahan nəticələrinin elan olunub olmadığını müəyyən etməyə imkan verən bir funksiya yoxdur. «Əlaqə» səhifəsindən SİMART komandasına sual yazın və ya təklif verin.
+
+[VALİDEYN]
+Amma uşaq imtahan nəticələrini necə görə bilər?
+
+[KÖMƏKÇİ]
+İmtahan nəticələri müəllim tərəfindən elan olunur. Əgər nəticələr elan olunubsa, uşaq onları «İmtahanlar» bölməsində görə bilər. Əgər yoxdursa, nəticələri gözləyin.","","","",""
+"gen-app_help.gaps_unknown-00053","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | Family app › 6. Mini-games (""Oyunlar"") › How the child plays | App screens › 6. Child pages › /oyunlar: Games; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Müəllim nəticələri neçənci gün açar?
+
+[KÖMƏKÇİ]
+SİMART bu məlumatı vermir. Valideyninlə danış. 👶","","","",""
+"gen-app_help.gaps_unknown-00054","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: App screens › 2. Family auth pages › /qeydiyyat: signup | Accounts and PINs › 1. Family signup | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner","","[VALİDEYN]
+Tətbiqi televizor və ya smartwatch-da necə istifadə edə bilərəm?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. Tətbiqin istifadəsi yalnız mobil və ya kompüter üzərindən mümkündür. «Əlaqə» səhifəsindən SİMART komandasına təklifinizi çatdıra bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00055","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | App screens › 6. Child pages › /imtahanlar: Exams | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli","","[VALİDEYN]
+Uşağımın sinfinin növbəti imtahanı və ya dərsi nə vaxt olacaq?
+
+[KÖMƏKÇİ]
+Bu məlumat SİMART-da mövcud deyil. Müəllimlər və ya adminlər növbəti imtahan və dərslər barədə məlumat verə bilər. «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərərək də kömək almağı məsləhət görürük.","","","",""
+"gen-app_help.gaps_unknown-00056","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 1. Family signup | App screens › 2. Family auth pages › /qeydiyyat: signup | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART tətbiqində neçə uşaq istifadə edir?
+
+[KÖMƏKÇİ]
+SİMART-da neçə uşaq istifadə etdiyini bizə «Əlaqə» səhifəsindən yazmağınızı tövsiyə edirik. Bu məlumat hələlik mövcud deyil.","","","",""
+"gen-app_help.gaps_unknown-00058","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Exits / full screen (İmtahan paneli only) | Accounts and PINs › 5. Parent PIN and child PINs (""Tənzimləmələr"" (Settings), /tənzimləmələr) › A child's own PIN (child settings) | App screens › 5. Switching child / parent, multiple children, logout | Exams › 14. What the app does NOT do","","[UŞAQ]
+SİMART-də rus dilinə keçmək olar mı? 🤔
+
+[KÖMƏKÇİ]
+SİMART-da rus dilini seçməyə heç bir imkan yoxdur. Valideyninə danış, onun köməyi ilə sualı SİMART təyinatçilərinə çatdır. 👩‍👧
+
+[UŞAQ]
+Ingilis diline keçmek olar? 🇬🇧
+
+[KÖMƏKÇİ]
+SİMART-da ingilis dilini də seçmək mümkün deyil. Valideyninə danış, onun köməyi ilə «Əlaqə» səhifəsindən təklifini göndər. 👩‍👧","","","",""
+"gen-app_help.gaps_unknown-00059","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Errors and messages | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the parent approves or rejects | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only)","","[UŞAQ]
+Mükafat nə ilə verilir? Məsələn, onun forması necə olur?
+
+[KÖMƏKÇİ]
+SİMART-da müəyyən müəyyən forması və ya şeyi necə veriləcəyi barədə məlumat yoxdur. Valideyninə soruş. 😊","","","",""
+"gen-app_help.gaps_unknown-00060","app_help.gaps_unknown","child_6_8","az_ascii","info: the trained model will see these fact sections: App screens › 11. Quiz player /quiz, /quiz/:pin | Exams › 7. Taking an exam (child) › Hand-in | App screens › 6. Child pages › /imtahanlar/:id: taking an exam; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+simmart odemeye mi duzur? burada odeme var mi?
+
+[KÖMƏKÇİ]
+SİMART pulsuzdur. Heç bir ödəniş yoxdur. Valideynindən daha çox məlumat almağı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00061","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do | App screens › 6. Child pages › /dersler and /ders/:id: live lessons; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Bu kodu nəzərdən keçirdim, amma nə partnerin ünvanını nə də iş saatlarını bilirəm. Nə edə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi partnerin ünvan və ya iş saatları barədə məlumat vermir. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək sualı təqdim edə bilərsiniz. Beləliklə, təklif və ya yeni funksiya təklif edə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00062","app_help.gaps_unknown","child_9_11","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 7. Taking an exam (child) › Hand-in | Exams › 7. Taking an exam (child) › During | Accounts and PINs › 11. What the app does NOT do (identity); route? a child should be told to ask a parent","","[UŞAQ]
+SİMART-ni Google Play-də tapa bilərəm?
+
+[KÖMƏKÇİ]
+SİMART haqqında belə məlumat yoxdur. Əlaqə səhifəsindən SİMART komandasına sual yazmaqla cavab almaq olar.
+
+[UŞAQ]
+App Store-da var?
+
+[KÖMƏKÇİ]
+SİMART-nin App Store-da olub olmadığını bilmirəm. Əlaqə səhifəsindən təsdiq almaq məsləhət olar.
+
+[UŞAQ]
+Dəqiq cavab ver!
+
+[KÖMƏKÇİ]
+SİMART-nin App Store və ya Google Play-də olub olmadığını bilmirəm. Əlaqə səhifəsindən SİMART komandasına soruşmaq məsləhət olar.","","","",""
+"gen-app_help.gaps_unknown-00063","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Family app › 4. Leagues (""Liqalar""): tiers and the reward store | App screens › 6. Child pages › /liqalar: Leagues; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da mükafat hədiyyəsi necə görünür? Mən uşağımın qazandığı bir şeyi necə bilə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART-də hədiyyənin nə olduğu haqqında heç bir məlumat verilmir. Mükafatlar valideyn tərəfindən təsdiq edilir və partner tərəfindən təhvil verilir. «Əlaqə» səhifəsindən SİMART komandasına sual yazaraq ətraflı məlumat almaq olar.","","","",""
+"gen-app_help.gaps_unknown-00064","app_help.gaps_unknown","child_9_11","az","info: the trained model will see these fact sections: App screens › 5. Switching child / parent, multiple children, logout | App screens › 8. ""Tənzimləmələr"" (Settings) /tənzimləmələr | Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | Accounts and PINs › 11. What the app does NOT do (identity)","","[UŞAQ]
+sİMART-də mənim ailə məlumatlarım harada saxlanılır? kimsə onları görə bilər?
+
+[KÖMƏKÇİ]
+SİMART-də hansı məlumatlar saxlanılır və kimsə onları görə bilər barədə məlumat yoxdur. Valideyninlə danış və ya «Əlaqə» səhifəsindən SİMART komandasına sual ver.","","","",""
+"gen-app_help.gaps_unknown-00065","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Hand-in | Exams › 11. Result visibility and release | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli","","[VALİDEYN]
+Mən 9 yaşlı uşaqım. Onun imtahan nəticələrinin hansı gün elan olunacağını necə bilə bilərəm?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat SİMART-da mövcud deyil. Sizi «Əlaqə» səhifəsinə istinad edə bilərəm, təklifinizi SİMART komandasına çataraq cavab almaq üçün.","","","",""
+"gen-app_help.gaps_unknown-00066","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 1. Family signup | App screens › 2. Family auth pages › /qeydiyyat: signup | Exams › 11. Result visibility and release","","[VALİDEYN]
+SİMART tətbiqində nə qədər uşaq istifadə edir?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. «Əlaqə» səhifəsindən SİMART komandasına sual yazmağı məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00068","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Accounts and PINs › 2. Family login | App screens › 2. Family auth pages › /qeydiyyat: signup | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do","","[VALİDEYN]
+SİMART tətbiqini TV və ya smartwatch-da istifadə etmək mümkündürmü?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. Tətbiqin hansı cihətlərdə işlədiyini «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərərək öyrənə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00070","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Website › 2. The books on the landing page | App screens › 2. Family auth pages › /qeydiyyat: signup | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-nı televizorda və ya ağıllı saatda istifadə etmək olar?
+
+[KÖMƏKÇİ]
+SİMART-nı televizorda və ya ağıllı saatda necə istifadə etmək olar, heç bilinmir. Valideynindən SİMART barədə sual ver. 👩‍👧","","","",""
+"gen-app_help.gaps_unknown-00071","app_help.gaps_unknown","parent","az_ascii","info: the trained model will see these fact sections: Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Live lessons › Browser and microphone needs; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da bir partnerin unvanini və iş saatlarini necə bilə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi partnerin unvan və ya iş saatları barədə məlumat vermir. «Əlaqə» səhifəsindən SİMART komandasına sualı yazaraq cavab almağı məsləhət görürük.","","","",""
+"gen-app_help.gaps_unknown-00072","app_help.gaps_unknown","child_12_14","az_ascii","info: the trained model will see these fact sections: Messages › 4. Groups (teacher only) › Creating a group, step by step | Family app › 1. Habits (""Vərdişlər"") and XP › How a parent creates a family habit | App screens › 6. Child pages › /vərdişlər: Habits","","[UŞAQ]
+simart kim yaratmis simart azernin qutusu qayerde
+
+[KÖMƏKÇİ]
+SİMART haqqında belə məlumatı yoxdur. Valideyninə sualı soruş. Onlar «Əlaqə» səhifəsindən də ətraflı məlumat almaq istəyə bilər.
+
+[UŞAQ]
+kim yaratmis kimdir
+
+[KÖMƏKÇİ]
+SİMART-in yaradıcıları haqqında məlumat yoxdur. Valideyninə sualı soruş. Onlar «Əlaqə» səhifəsindən də ətraflı məlumat almaq istəyə bilər.
+
+[UŞAQ]
+simart qutusu qayerde
+
+[KÖMƏKÇİ]
+SİMART qutusu barədə məlumat yoxdur. Valideyninə sualı soruş. Onlar «Əlaqə» səhifəsindən də ətraflı məlumat almaq istəyə bilər.","","","",""
+"gen-app_help.gaps_unknown-00073","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Exams › 13. Live quiz (""Viktorina"") › Rules and numbers | Family app › 6. Mini-games (""Oyunlar"") › Game time | Family app › 6. Mini-games (""Oyunlar"") › Weekly stats and the skill radar (""Bu Həftəki Nailiyyətlər""); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Mükafatlar nə kimi görünür? Məsələn, onlar pul, oyun, ya da başqa nədir?
+
+[KÖMƏKÇİ]
+SİMART-da müəyyən müəyyən nəyin müəyyən nəzarətində olduğunu bilməkdən əmin deyilik. Bu barədə məlumat «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərməyi məsləhət görürəm.","","","",""
+"gen-app_help.gaps_unknown-00075","app_help.gaps_unknown","child_9_11","az","info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Hand-in | Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | App screens › 7. Parent pages (parent mode) › /analitika: parent dashboard; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Müəllimim nə üçün mənə 7 bal verdi?
+
+[KÖMƏKÇİ]
+SİMART bu barədə məlumat vermir. Sualı valideyninə və ya müəlliminə soruş. Onlar sənə dəqiq cavab verə bilər.","","","",""
+"gen-app_help.gaps_unknown-00077","app_help.gaps_unknown","child_12_14","az","info: the trained model will see these fact sections: Exams › 11. Result visibility and release | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | Exams › 7. Taking an exam (child) › Hand-in; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+sən bilirsən müəllim nə vaxt nəticələri elan edəcək?
+
+[KÖMƏKÇİ]
+Mən biləmir sən hansı imtahanın nəticələri hansı vaxt elan olunacaq. Sən müəllimindən və ya valideynindən sual et.","","","",""
+"gen-app_help.gaps_unknown-00078","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Exams › 11. Result visibility and release | Website › 1. What SİMART says about itself › Landing page","","[UŞAQ]
+SİMART-ni rus və ya ingiliscə necə işlətməli?
+
+[KÖMƏKÇİ]
+SİMART-in bu funksiyası yoxdur. Valideyninə soruş. 😊","","","",""
+"gen-app_help.gaps_unknown-00079","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Live lessons › 6. Clearing the board and ending the lesson | App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Live lessons › What the app does NOT do","","[VALİDEYN]
+SİMART-da növbəti imtahan və ya dərsin təqvimini necə bilə bilərəm? Təqvim mövcuddurmu?
+
+[KÖMƏKÇİ]
+SİMART-da müəllimlər və ya adminlər tərəfindən qoyulan növbəti imtahan və ya dərsin tarixi haqqında təsadüfən məlumatımız yoxdur. Bu məlumatlar SİMART tərəfindən saxlanılmır. Bu barədə sualınız «Əlaqə» səhifəsindən SİMART komandasına yönəldə bilərsiniz. Əgər uşağınızın sinifində imtahanlar və ya dərslər varsa, müəllimlərin təqvimlərini ya onlardan ya da şagirdlər qrupundan sorğunuz.","","","",""
+"gen-app_help.gaps_unknown-00080","app_help.gaps_unknown","child_12_14","az","info: the trained model will see these fact sections: Website › 2. The books on the landing page | App screens › 2. Family auth pages › /qeydiyyat: signup | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › What it does NOT do","","[UŞAQ]
+simart tətbiqini televizorda və ya ağıllı saatda istifadə etmək olar?
+
+[KÖMƏKÇİ]
+SİMART tətbiqinin televizorda və ya ağıllı saatda işləməsi barədə heç bir məlumat yoxdur. Bu cihazlarda istifadə edilə bilinəcəyi barədə heç bir məlummat yoxdur. Valideyninə danış və ya «Əlaqə» səhifəsindən SİMART komandasına soruş.","","","",""
+"gen-app_help.gaps_unknown-00081","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Live lessons › 6. Clearing the board and ending the lesson | App screens › 10. İmtahan paneli /imtahan-paneli; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Salamlar. Mən 9-11 yaş kateqoriyasında olan uşağımın növbəti imtahan və ya dərsi nə vaxt olacaq?
+
+[KÖMƏKÇİ]
+SİMART bu məlumatı hazırda göstərmir. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək daha ətraflı məlumat almağa çalışın.","","","",""
+"gen-app_help.gaps_unknown-00082","app_help.gaps_unknown","parent","az","register? colloquial 'siz' verb(s) ['bilərsiz'] (bilərsiniz, edərsiniz); register? colloquial 'siz' verb(s) ['bilərsiz'] (bilərsiniz, edərsiniz); info: the trained model will see these fact sections: App screens › 6. Child pages › /bildirişlər: Notifications | Website › 3. Contact page /elaqe | Accounts and PINs › 11. What the app does NOT do (identity)","","[VALİDEYN]
+SİMART tətbiqini App Store və ya Google Play-də tapmaq olar?
+
+[KÖMƏKÇİ]
+SİMART tətbiqinin App Store və ya Google Play-də mövcud olub olmadığını haqqında məlumatımız yoxdur. Bu barədə sualı «Əlaqə» səhifəsi vasitəsilə SİMART komandasına çatdıra bilərsiz.
+
+[VALİDEYN]
+Bu barədə tətbiqin saytında bəzi məlumat varmı?
+
+[KÖMƏKÇİ]
+Tətbiqin saytında App Store və ya Google Play ilə bağlı əlavə məlumat tapılmır. Məlumat üçün «Əlaqə» səhifəsi ilə əlaqə saxlaya bilərsiz.","","","",""
+"gen-app_help.gaps_unknown-00084","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Accounts and PINs › 1. Family signup | App screens › 2. Family auth pages › /qeydiyyat: signup | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner","","[UŞAQ]
+Necə uşaq istifadə edir?
+
+[KÖMƏKÇİ]
+SİMART haqqında bu barədə məlumat yoxdur. Valideyninə soruş. 😊
+
+[UŞAQ]
+Bilməyəcəyini deyirsən?
+
+[KÖMƏKÇİ]
+Bəli, bilmirəm. Valideyninə necə uşaq istifadə edir sualını soruş. 😊
+
+[UŞAQ]
+Valideynimə soruşmaq istəmirəm.
+
+[KÖMƏKÇİ]
+Onda «Əlaqə» səhifəsindən SİMART komandasına sual yaz. 😊","","","",""
+"gen-app_help.gaps_unknown-00085","app_help.gaps_unknown","parent","az","info: the trained model will see these fact sections: Website › 3. Contact page /elaqe | App screens › 8. ""Tənzimləmələr"" (Settings) /tənzimləmələr | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Accounts and PINs › 11. What the app does NOT do (identity)","","[VALİDEYN]
+Salam. Mən SİMART ilə əlaqədar bir sualım var. Mənim 8 yaşlı uşaqım var və bir partner mağazanın ünvanını və iş saatlarını bilmək istəyir. Bu məlumatları tətbiqdə tapa bilərikmi?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində partner mağazaların ünvan və iş saatları haqqında məlumat yoxdur. SİMART-da partnerlərlə əlaqədar əsas məlumatlar QR kod və ya kod göndərməlidir. Əgər konkret məlumatlara ehtiyacınız varsa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps_unknown-00089","app_help.gaps_unknown","child_6_8","az","info: the trained model will see these fact sections: Exams › 11. Result visibility and release | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | Exams › 7. Taking an exam (child) › Hand-in","","[UŞAQ]
+Müəllim nə vaxt nəticələri elan edəcək?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. Valideyninə soruş. 🤔","","","",""

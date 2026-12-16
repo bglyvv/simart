@@ -1,0 +1,119 @@
+{
+ "base_split": "app_help_v1",
+ "base_train_sha256": "c2a831d21738e33f1a9a75127e93b03c6b3a469de325d3d9e6cb4445a0e15cbe",
+ "base_test_sha256": "56127b4bcfd400e069b4a0463358bec8cdb2b7d7c1b1b00a36214c7502ded2ec",
+ "source_sha256": "1ec481c2fbc7b7b91ce952d0d38dff20ab4cb26ac1d24906b03335c6dfd3fe46",
+ "seed": 20261215,
+ "test_fraction": 0.1,
+ "min_test_per_category": 3,
+ "replaced": [],
+ "extra_source": null,
+ "dropped_from_train_as_near_duplicates": [],
+ "train": 867,
+ "test": 95,
+ "facts": {
+  "k": 3,
+  "budget_chars": 4500,
+  "retrieval_sha256": "6b20ac4265bffd1141eda809fac7609c7a0630d1e0a62c677ccf9410dbe6f4d6",
+  "mean_block_chars": 3386,
+  "max_block_chars": 5688,
+  "not_do_slot_used": 145,
+  "rule_child": "Yalnız bu faktlara əsasən cavab ver. Faktlarda olmayan düymə, səhifə və ya bölmə adı çəkmə. Faktlarda cavab yoxdursa, bilmədiyini açıq de və uşağa bunu valideyninə deməyi məsləhət gör. Faktlar ingiliscədir, cavabı Azərbaycan dilində yaz.",
+  "rule_parent": "Yalnız bu faktlara əsasən cavab ver. Faktlarda olmayan düymə, səhifə və ya bölmə adı çəkmə. Faktlarda cavab yoxdursa, bilmədiyini açıq de və valideynə «Əlaqə» səhifəsindən SİMART komandasına yazmağı təklif et. Faktlar ingiliscədir, cavabı Azərbaycan dilində yaz."
+ },
+ "by_category": {
+  "app_help.classes": {
+   "train": 35,
+   "test": 4
+  },
+  "app_help.exam_panel": {
+   "train": 41,
+   "test": 4
+  },
+  "app_help.exam_results": {
+   "train": 55,
+   "test": 6
+  },
+  "app_help.exam_times": {
+   "train": 50,
+   "test": 6
+  },
+  "app_help.exam_types": {
+   "train": 44,
+   "test": 5
+  },
+  "app_help.games": {
+   "train": 62,
+   "test": 7
+  },
+  "app_help.habits_xp": {
+   "train": 63,
+   "test": 7
+  },
+  "app_help.leagues_rewards": {
+   "train": 52,
+   "test": 6
+  },
+  "app_help.lessons": {
+   "train": 39,
+   "test": 4
+  },
+  "app_help.login_pin": {
+   "train": 73,
+   "test": 8
+  },
+  "app_help.messages": {
+   "train": 46,
+   "test": 5
+  },
+  "app_help.parent_dashboard": {
+   "train": 50,
+   "test": 6
+  },
+  "app_help.profile": {
+   "train": 29,
+   "test": 3
+  },
+  "app_help.quiz": {
+   "train": 41,
+   "test": 4
+  },
+  "app_help.social": {
+   "train": 37,
+   "test": 4
+  },
+  "app_help.unknown_feature": {
+   "train": 36,
+   "test": 4
+  },
+  "app_help.videos_focus": {
+   "train": 76,
+   "test": 8
+  },
+  "app_help.wallet_vouchers": {
+   "train": 38,
+   "test": 4
+  }
+ },
+ "by_audience": {
+  "child_12_14": {
+   "train": 134,
+   "test": 13
+  },
+  "child_6_8": {
+   "train": 175,
+   "test": 19
+  },
+  "child_9_11": {
+   "train": 153,
+   "test": 18
+  },
+  "parent": {
+   "train": 405,
+   "test": 45
+  }
+ },
+ "same_ids_as_base": true,
+ "train_sha256": "fad3f9e74915a3fd016dc9ed969c742723f0a42bc0d248e87231bd31dfa753c3",
+ "test_sha256": "ac446d492f850b67deb859c19a1be717d37d48b7fd493dab61f89082cb79a220"
+}

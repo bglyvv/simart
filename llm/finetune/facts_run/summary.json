@@ -1,0 +1,125 @@
+{
+ "run_ok": false,
+ "stage": "error",
+ "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 3.13 GiB. GPU 0 has a total capacity of 14.56 GiB of which 1.98 GiB is free. Including non-PyTorch memory, this process has 12.58 GiB memory in use. Of the allocated memory 12.31 GiB is allocated by PyTorch, and 139.43 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+ "model_id": "Qwen/Qwen3-4B",
+ "mode": "FULL",
+ "settings": {
+  "mode": "FULL",
+  "epochs": 3,
+  "lr": 0.0002,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "batch_size": 2,
+  "grad_accum": 8,
+  "max_new_tokens": 400,
+  "repetition_penalty": 1.1,
+  "no_repeat_ngram_size": 24,
+  "seed": 20261215,
+  "val_fraction": 0.05,
+  "n_eval": null,
+  "max_steps": null,
+  "facts": true,
+  "split": "app_help_v3",
+  "facts_base": true
+ },
+ "versions": {
+  "torch": "2.6.0+cu124",
+  "transformers": "4.52.4",
+  "peft": "0.15.2",
+  "bitsandbytes": "0.46.0"
+ },
+ "gpu": "Tesla T4",
+ "generation": {
+  "repetition_penalty": 1.1,
+  "no_repeat_ngram_size": 24,
+  "do_sample": false,
+  "max_new_tokens": 400
+ },
+ "questions": 109,
+ "test_items": 109,
+ "pass_rates": {
+  "base_facts": {
+   "answers": 109,
+   "passed": 50,
+   "pass_rate": 0.459,
+   "with_warnings": 12,
+   "error_kinds": {
+    "repetition": 23,
+    "assistant text contains Cyrillic letters": 19,
+    "a child is addressed with 'siz' forms": 15,
+    "stopped at the token limit": 14,
+    "the answer stops mid-sentence": 13,
+    "N words, far over the N-word limit for child_N_N": 10,
+    "wrong word form": 5,
+    "template placeholder": 5,
+    "Turkish word": 3,
+    "too few Azerbaijani letters": 1,
+    "no 'ə' in a N-word answer": 1
+   },
+   "mean_words": 61.9,
+   "pass_by_category": {
+    "app_help.classes": "3/4",
+    "app_help.exam_panel": "3/4",
+    "app_help.exam_results": "2/6",
+    "app_help.exam_times": "2/6",
+    "app_help.exam_types": "0/5",
+    "app_help.games": "3/7",
+    "app_help.gaps_not_do": "1/7",
+    "app_help.gaps_unknown": "7/7",
+    "app_help.habits_xp": "1/7",
+    "app_help.leagues_rewards": "3/6",
+    "app_help.lessons": "2/4",
+    "app_help.login_pin": "5/8",
+    "app_help.messages": "2/5",
+    "app_help.parent_dashboard": "3/6",
+    "app_help.profile": "1/3",
+    "app_help.quiz": "3/4",
+    "app_help.social": "2/4",
+    "app_help.unknown_feature": "1/4",
+    "app_help.videos_focus": "4/8",
+    "app_help.wallet_vouchers": "2/4"
+   }
+  }
+ },
+ "reference_pass": {
+  "passed": 109,
+  "of": 109
+ },
+ "train_loss": [],
+ "eval_loss": [],
+ "final_eval_loss": null,
+ "train_examples": 1109,
+ "val_examples": 64,
+ "max_len": 2816,
+ "lengths": {
+  "n": 1173,
+  "min": 477,
+  "median": 1825,
+  "p95": 2333,
+  "max": 2761,
+  "tokens": 2122200
+ },
+ "dropped_too_long": [],
+ "train_stopped_early": false,
+ "eval_truncated": null,
+ "timings_s": {
+  "load": 55.5,
+  "base_facts_answers": 2217.0,
+  "train": 6.3
+ },
+ "retrieval": {
+  "k": 3,
+  "budget_chars": 4500,
+  "from_split": true
+ },
+ "prompt_tokens": null,
+ "retrieval_check": {
+  "same": 109,
+  "different": 0,
+  "examples": []
+ },
+ "facts_split": true,
+ "adapter": null
+}

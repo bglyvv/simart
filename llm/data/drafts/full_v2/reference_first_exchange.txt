@@ -1,0 +1,7 @@
+# Rows of reference_fixes_reviewed.xlsx whose correction (no [..] marker lines) belongs to a 2-answer
+# conversation and answers its first question. Decided 2026-12-15 by the simart-llm agent; no text written.
+# These are TEST records: the corrected record keeps only the first question and her answer.
+gen-app_help.exam_times-00048   # how the exam starts; also the countdown (turn 2)
+gen-app_help.habits_xp-00119    # limits on family habits; also "no delete" (turn 2)
+# Left out on purpose (not listed): gen-app_help.lessons-00035. Half of the correction answers the error
+# message the parent only quotes in turn 2, so it doesn't read as an answer to the first question alone.

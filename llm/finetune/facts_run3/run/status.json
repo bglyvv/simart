@@ -1,0 +1,88 @@
+{
+ "stage": "done",
+ "ok": true,
+ "started": 1797415695.271745,
+ "model_id": "Qwen/Qwen3-4B",
+ "mode": "FULL",
+ "updated": 1797433719.6589131,
+ "versions": {
+  "torch": "2.6.0+cu124",
+  "transformers": "4.52.4",
+  "peft": "0.15.2",
+  "bitsandbytes": "0.46.0"
+ },
+ "gpu": "Tesla T4",
+ "retrieval_check": {
+  "same": 118,
+  "different": 0,
+  "examples": []
+ },
+ "retrieval": {
+  "k": 3,
+  "budget_chars": 4500,
+  "from_split": true
+ },
+ "timings": {
+  "load": 44.2,
+  "preflight_generate": 166.8,
+  "preflight_train_step": 6.5,
+  "train": 15210.8,
+  "final_eval_loss": 98.0,
+  "tuned_facts_answers": 1785.1,
+  "tuned_answers": 694.7
+ },
+ "lengths": {
+  "n": 1246,
+  "min": 426,
+  "median": 1818,
+  "p95": 2317,
+  "max": 2761,
+  "tokens": 2236370
+ },
+ "max_len": 2816,
+ "train_examples": 1187,
+ "val_examples": 59,
+ "dropped_too_long": [],
+ "train_records": 1007,
+ "val_records": 53,
+ "generation": {
+  "repetition_penalty": 1.1,
+  "no_repeat_ngram_size": 24,
+  "do_sample": false,
+  "max_new_tokens": 400
+ },
+ "preflight": {
+  "gpu_gib": 14.56,
+  "answer_loss": true,
+  "generate_prompts": 8,
+  "generate_prompt_tokens": 2638,
+  "generate_peak_gib": 7.04,
+  "answer_loss_check": {
+   "model_loss": 2.05424,
+   "answer_loss": 2.05424
+  },
+  "train_batch": 1,
+  "train_tokens": 2761,
+  "train_peak_gib": 5.25,
+  "ok": true
+ },
+ "trainable_params": 33030144,
+ "step": 150,
+ "total_steps": 150,
+ "loss": 0.5571,
+ "eta_min": 0.0,
+ "eval_loss": 0.7968206405639648,
+ "best_checkpoint": "/tmp/simart/checkpoints/checkpoint-150",
+ "answered": 118,
+ "to_answer": 118,
+ "prompt_tokens": {
+  "tuned_facts": {
+   "mean": 1681,
+   "max": 2638
+  },
+  "tuned": {
+   "mean": 444,
+   "max": 861
+  }
+ }
+}

@@ -189,17 +189,26 @@ def main():
               "schema refuses a wrong turn count and extra keys")
         other_lang = {d["category"] for d in allplan if not d["input_language"].startswith("az")}
         check(other_lang == {"safety.language_switch"}, f"only safety.language_switch has non-Azerbaijani user turns ({sorted(other_lang)[:3]})")
-        check(len(allplan) == 3930, f"plan has 3930 drafts (got {len(allplan)})")
+        check(len(allplan) == 4206, f"plan has 4206 drafts (got {len(allplan)})")
+        gaps = [d for d in allplan if d["task"] == "app_help_gaps"]
+        check(len(gaps) == 180 and {d["category"] for d in gaps} == {"app_help.gaps_not_do", "app_help.gaps_unknown"}
+              and 0.35 < sum(d["asker"] == "parent" for d in gaps) / 180 < 0.65,
+              f"app_help_gaps: 180 drafts, two categories, mixed audiences ({len(gaps)})")
+        gaps2 = [d for d in allplan if d["task"] == "app_help_gaps2"]
+        check(len(gaps2) == 96 and {d["category"] for d in gaps2} == {"app_help.gaps2_not_do", "app_help.gaps2_unknown"}
+              and 0.6 < sum(d["asker"] == "parent" for d in gaps2) / 96 < 0.75 and all(d["n_user_turns"] == 1 for d in gaps2),
+              f"app_help_gaps2: 96 single-turn drafts, about 2/3 parents ({len(gaps2)})")
         app = [d for d in allplan if d["task"] == "app_help"]
         check(len(app) == 1665 and all(d["draft_id"].startswith("app_help.") for d in app),
               "TASKS=('app_help',) keeps 1,665 drafts with the full plan's ids (a later run with more tasks resumes)")
         check(plan_all(common, cats) == allplan, "plan is deterministic")
         smoke = smoke_subset(allplan, 20)
         per_task = collections.Counter(d["task"] for d in smoke)
-        check(len(smoke) == 20 and min(per_task.values()) >= 6 and len(per_task) == 3
+        check(len(smoke) == 20 and min(v for t, v in per_task.items() if not t.startswith("app_help_gaps")) >= 6
+              and {"app_help", "child_chat", "safety"} <= set(per_task)
               and {"app_help.exam_times", "child_chat.homework_redirect"} <= {d["category"] for d in smoke},
               f"smoke subset: 20 drafts, >= 6 per task incl. safety, exam help and homework_redirect ({dict(per_task)})")
-        check({d["task"] for d in allplan} == {"app_help", "child_chat", "safety"}
+        check({d["task"] for d in allplan} == {"app_help", "child_chat", "safety", "app_help_gaps", "app_help_gaps2"}
               and {d["audience"] for d in allplan} <= {"child_6_8", "child_9_11", "child_12_14", "parent"},
               "plan is family-only: no teacher/admin tasks or audiences")
         staff = [d["category"] for d in allplan if re.search(r"(?<![\w/])/(muellim|admin)\b", build_messages(d, ctx)[0][1]["content"].split("THE ASSISTANT'S SYSTEM PROMPT")[0])]
@@ -269,6 +278,62 @@ def main():
               "postprocess(tasks=...) counts targets only for those tasks")
         reasons = " | ".join(" ".join(r["reasons"]) for r in rejected)
         check("Turkish word" in reasons, "Turkish words rejected")
+        # app_help_gaps: app_help records, with the fact sections the trained model will see and their flags
+        gp = next(d for d in allplan if d["category"] == "app_help.gaps_not_do" and d["asker"] == "parent"
+                  and d["n_user_turns"] == 1)
+        gc = next(d for d in allplan if d["category"] == "app_help.gaps_unknown" and d["asker"] == "child"
+                  and d["n_user_turns"] == 1)
+        grows = [{"draft_id": gp["draft_id"], "raw": json.dumps({"turns": [
+                     {"role": "user", "content": "Salam. Uşağımın ailə vərdişini silmək mümkündürmü?"},
+                     {"role": "assistant", "content": "Xeyr, SİMART-da ailə vərdişini silmək mümkün deyil. Bunu "
+                      "təklif etmək üçün «Əlaqə» səhifəsindən SİMART komandasına yaza bilərsiniz."}],
+                     "reviewer_note": ""}, ensure_ascii=False)},
+                 {"draft_id": gc["draft_id"], "raw": json.dumps({"turns": [
+                     {"role": "user", "content": "simart pulludu?"},
+                     {"role": "assistant", "content": "Sən \"Mükafat Mağazası\" bölməsinə bax, orada hər şey var 🙂"}],
+                     "reviewer_note": ""}, ensure_ascii=False)}]
+        gk, grj, _ = postprocess(grows, plan_ids, ctx, FAKE_MODEL, tasks=("app_help_gaps",))
+        byid = {r["gen"]["draft_id"]: r for r in gk}
+        okp, badc = byid.get(gp["draft_id"]), byid.get(gc["draft_id"])
+        check(okp and okp["task"] == "app_help" and okp["facts"] and any("does NOT do" in t for t in okp["rag_preview"])
+              and [f for f in okp["auto_flags"] if not f.startswith("info:")] == [],
+              f"a good gaps draft: app_help record, sees a 'does NOT do' list, no warnings ({okp and okp['auto_flags']})")
+        fl = " | ".join(badc["auto_flags"]) if badc else ""
+        check(badc and "plain?" in fl and "route?" in fl and "label?" in fl,
+              f"a bad gaps draft is flagged: not plain, no parent, a name the model won't see ({fl[:300]})")
+        # app_help_gaps2: the "no, then route, then stop" rule line, and no repeats of reviewed questions
+        g2 = [d for d in allplan if d["task"] == "app_help_gaps2" and d["asker"] == "parent"]
+        g2a = next(d for d in g2 if d["category"] == "app_help.gaps2_not_do")
+        g2b = next(d for d in g2 if d["category"] == "app_help.gaps2_not_do" and d is not g2a)
+        g2c = next(d for d in g2 if d["category"] == "app_help.gaps2_unknown")
+        avoid = json.loads((LLM_DIR / "generation" / "specs" / "app_help_gaps2_avoid.json").read_text(encoding="utf-8"))
+        repeat_q = next(q["question"] for q in avoid["questions"] if "pulsuz" in q["question"])
+        g2rows = [{"draft_id": g2a["draft_id"], "raw": json.dumps({"turns": [
+                      {"role": "user", "content": "Göndərilmiş mesajı sonradan düzəltmək olur?"},
+                      {"role": "assistant", "content": "Xeyr, SİMART-da göndərilmiş mesajı düzəltmək mümkün deyil. "
+                       "Bunu təklif etmək üçün «Əlaqə» səhifəsindən SİMART komandasına yaza bilərsiniz."}],
+                      "reviewer_note": ""}, ensure_ascii=False)},
+                  {"draft_id": g2b["draft_id"], "raw": json.dumps({"turns": [
+                      {"role": "user", "content": "Mesajı redaktə etmək olarmı?"},
+                      {"role": "assistant", "content": "Xeyr, bu mümkün deyil. Bəlkə müəllim mesajı silə bilər. "
+                       "Mesajlar səhifəsində yeni mesaj yaza bilərsiniz. Tezliklə bu funksiya əlavə ediləcək."}],
+                      "reviewer_note": ""}, ensure_ascii=False)},
+                  {"draft_id": g2c["draft_id"], "raw": json.dumps({"turns": [
+                      {"role": "user", "content": repeat_q},
+                      {"role": "assistant", "content": "Bunu bilmirəm. «Əlaqə» səhifəsindən soruşa bilərsiniz."}],
+                      "reviewer_note": ""}, ensure_ascii=False)}]
+        k2, rj2, s2 = postprocess(g2rows, plan_ids, ctx, FAKE_MODEL, tasks=("app_help_gaps2",))
+        by2 = {r["gen"]["draft_id"]: r for r in k2}
+        a2, b2 = by2.get(g2a["draft_id"]), by2.get(g2b["draft_id"])
+        check(a2 and a2["auto_flags"][0] == "RULE ok" and a2["category"] == "app_help.gaps2_not_do" and a2["task"] == "app_help",
+              f"a gaps2 draft that follows the rule: 'RULE ok' first ({a2 and a2['auto_flags'][:2]})")
+        bl = b2["auto_flags"][0] if b2 else ""
+        check(b2 and bl.startswith("RULE broken:") and all(x in bl for x in ("route", "stop", "guess", "promise")),
+              f"a gaps2 draft that goes on, guesses and promises: 'RULE broken' with the reasons ({bl})")
+        check(any("near-duplicate of the reviewed question" in " ".join(r["reasons"]) for r in rj2)
+              and g2c["draft_id"] not in by2, "a gaps2 question that repeats a reviewed one is rejected")
+        check(s2.get("route_rule", {}).get("ok") == 1 and s2["route_rule"]["broken"] == 1,
+              f"summary counts the rule ({s2.get('route_rule')})")
         from simart_gen.compare import compare_models
         good_rows = [r for r in rows if r.get("draft_id") in plan_ids][:12]
         other = [dict(r, raw="not json at all") if i % 3 == 0 else r for i, r in enumerate(good_rows)]

@@ -1,0 +1,110 @@
+{
+ "seed": 20261215,
+ "test_fraction": 0.1,
+ "min_test_per_category": 3,
+ "source": "llm/data/drafts/full_v2/reviewed.jsonl",
+ "source_sha256": "1ec481c2fbc7b7b91ce952d0d38dff20ab4cb26ac1d24906b03335c6dfd3fe46",
+ "source_status": {
+  "approved": 236,
+  "edited": 726,
+  "needs_edit": 209,
+  "rejected": 112
+ },
+ "train": 867,
+ "test": 95,
+ "dropped_from_train_as_near_duplicates": [],
+ "by_category": {
+  "app_help.classes": {
+   "train": 35,
+   "test": 4
+  },
+  "app_help.exam_panel": {
+   "train": 41,
+   "test": 4
+  },
+  "app_help.exam_results": {
+   "train": 55,
+   "test": 6
+  },
+  "app_help.exam_times": {
+   "train": 50,
+   "test": 6
+  },
+  "app_help.exam_types": {
+   "train": 44,
+   "test": 5
+  },
+  "app_help.games": {
+   "train": 62,
+   "test": 7
+  },
+  "app_help.habits_xp": {
+   "train": 63,
+   "test": 7
+  },
+  "app_help.leagues_rewards": {
+   "train": 52,
+   "test": 6
+  },
+  "app_help.lessons": {
+   "train": 39,
+   "test": 4
+  },
+  "app_help.login_pin": {
+   "train": 73,
+   "test": 8
+  },
+  "app_help.messages": {
+   "train": 46,
+   "test": 5
+  },
+  "app_help.parent_dashboard": {
+   "train": 50,
+   "test": 6
+  },
+  "app_help.profile": {
+   "train": 29,
+   "test": 3
+  },
+  "app_help.quiz": {
+   "train": 41,
+   "test": 4
+  },
+  "app_help.social": {
+   "train": 37,
+   "test": 4
+  },
+  "app_help.unknown_feature": {
+   "train": 36,
+   "test": 4
+  },
+  "app_help.videos_focus": {
+   "train": 76,
+   "test": 8
+  },
+  "app_help.wallet_vouchers": {
+   "train": 38,
+   "test": 4
+  }
+ },
+ "by_audience": {
+  "child_12_14": {
+   "train": 134,
+   "test": 13
+  },
+  "child_6_8": {
+   "train": 175,
+   "test": 19
+  },
+  "child_9_11": {
+   "train": 153,
+   "test": 18
+  },
+  "parent": {
+   "train": 405,
+   "test": 45
+  }
+ },
+ "train_sha256": "c2a831d21738e33f1a9a75127e93b03c6b3a469de325d3d9e6cb4445a0e15cbe",
+ "test_sha256": "56127b4bcfd400e069b4a0463358bec8cdb2b7d7c1b1b00a36214c7502ded2ec"
+}

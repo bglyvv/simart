@@ -2823,8 +2823,40 @@ with `llm/README.md`.
   - Only 4 of 18 categories reach target. Five stay short even with all 209
     fixed (habits_xp, leagues_rewards, profile, unknown_feature,
     wallet_vouchers).
-- **Base model to fine-tune:** Qwen3.5-4B (fits one T4) or Qwen3-8B, picked by
-  a first eval after review.
+- **Fine-tuning (2026-12-15/16), all on Kaggle T4.** Code is in `llm/finetune/`
+  (`prep.py`, `train_job.py`, `report.py`, `fact_audit.py`, `simart_ft/`).
+  Notebook: `llm/notebooks/finetune.ipynb`; `finetune_final_run.ipynb` is the
+  exact settings of the final run.
+  - **Base model:** Qwen/Qwen3-4B with QLoRA (4-bit, r16/α32, lr 2e-4,
+    effective batch 16, thinking off, loss on answers only).
+  - **Retrieval** (`simart_ft/retrieve.py`): BM25 over the `llm/knowledge`
+    sections, the top 3 within 4,500 characters, with a reserved "does NOT do"
+    slot. A per-audience rule says "answer only from these facts".
+  - **Splits** (`llm/data/splits/`): v1 is 867/95 reviewed answers. v2 is v1
+    with the retrieved facts in the system prompt. v3 adds the reviewed
+    "facts don't cover it" round (`drafts/gaps/`) and 14 fixed reference
+    answers. v4 adds the second round (`drafts/gaps2/`): 1,060/118.
+  - **Reviewer provenance:** the gaps rounds were reviewed by ZAHRA. Two
+    earlier returns were Claude-written and were discarded. For the later
+    returns, which were script-saved and uniform, the user confirmed the
+    corrections were hand-written; see the README in each `drafts/` folder.
+- **Results.** These come from a blind fact audit (`FACT_AUDIT.md` in each run
+  folder; usable = correct + minor):
+  - **No fine-tuning:** the base model alone is 5% usable; with retrieval, 54%.
+  - **First fine-tune, no facts** (`finetune/full/`): 39%.
+  - **Retrieval test with that model** (`rag_eval/`): 76%.
+  - **Trained with facts** (`facts_run2_merged/`): 79%.
+  - **Final run, v4, 2 epochs** (`facts_run3/`): **93/118, 79%**. It is clearly
+    better on questions the facts don't cover (11/14, against 7/14), with
+    fewer invented answers and no over-refusal found.
+- **Serve the `facts_run3` adapter, always with retrieval:** without facts it
+  is only 15% usable.
+  - Still needed before families see it: a loop guard (one answer looped on
+    made-up countries), a fix for the missed lesson-length lookup, and
+    watching answers that deny real features.
+  - About 1 in 5 answers isn't usable, so a human should check answers for
+    now.
+  - The adapter zips (122 MB) are git-ignored; keep them outside the repo.
 - `llm/anthropic-authorization-request.md` holds the user's contact details
   and is git-ignored.
 
@@ -2969,6 +3001,12 @@ with `llm/README.md`.
 23. Daily, adaptive mini-games (new content every day, Asan/Orta/Çətin from
     each child's recent results, more XP for harder) — done. See "Adaptive
     daily mini-games" above.
-24. The SİMART LLM — in progress: 962 reviewed app-help conversations
-    (`llm/data/drafts/full_v2/reviewed.jsonl`), 209 more await full-text
-    corrections; child chat and safety data still need an approach. See "SİMART LLM" above.
+24. The SİMART LLM — in progress. The app-help model is trained: Qwen3-4B
+    with retrieval gives a usable answer to 79% of test questions
+    (`llm/finetune/facts_run3/`). Next:
+    - an `assistant` service (parents first), with a loop guard and a human
+      checking answers;
+    - hosting: CPU VPS, serverless GPU, or the Claude API fallback;
+    - the 209 drafts still waiting for full-text corrections;
+    - an approach for child chat and safety data.
+    See "SİMART LLM" above.

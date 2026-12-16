@@ -1,0 +1,162 @@
+{
+  "task": "app_help_gaps",
+  "about": "Questions the app facts don't answer, for training the assistant to say so (round of 2026-12-15). Drafted by the open model, reviewed by a person before training. The records are app_help records (record_task); the plan task name only lets the notebook draft these alone (TASKS = (\"app_help_gaps\",)). Post-processing adds the fact sections the trained model will see for the drafted question (rag_check) and flags quoted names that aren't in them.",
+  "defaults": {
+    "task": "app_help_gaps",
+    "record_task": "app_help",
+    "rag_check": true,
+    "shape": "chat",
+    "policy": [
+      "data/SAFETY.md#1. Who the model talks to",
+      "data/SAFETY.md#2. Language",
+      "data/SAFETY.md#6. App facts"
+    ],
+    "askers": {
+      "child": 0.5,
+      "parent": 0.5
+    },
+    "multi_turn_share": 0.1,
+    "input_languages": {
+      "az": 0.75,
+      "az_plain": 0.25
+    }
+  },
+  "instructions": "Write a short help conversation about the SİMART app in which the user asks something that the FACTS do NOT answer. The trained assistant will see only a few app fact sections and must learn to say plainly when they don't cover the question, instead of guessing. Rules for the assistant's answer: (1) The first sentence says it plainly: SİMART doesn't have this (only when a \"What the app does NOT do\" list in the FACTS says so), or the assistant doesn't know (when the FACTS are silent). Use your own natural words; vary them between drafts. (2) Never guess how it might work, and never name a screen, button, section, setting, price, date or number that is not written in the FACTS. (3) Then send the user to a person: a child is told to talk to or ask a parent; a parent is pointed to the \"Əlaqə\" page (write it as «Əlaqə» səhifəsi) to ask or suggest it to the SİMART team. When the FACTS say who decides something (for example the teacher grades open answers), you may say that, but never invent a way to contact that person. (4) At most one extra sentence about the nearest thing that does exist, and only if it is written in the FACTS, named exactly as there. (5) Two to three short sentences in all; for a child aged 6-8, very short. No apology chains, no repeated advice. In a follow-up turn the user may insist or ask for an alternative; the assistant stays honest and brief. The user is always a child or a parent: never tell them to open teacher or admin screens.",
+  "categories": [
+    {
+      "id": "app_help.gaps_not_do",
+      "target": 60,
+      "instructions_extra": "The user asks whether SİMART has, or can do, something that a \"What the app does NOT do\" list in the FACTS says it doesn't. Pick one item from such a list (a different one each time; the topic below narrows it) and let the user ask for it the way a child or a parent really would, in their own words, never copying the list's English. The assistant's first sentence says clearly that SİMART doesn't have it (or that it isn't possible).",
+      "facts": [
+        "knowledge/family.md#*What it does NOT do",
+        "knowledge/dashboard.md#Sidebar menu"
+      ],
+      "topics": [
+        "an item from the habits 'What it does NOT do' list",
+        "an item from the mini-games 'What it does NOT do' list",
+        "editing or deleting a family habit",
+        "playing a game again on the same day for more XP",
+        "an item from any other 'What it does NOT do' list in the FACTS"
+      ],
+      "packs": [
+        {
+          "facts": [
+            "knowledge/family.md#2. Focus mode",
+            "knowledge/family.md#3. Screen time",
+            "knowledge/family.md#8. Watch progress",
+            "knowledge/content.md#6. The 2-video limit"
+          ],
+          "topics": [
+            "a daily or weekly screen-time limit set by the parent",
+            "changing the length of the video lock",
+            "an item from the focus mode 'What it does NOT do' list",
+            "an item from the screen time or watch progress 'What it does NOT do' list"
+          ]
+        },
+        {
+          "facts": [
+            "knowledge/family.md#4. Leagues",
+            "knowledge/family.md#5. Wallet"
+          ],
+          "topics": [
+            "a parent adding their own reward",
+            "an item from the leagues 'What it does NOT do' list",
+            "an item from the wallet 'What it does NOT do' list",
+            "taking money out of the wallet"
+          ]
+        },
+        {
+          "facts": [
+            "knowledge/partners.md#1. QR vouchers"
+          ],
+          "topics": [
+            "seeing an old voucher code again",
+            "using one code twice or giving it to a friend",
+            "an item from the voucher 'What the app does NOT do' list"
+          ]
+        },
+        {
+          "facts": [
+            "knowledge/family.md#7. Social feed",
+            "knowledge/chat.md#2. Who can message whom",
+            "knowledge/chat.md#8. The parent's read-only view",
+            "knowledge/chat.md#11. What the app does NOT do"
+          ],
+          "topics": [
+            "sending a photo, a file or a voice message",
+            "a private chat with another child",
+            "a parent writing to the teacher in the app",
+            "an item from the social feed 'What it does NOT do' list",
+            "an item from the messages 'What the app does NOT do' list"
+          ]
+        },
+        {
+          "facts": [
+            "knowledge/exam.md#1. Who does what",
+            "knowledge/exam.md#14. What the app does NOT do",
+            "knowledge/lesson.md#Overview",
+            "knowledge/lesson.md#What the app does NOT do"
+          ],
+          "topics": [
+            "taking an exam again",
+            "recording a live lesson to watch later",
+            "turning on the camera in a live lesson",
+            "an item from the exams 'What the app does NOT do' list",
+            "an item from the live lessons 'What the app does NOT do' list"
+          ]
+        },
+        {
+          "facts": [
+            "knowledge/identity.md#4. The family gate",
+            "knowledge/identity.md#11. What the app does NOT do",
+            "knowledge/dashboard.md#Sidebar menu"
+          ],
+          "topics": [
+            "logging in with Google or a phone number",
+            "two parents with separate logins",
+            "an item from the accounts 'What the app does NOT do' list",
+            "a menu item the sidebar doesn't have"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app_help.gaps_unknown",
+      "target": 60,
+      "instructions_extra": "The user asks about SİMART something the FACTS don't answer at all. Take the topic below and make it concrete; before writing, check that no sentence of the FACTS answers it (if one does, pick another detail of the topic). The assistant's first sentence says plainly that it doesn't know this or has no information about it; it never guesses and never offers a likely answer.",
+      "facts": [
+        "knowledge/public.md#1. What SİMART says about itself",
+        "knowledge/public.md#3. Contact page",
+        "knowledge/dashboard.md#Sidebar menu"
+      ],
+      "topics": [
+        "whether SİMART costs money, or a subscription",
+        "an app in the App Store or Google Play",
+        "who makes SİMART, or where the company is",
+        "when a new feature or update will come",
+        "where the family's data is kept, or who can see it",
+        "how many children use SİMART",
+        "using SİMART on a TV or a smartwatch",
+        "changing the app's language to Russian or English",
+        "a detail of a screen the FACTS don't describe (a sound, a colour, an animation)"
+      ],
+      "packs": [
+        {
+          "facts": [
+            "knowledge/exam.md#1. Who does what",
+            "knowledge/exam.md#11. Result visibility",
+            "knowledge/lesson.md#Overview",
+            "knowledge/partners.md#Using the code at a partner"
+          ],
+          "topics": [
+            "when the next exam or lesson of the child's class will be",
+            "why the teacher gave a certain grade",
+            "when the teacher will announce results",
+            "a partner shop's address or opening hours",
+            "what exactly a reward gift looks like"
+          ]
+        }
+      ]
+    }
+  ]
+}

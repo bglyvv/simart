@@ -24,7 +24,8 @@ generation/
     run.py                 batched generation with checkpoint/resume (backend passed in)
     post.py                parse, build records, validate, hallucination guard, dedup
     review.py              review sheet export (CSV/XLSX) and merge back
-  gen.py                   command line (plan, show-prompt, bundle, postprocess, recheck, export-review, merge-review, apply-corrections)
+  gen.py                   command line (plan, show-prompt, bundle, postprocess, recheck, export-review, merge-review, apply-corrections,
+                           export-ref-fixes, apply-ref-fixes)
   run_gen_job.py           the generator process on Kaggle (run with the venv Python; vllm / transformers / fake)
   REVIEW_GUIDE.az.md       instructions for the reviewer (Azerbaijani)
   tests/test_pipeline.py   end-to-end dry run with a FAKE generator
@@ -146,8 +147,13 @@ python3 -I llm/generation/gen.py apply-corrections review_reviewed.xlsx drafts.j
 python3 -I llm/generation/gen.py export-review llm/data/gold.jsonl --out style_examples.csv   # style guide for the reviewer only
 ```
 
-`--xlsx` and reading `.xlsx` need `openpyxl`. Kaggle has it; the Mac's
-system Python doesn't, so use CSV there.
+Without `openpyxl` (the Mac's system Python), `.xlsx` is read and written by
+`simart_gen/xlsx_lite.py` (stdlib; a plain sheet without the decision drop-down).
+
+A correction without `[..]` marker lines is taken as the whole answer. For a conversation with several answers
+that is refused (needs_edit), unless the row's id is in `--first-exchange ID,ID` or `@file`: then the record
+keeps only the first user turn and that answer (`review.first_exchange_only`). Decide per row that the text
+answers the first question. `--provenance TEXT` is stored in every decided record's review.
 
 ## Changing the specs
 

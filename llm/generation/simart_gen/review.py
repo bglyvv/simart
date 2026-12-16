@@ -92,6 +92,29 @@ def parse(text, task):
     return turns
 
 
+def has_markers(text):
+    return any(MARK_RE.match(l) for l in (text or "").splitlines())
+
+
+def bare_to_marked(rec, text, first_exchange=False):
+    """A correction written without [..] marker lines is taken as the whole answer.
+    One assistant turn: it replaces that turn. Several: only with first_exchange (a per-row decision by the
+    operator that the text answers the first user turn), and then the conversation keeps just the first user
+    turn, verbatim, and this answer. Otherwise ValueError. Returns (marked text, truncated?)."""
+    turns = rec["messages"][1:]
+    mark = USER_MARK[rec["audience"]]
+    n_answers = sum(t["role"] == "assistant" for t in turns)
+    if n_answers == 1:
+        keep, truncated = turns, False
+    elif first_exchange:
+        keep, truncated = turns[:2], True
+    else:
+        raise ValueError(f"correction without [..] marker lines, but the conversation has {n_answers} answers: "
+                         "write it whole with the marker lines, or decide that it answers the first question only")
+    return "\n\n".join(f"[{mark if t['role'] == 'user' else ASSISTANT_MARK}]\n"
+                        f"{text.strip() if t['role'] == 'assistant' else t['content']}" for t in keep), truncated
+
+
 INPUT_LANGUAGE_NAMES = {"az_plain": "az_ascii"}   # the user typed Azerbaijani without ə, ş, ğ ...
 
 
@@ -124,26 +147,29 @@ def write_csv(path, rows):
 
 
 def write_xlsx(path, rows, columns=None, widths=None):
-    """Optional: needs openpyxl (present on Kaggle). Returns False if unavailable.
-    columns/widths default to the review sheet's; a "decision" column gets the approve/edit/reject list."""
+    """With openpyxl (present on Kaggle) the full sheet; without it (the Mac's system Python) a plain one from
+    xlsx_lite (no decision drop-down, no flag colour). columns/widths default to the review sheet's; a "decision"
+    column gets the approve/edit/reject list. Returns True."""
+    columns = columns or COLUMNS
+    widths = widths or {"id": 30, "category": 26, "audience": 12, "input_language": 10, "auto_flags": 45,
+                        "generator_note": 30, "conversation": 90, "decision": 12, "correction": 90,
+                        "comment": 30, "reviewer": 9}
     try:
         from openpyxl import Workbook
         from openpyxl.styles import Alignment, Font, PatternFill
         from openpyxl.worksheet.datavalidation import DataValidation
     except ImportError:
-        return False
+        from . import xlsx_lite
+        xlsx_lite.write(path, rows, columns, widths)
+        return True
     wb = Workbook()
     ws = wb.active
     ws.title = "review"
-    columns = columns or COLUMNS
     ws.append(columns)
     for c in ws[1]:
         c.font = Font(bold=True)
     for r in rows:
         ws.append([r.get(k, "") for k in columns])
-    widths = widths or {"id": 30, "category": 26, "audience": 12, "input_language": 10, "auto_flags": 45,
-                        "generator_note": 30, "conversation": 90, "decision": 12, "correction": 90,
-                        "comment": 30, "reviewer": 9}
     from openpyxl.utils import get_column_letter
     for n, name in enumerate(columns, 1):
         ws.column_dimensions[get_column_letter(n)].width = widths.get(name, 14)
@@ -167,21 +193,24 @@ def write_xlsx(path, rows, columns=None, widths=None):
 REQUIRED_COLUMNS = ("id", "decision", "correction")
 
 
-def _check_columns(header, path):
-    missing = [c for c in REQUIRED_COLUMNS if c not in header]
+def _check_columns(header, path, required=REQUIRED_COLUMNS):
+    missing = [c for c in required if c not in header]
     if missing:
         raise ValueError(f"{path}: columns {missing} not found (got {header}). The sheet must keep the "
                          "header row as exported; if it came from Excel, save it as 'CSV UTF-8'.")
 
 
-def read_sheet(path):
+def read_sheet(path, required=REQUIRED_COLUMNS):
     """Reads the reviewed sheet (.xlsx, or CSV with comma, semicolon or tab separators)."""
     if str(path).lower().endswith(".xlsx"):
-        from openpyxl import load_workbook
-        ws = load_workbook(path, read_only=True).active
-        it = ws.iter_rows(values_only=True)
+        try:
+            from openpyxl import load_workbook
+            it = load_workbook(path, read_only=True).active.iter_rows(values_only=True)
+        except ImportError:
+            from . import xlsx_lite
+            it = iter(xlsx_lite.read(path))
         header = [str(h or "").strip() for h in next(it)]
-        _check_columns(header, path)
+        _check_columns(header, path, required)
         return [{h: ("" if v is None else str(v)) for h, v in zip(header, row)} for row in it]
     try:
         with open(path, encoding="utf-8-sig", newline="") as f:
@@ -194,7 +223,7 @@ def read_sheet(path):
     delim = max((",", ";", "\t"), key=first.count)
     rows = list(csv.DictReader(io.StringIO(data), delimiter=delim))
     header = [h.strip() for h in (rows[0].keys() if rows else next(csv.reader(io.StringIO(first), delimiter=delim)))]
-    _check_columns(header, path)
+    _check_columns(header, path, required)
     return [{(k or "").strip(): (v or "") for k, v in r.items()} for r in rows]
 
 
@@ -205,17 +234,20 @@ def norm_decision(value):
     return v.replace("ı", "i") if v.replace("ı", "i") in DECISIONS else v
 
 
-def merge(records, sheet_rows, validate_fn, today=None, guard_fn=None, sha_fn=None):
+def merge(records, sheet_rows, validate_fn, today=None, guard_fn=None, sha_fn=None, first_exchange_ids=(),
+          provenance=None):
     """Applies the reviewer's decisions. validate_fn(rec) -> (errors, warnings);
     guard_fn(rec) -> app-help flags (optional); sha_fn(messages) -> hash of the turns
     (optional; recorded as gen.original_sha so an 'edited' record can be told from the draft).
     A correction that breaks a rule never replaces the draft: it is kept in
-    review.pending_correction and the record becomes needs_edit. Returns (records, report)."""
+    review.pending_correction and the record becomes needs_edit. A correction without marker lines is the
+    whole answer (bare_to_marked; first_exchange_ids: rows the operator decided answer the first question only).
+    provenance: extra fields for every decided record's review (e.g. who wrote the corrections). Returns (records, report)."""
     today = today or datetime.date.today().isoformat()
     by_id = {r["id"]: r for r in records}
     report = {"approved": 0, "edited": 0, "rejected": 0, "pending": 0, "needs_edit": 0,
               "unknown_ids": [], "duplicate_ids": [], "bad_decisions": [], "approve_with_correction": [],
-              "edit_unchanged": [], "edit_errors": {}}
+              "edit_unchanged": [], "edit_errors": {}, "first_exchange_only": []}
     seen = set()
     for row in sheet_rows:
         rid = (row.get("id") or "").strip()
@@ -242,12 +274,19 @@ def merge(records, sheet_rows, validate_fn, today=None, guard_fn=None, sha_fn=No
         if status == "approved" and correction.strip():
             report["approve_with_correction"].append(rid)
         review = {"status": status, "reviewer": (row.get("reviewer") or "").strip() or None, "date": today}
+        if provenance:
+            review.update(provenance)
         comment = (row.get("comment") or "").strip()
         if comment:
             review["comment"] = comment
         if status == "edited":
             cand = copy.deepcopy(rec)
             try:
+                if correction.strip() and not has_markers(correction):
+                    correction, truncated = bare_to_marked(rec, correction, rid in first_exchange_ids)
+                    if truncated:
+                        review["first_exchange_only"] = True
+                        report["first_exchange_only"].append(rid)
                 turns = parse(correction, rec["task"])
                 original = [{"role": m["role"], "content": unicodedata.normalize("NFC", m["content"])}
                             for m in rec["messages"][1:]]

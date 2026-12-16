@@ -5,6 +5,7 @@ The texts below are SAXTA (fake) fixtures for the parser, not training data.
 Run: python3 -I llm/generation/tests/test_corrections.py
 """
 import pathlib
+import json
 import sys
 
 GEN = pathlib.Path(__file__).resolve().parents[1]
@@ -100,12 +101,81 @@ def main():
     from simart_gen.review import render
     rec = {"audience": "child_9_11", "task": "app_help", "messages": [{"role": "system", "content": "x"}] + out}
     check(parse(render(rec), "app_help") == out, "applied turns survive the [UŞAQ]/[KÖMƏKÇİ] round trip")
+    ref_fixes()
+    bare_answers()
 
     print()
     if FAILS:
         print(f"{len(FAILS)} CHECK(S) FAILED")
         sys.exit(1)
     print("ALL CHECKS PASSED")
+
+
+def bare_answers():
+    """merge(): a correction without marker lines is the whole answer; multi-turn only with first_exchange_ids."""
+    from simart_gen.review import merge
+    sysm = {"role": "system", "content": "x"}
+    one = {"id": "a", "task": "app_help", "audience": "parent", "messages": [sysm,
+           {"role": "user", "content": "Sual?"}, {"role": "assistant", "content": "Köhnə cavab."}]}
+    two = {"id": "b", "task": "app_help", "audience": "child_9_11", "messages": [sysm,
+           {"role": "user", "content": "Birinci sual?"}, {"role": "assistant", "content": "Köhnə 1."},
+           {"role": "user", "content": "İkinci sual?"}, {"role": "assistant", "content": "Köhnə 2."}]}
+    three = json.loads(json.dumps(two)); three["id"] = "c"
+    rows = [{"id": i, "decision": "edit", "correction": "SAXTA yeni cavab."} for i in ("a", "b", "c")]
+    recs, rep = merge([one, two, three], rows, lambda r: ([], []), first_exchange_ids={"c"},
+                      provenance={"provenance": "hand-written"})
+    by = {r["id"]: r for r in recs}
+    check(by["a"]["messages"][1:] == [{"role": "user", "content": "Sual?"}, {"role": "assistant", "content": "SAXTA yeni cavab."}]
+          and by["a"]["review"]["provenance"] == "hand-written", "a bare answer replaces a single answer; provenance stored")
+    check(by["b"]["review"]["status"] == "needs_edit" and "b" in rep["edit_errors"], "multi-turn bare answer refused by default")
+    check(by["c"]["review"]["status"] == "edited" and by["c"]["review"].get("first_exchange_only")
+          and [m["content"] for m in by["c"]["messages"][1:]] == ["Birinci sual?", "SAXTA yeni cavab."]
+          and rep["first_exchange_only"] == ["c"], "with first_exchange_ids: the first question (verbatim) + the answer")
+
+
+def ref_fixes():
+    """export-ref-fixes -> a filled sheet -> apply-ref-fixes, on temp copies (the real sheet is never touched)."""
+    import json, subprocess, tempfile
+    from simart_gen import xlsx_lite
+    from simart_gen.review import read_sheet
+    llm = GEN.parent
+    audit, reviewed = llm / "finetune" / "rag_eval" / "fact_audit.jsonl", llm / "data" / "drafts" / "full_v2" / "reviewed.jsonl"
+    if not audit.exists() or not reviewed.exists():
+        print("skip ref_fixes: no fact audit / reviewed records here")
+        return
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    run = lambda *a: subprocess.run([sys.executable, "-I", str(GEN / "gen.py"), *a], capture_output=True, text=True)
+    r = run("export-ref-fixes", str(audit), str(reviewed), "--out", str(tmp / "fixes.xlsx"))
+    rows = read_sheet(tmp / "fixes.xlsx", required=("id", "correction"))
+    want = {json.loads(l)["id"] for l in audit.read_text(encoding="utf-8").splitlines() if json.loads(l).get("ref_issue")}
+    check(r.returncode == 0 and {x["id"] for x in rows} == want and all(x["flagged"] and x["current_answer"] for x in rows),
+          f"export-ref-fixes: one row per flagged reference ({len(rows)}/{len(want)}) {r.stderr[-300:]}")
+    recs = {json.loads(l)["id"]: json.loads(l) for l in reviewed.read_text(encoding="utf-8").splitlines() if l.strip()}
+    single = [x for x in rows if sum(m["role"] == "assistant" for m in recs[x["id"]]["messages"]) == 1]
+    a, b = single[0], single[1]
+    a["correction"] = "SAXTA düzəldilmiş cavab: nəticələri imtahanın müəllifi elan edir, sonra bal görünür."
+    b["correction"] = b["conversation"].replace(b["current_answer"].split("\n\n")[0], "SAXTA ikinci cavab mətni.", 1)
+    cols = list(rows[0].keys())
+    xlsx_lite.write(tmp / "filled.xlsx", rows, cols)
+    r = run("apply-ref-fixes", str(tmp / "filled.xlsx"), str(reviewed), "--out", str(tmp / "fixed.jsonl"))
+    fixed = {json.loads(l)["id"]: json.loads(l) for l in (tmp / "fixed.jsonl").read_text(encoding="utf-8").splitlines()} \
+        if (tmp / "fixed.jsonl").exists() else {}
+    check(r.returncode == 0 and set(fixed) == {a["id"], b["id"]}, f"apply-ref-fixes: only the filled rows ({r.stdout[-400:]})")
+    fa = fixed.get(a["id"], {"messages": [{}], "review": {}})
+    check(fa["messages"][-1].get("content") == a["correction"] and fa["messages"][:-1] == recs[a["id"]]["messages"][:-1]
+          and fa["review"].get("status") == "edited" and fa["review"].get("reference_fix"),
+          "a bare answer replaces the only answer; the question and system prompt stay")
+    check("SAXTA ikinci cavab mətni." in fixed.get(b["id"], {"messages": [{"content": ""}]})["messages"][-1]["content"],
+          "a whole conversation with markers is accepted")
+    a["correction"] = "short"
+    b["correction"] = ""
+    xlsx_lite.write(tmp / "bad.xlsx", rows, cols)
+    r = run("apply-ref-fixes", str(tmp / "bad.xlsx"), str(reviewed), "--out", str(tmp / "bad.jsonl"))
+    check(r.returncode == 1 and a["id"] in r.stdout, f"a correction that breaks a rule is reported, not merged ({r.stdout[-300:]})")
+    r = run("apply-ref-fixes", str(tmp / "bad.xlsx"), str(reviewed), "--out", str(reviewed))
+    check(r.returncode != 0 and "--out must be a new file" in (r.stderr + r.stdout), "never overwrites reviewed.jsonl")
+    import shutil
+    shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":

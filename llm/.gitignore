@@ -1,2 +1,8 @@
 # Personal contact details; keep out of the repo
 anthropic-authorization-request.md
+
+# LoRA adapters from Kaggle runs (large binaries)
+finetune/**/*.zip
+finetune/**/.DS_Store
+finetune/**/simart-lora-adapter/
+finetune/**/*.safetensors

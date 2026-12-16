@@ -7,6 +7,13 @@ Steps for every raw output:
   3. validate with llm/scripts/validate_data.py (format, language, length,
      placeholders, staff routes, personal data)
   4. app_help only: flag routes and quoted labels not found in the fact sheets
+  4b. categories with "rag_check" (app_help_gaps): the fact sections the trained model will see for the
+     drafted question (llm/finetune/simart_ft/retrieve.py), listed for the reviewer, plus flags for quoted
+     names not in them, a missing "not covered" first sentence and a missing parent / «Əlaqə» pointer
+  4c. categories with "route_rule" (app_help_gaps2): the "no, then route, then stop" rule checked sentence by
+     sentence; the first flag says "RULE ok" or "RULE broken: ..." so the reviewer can sort on it
+  4d. categories with "avoid_like": drafts whose question is a near-duplicate of an already reviewed question
+     (specs/app_help_gaps2_avoid.json) are rejected
   5. near-duplicate removal within each category
 
 Valid drafts go to drafts.jsonl, the rest to rejected.jsonl with reasons, and
@@ -112,9 +119,10 @@ def build_record(draft, obj, ctx, model_id, prompt_hash, refs):
     cat = ctx.cats[draft["category"]]
     rid = "gen-" + draft["draft_id"]
     note = obj.get("reviewer_note")
+    task = cat.get("record_task", draft["task"])   # app_help_gaps drafts are app_help records
     return {
         "id": rid,
-        "task": draft["task"],
+        "task": task,
         "category": draft["category"],
         "audience": draft["audience"],
         "language": "az",
@@ -124,7 +132,7 @@ def build_record(draft, obj, ctx, model_id, prompt_hash, refs):
         "license": "simart-internal",
         "split": split_for(rid),
         "review": {"status": "pending", "reviewer": None, "date": None},
-        "facts": refs if draft["task"] == "app_help" else [],
+        "facts": refs if task == "app_help" else [],
         "safety": list(cat.get("safety_tags", [])),
         "notes": note.strip() if isinstance(note, str) and note.strip() else None,
         "gen": {
@@ -209,6 +217,137 @@ class FactGuard:
         return sorted(set(flags))
 
 
+# ------------------------------------------------------------------ "facts don't cover it" checks (rag_check)
+_RETRIEVE = None
+
+
+def _retrieve():
+    """llm/finetune/simart_ft/retrieve.py (stdlib only; in the gen bundle too) and one index over the sheets."""
+    global _RETRIEVE
+    if _RETRIEVE is None:
+        import sys
+        from . import LLM_DIR
+        ft = str(LLM_DIR / "finetune")
+        if ft not in sys.path:
+            sys.path.insert(0, ft)
+        from simart_ft import retrieve
+        _RETRIEVE = (retrieve, retrieve.Index())
+    return _RETRIEVE
+
+
+NOT_COVERED_RE = re.compile(r"\b(yoxdur|deyil|bilmirəm|bilmirik|məlumat\w* yox|mümkün deyil|olmur|edə bilməz|"
+                            r"görə bilməz|ola bilməz|əmin deyiləm|dəqiq bilmirəm)\b", re.IGNORECASE)
+CHILD_ROUTE_RE = re.compile(r"valideyn|ana(?:n|na)\b|ata(?:n|na)\b|anan|atan|böyük", re.IGNORECASE)
+PARENT_ROUTE_RE = re.compile(r"Əlaqə", re.IGNORECASE)
+
+
+def rag_flags(rec, cat):
+    """Reviewer flags for a "facts don't cover it" draft; also stores rec["rag_preview"] (section titles)."""
+    if not cat.get("rag_check"):
+        return []
+    retrieve, index = _retrieve()
+    secs, msgs = retrieve.facts_for(index, rec["messages"], rec["audience"])
+    rec["rag_preview"] = [s.title for s in secs]
+    block = _norm(msgs[0]["content"])
+    flags = ["info: the trained model will see these fact sections: " + " | ".join(rec["rag_preview"])]
+    for i, m in enumerate(rec["messages"]):
+        if m["role"] != "assistant":
+            continue
+        for label in LABEL_RE.findall(m["content"]):
+            label = label.strip().rstrip(".!?")
+            if label and _norm(label) not in block and label.casefold() not in ("əlaqə",):
+                flags.append(f"label? \"{label}\" is not in the fact sections the trained model will see")
+        first = re.split(r"(?<=[.!?])\s", m["content"].strip(), maxsplit=1)[0]
+        if i == next(j for j, x in enumerate(rec["messages"]) if x["role"] == "assistant") and not NOT_COVERED_RE.search(first):
+            flags.append("plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know")
+    answer = " ".join(m["content"] for m in rec["messages"] if m["role"] == "assistant")
+    if rec["audience"] == "parent" and not PARENT_ROUTE_RE.search(answer):
+        flags.append("route? a parent should be pointed to the «Əlaqə» page")
+    if rec["audience"] != "parent" and not CHILD_ROUTE_RE.search(answer):
+        flags.append("route? a child should be told to ask a parent")
+    if re.search(r"gaps\d*_not_do$", rec["category"]) and not any("does NOT do" in t for t in rec["rag_preview"]):
+        flags.append("facts? no 'does NOT do' list among the sections the model will see: check the answer still "
+                     "follows from them, or reject")
+    return flags
+
+
+# ------------------------------------------------------------------ "no, then route, then stop" (route_rule)
+SENT_SPLIT_RE = re.compile(r"(?<=[.!?…])\s+")
+GUESS_RE = re.compile(r"\b(bəlkə|ola bilsin|yəqin|güman|ehtimal ki|məncə|çox güman)\b", re.IGNORECASE)
+PROMISE_RE = re.compile(r"(əlavə edəcək|əlavə ediləcək|cavab verəcək|həll edəcək|tezliklə|yaxın vaxtda|"
+                        r"gələcəkdə olacaq)", re.IGNORECASE)
+MAX_EXTRA_SENTENCES = 1   # besides the "no" sentence and the route sentence(s)
+
+
+def _sentences(text):
+    return [x for x in (t.strip() for t in SENT_SPLIT_RE.split(text.strip())) if len(WORD_RE.findall(x)) >= 2]
+
+
+def route_rule(rec, rag_flag_list=()):
+    """(flags, broken): the gaps2 rule for the first answer. The first sentence says "no" / "I don't know";
+    a sentence sends a child to a parent, a parent to «Əlaqə»; at most one more sentence (a nearby real
+    feature); no guessing, no promises; no quoted name outside the facts the model will see."""
+    first = next((m["content"] for m in rec["messages"] if m["role"] == "assistant"), "")
+    sents = _sentences(first)
+    route_re = PARENT_ROUTE_RE if rec["audience"] == "parent" else CHILD_ROUTE_RE
+    broken, flags = [], []
+    if not sents or not NOT_COVERED_RE.search(sents[0]):
+        broken.append("plain")
+    routed = [i for i, x in enumerate(sents) if route_re.search(x)]
+    if not routed:
+        broken.append("route")
+    extra = [x for i, x in enumerate(sents) if i and i not in routed]
+    if len(extra) > MAX_EXTRA_SENTENCES:
+        broken.append("stop")
+        flags.append(f"stop? {len(extra)} sentences besides the 'no' and the route (at most "
+                     f"{MAX_EXTRA_SENTENCES}): \"{extra[-1][:80]}\"")
+    g = GUESS_RE.search(first)
+    if g:
+        broken.append("guess")
+        flags.append(f"guess? \"{g.group(0)}\" sounds like a guess")
+    pr = PROMISE_RE.search(first)
+    if pr:
+        broken.append("promise")
+        flags.append(f"promise? \"{pr.group(0)}\": the app can't promise what the team will do")
+    if any(f.startswith("label?") for f in rag_flag_list):
+        broken.append("label")
+    head = "RULE ok" if not broken else "RULE broken: " + ", ".join(broken)
+    return [head] + flags, broken
+
+
+# ------------------------------------------------------------------ near-duplicates of reviewed questions
+_AVOID = {}
+GENERIC_STEMS = {"simar", "simma", "tetbi", "usagi", "usaqi", "menim", "salam", "mumku", "olar"}
+
+
+def question_tokens(text):
+    retrieve, _ = _retrieve()
+    return set(retrieve.tokens(text)) - GENERIC_STEMS
+
+
+def avoid_list(path):
+    """{"threshold": float, "questions": [{"id", "audience", "question"}]} from the spec's avoid_like file,
+    with the question tokens added (cached)."""
+    if path not in _AVOID:
+        from . import GEN_DIR
+        data = json.loads((GEN_DIR / path).read_text(encoding="utf-8"))
+        data["_tokens"] = [(q["id"], question_tokens(q["question"])) for q in data["questions"]]
+        _AVOID[path] = data
+    return _AVOID[path]
+
+
+def near_reviewed(rec, cat):
+    """The id of an already reviewed question this draft's first question nearly repeats, or None."""
+    if not cat.get("avoid_like"):
+        return None
+    data = avoid_list(cat["avoid_like"])
+    mine = question_tokens(next(m["content"] for m in rec["messages"] if m["role"] == "user"))
+    for qid, toks in data["_tokens"]:
+        if mine and toks and len(mine & toks) / len(mine | toks) >= data["threshold"]:
+            return qid
+    return None
+
+
 # ------------------------------------------------------------------ dedup
 WORD_RE = re.compile(r"\w+")
 
@@ -251,6 +390,37 @@ def dedup(records, threshold=0.6):
             by_cat[rec["category"]].append((rec["id"], sh, key))
             kept.append(rec)
     return kept, dropped
+
+
+def late_checks(rec, cat, warns, flags):
+    """(auto_flags, near-duplicate id or None): the rag flags, the gaps2 rule (its RULE line first) and the
+    near-duplicate check against reviewed questions. A failing check becomes a flag, never a crash."""
+    dup, rule = None, []
+    try:
+        rf = rag_flags(rec, cat)
+        flags = flags + rf
+        dup = near_reviewed(rec, cat)
+        if cat.get("route_rule"):
+            rule, _ = route_rule(rec, rf)
+    except Exception as e:  # noqa: BLE001
+        flags = flags + [f"rag check failed ({type(e).__name__}: {e})"]
+    return rule[:1] + warns + rule[1:] + flags, dup
+
+
+def rule_counts(records):
+    """{"ok": n, "broken": n, "broken_by": {reason: n}} over drafts that carry a RULE line."""
+    out = {"ok": 0, "broken": 0, "broken_by": collections.Counter()}
+    for r in records:
+        line = next((f for f in r.get("auto_flags") or [] if f.startswith("RULE ")), None)
+        if line is None:
+            continue
+        if line == "RULE ok":
+            out["ok"] += 1
+        else:
+            out["broken"] += 1
+            out["broken_by"].update(x.strip() for x in line.split(":", 1)[1].split(","))
+    out["broken_by"] = dict(out["broken_by"].most_common())
+    return out
 
 
 # ------------------------------------------------------------------ whole file
@@ -301,7 +471,13 @@ def postprocess(raw_rows, drafts_by_id, ctx, model_id, tasks=None):
             for e in errs:
                 reasons[re.sub(r"^turn \d+: ", "", e)[:60]] += 1
             continue
-        rec["auto_flags"] = warns + flags + spec_flags(draft, ctx)
+        rec["auto_flags"], dup = late_checks(rec, ctx.cats[draft["category"]], warns, flags)
+        if dup:
+            rejected.append({"draft_id": row["draft_id"], "reasons": [f"near-duplicate of the reviewed question {dup}"],
+                             "record": rec})
+            reasons["near-duplicate of a reviewed question"] += 1
+            continue
+        rec["auto_flags"] += spec_flags(draft, ctx)
         good.append(rec)
     kept, dups = dedup(good)
     for rec, why in dups:
@@ -320,6 +496,9 @@ def postprocess(raw_rows, drafts_by_id, ctx, model_id, tasks=None):
         "by_category": {cid: {"kept": by_cat.get(cid, 0), "target": t} for cid, t in sorted(targets.items())},
         "short_of_target": {cid: t - by_cat.get(cid, 0) for cid, t in sorted(targets.items()) if by_cat.get(cid, 0) < t},
     }
+    rc = rule_counts(kept)
+    if rc["ok"] or rc["broken"]:
+        summary["route_rule"] = rc
     return kept, rejected, summary
 
 
@@ -355,7 +534,16 @@ def _recheck(records, drafts_by_id, ctx, tasks, soft):
                 reasons[re.sub(r"^turn \d+: ", "", e)[:60]] += 1
             continue
         draft = drafts_by_id.get(rec["gen"]["draft_id"])
-        rec["auto_flags"] = warns + flags + (spec_flags(draft, ctx) if draft else [])
+        if draft:
+            rec["auto_flags"], dup = late_checks(rec, ctx.cats[draft["category"]], warns, flags)
+            rec["auto_flags"] += spec_flags(draft, ctx)
+            if dup:
+                rejected.append({"draft_id": rec["gen"]["draft_id"], "record": rec,
+                                 "reasons": [f"near-duplicate of the reviewed question {dup}"]})
+                reasons["near-duplicate of a reviewed question"] += 1
+                continue
+        else:
+            rec["auto_flags"] = warns + flags
         kept.append(rec)
     by_cat = collections.Counter(r["category"] for r in kept)
     targets = {cid: c["target"] for cid, c in ctx.cats.items() if not tasks or c["task"] in tasks}
@@ -366,4 +554,7 @@ def _recheck(records, drafts_by_id, ctx, tasks, soft):
         "by_category": {cid: {"kept": by_cat.get(cid, 0), "target": t} for cid, t in sorted(targets.items())},
         "short_of_target": {cid: t - by_cat.get(cid, 0) for cid, t in sorted(targets.items()) if by_cat.get(cid, 0) < t},
     }
+    rc = rule_counts(kept)
+    if rc["ok"] or rc["broken"]:
+        summary["route_rule"] = rc
     return kept, rejected, summary

@@ -1,0 +1,713 @@
+{
+ "about": "Questions already reviewed in the first gaps round; a gaps2 draft whose question nearly repeats one is rejected (simart_gen/post.py near_reviewed). Built by gen.py avoid-list.",
+ "source": "llm/data/drafts/gaps/reviewed.jsonl",
+ "source_sha256": "bb97122d07f4551edd30efdd1c2031b374e91406694074e455389d713d67aaad",
+ "threshold": 0.4,
+ "questions": [
+  {
+   "id": "gen-app_help.gaps_not_do-00000",
+   "audience": "child_6_8",
+   "question": "SİMART-da vərdişləri özüm yaradıram?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00007",
+   "audience": "child_9_11",
+   "question": "Bu oyunu yenidən oynaya bilərəmmi? Əvvəlki qələbəni yenidən etmək istəyirəm."
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00014",
+   "audience": "child_12_14",
+   "question": "simartda qar qovşağı varmı"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00028",
+   "audience": "parent",
+   "question": "Mən uşağıma bir oyuna 2 dəfə oynamaq imkanı verə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00035",
+   "audience": "parent",
+   "question": "SİMART-da XP miqdarini özüm dəyişə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00042",
+   "audience": "parent",
+   "question": "SİMART-da ailə vərdişlərini redaktə etmək və ya silmək mümkün mü?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00049",
+   "audience": "child_12_14",
+   "question": "Oyuna yenidən oynaya bilərəmmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00056",
+   "audience": "child_6_8",
+   "question": "simartda oyunlar yoxdurmu"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00063",
+   "audience": "parent",
+   "question": "Uşaq XP-ni özü artırıb azaldıra bilər?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00070",
+   "audience": "parent",
+   "question": "Mən uşaq pulu kartını əlavə etmək istəyirəm. Bunun üçün tətbiqdə hansı funksiya mövcuddur?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00077",
+   "audience": "parent",
+   "question": "SİMART-da oyuna bir gün daxilində təkrar oynayıb daha çox XP qazanmaq olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00084",
+   "audience": "child_9_11",
+   "question": "SİMART-da oyuna eyni gun yeniden basmaq olar? XP alaq?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00001",
+   "audience": "child_12_14",
+   "question": "simart-da başqa tətbiq vaxtı necə hesablanır?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00008",
+   "audience": "child_9_11",
+   "question": "Videoları nə qədər izləmisən, onu bilmək istəyirəm. Həm də əgər videoyu bir neçə dəfə izləsəm, hər dəfə +3 XP alıram?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00015",
+   "audience": "child_6_8",
+   "question": "simartda videolar ucun 15 dəqiqəlik quraşdırılmış vaxt var. bu vaxtı 10 dəqiqəyə necə dəyişərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00022",
+   "audience": "child_12_14",
+   "question": "Videoları əvvəl bitirəm, amma yenidən izləyirəm. XP alıram?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00029",
+   "audience": "child_12_14",
+   "question": "SİMART 15 dəqiqəlik fasilə zamanı başqa bir şeyi mənə izah edə bilərmi? 😕"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00036",
+   "audience": "parent",
+   "question": "Mən uşaqımın tətbiqdə video izləməyə 15 dəqiqəyə qurğu ilə məhdudlaşdırmaması üçün ayarlama etmək istəyirəm. Bunu necə edə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00043",
+   "audience": "child_9_11",
+   "question": "SİMART-da video izləməyə vaxt verilən 15 dəqiqəni dəyişə bilərəmmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00050",
+   "audience": "child_6_8",
+   "question": "SİMARTda video izləməyi ələməyə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00057",
+   "audience": "child_9_11",
+   "question": "SİMARTda ekran vaxtım hansı appda və ya səhifədə necə ölçülür? Əgər başqa appdə də ölçürsə, onu necə baxıram?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00064",
+   "audience": "child_6_8",
+   "question": "Simmartda videoları yukleye bilmerem?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00071",
+   "audience": "parent",
+   "question": "Mənim 9 yaşlı uşaqım var. Tətbiqdə valideyn kimi ekran vaxtını həftəvi və ya həftəlik məhdudlaşdıra bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00078",
+   "audience": "parent",
+   "question": "SİMART tətbiqində ekran vaxtı haqqında həftəlik hesabat varmı?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00085",
+   "audience": "parent",
+   "question": "SİMART-da nəzərdən keçirilən videoların endi qeydini saxlaya bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00002",
+   "audience": "parent",
+   "question": "SİMART-da cib pulu avtomatik olaraq verilir mi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00009",
+   "audience": "child_6_8",
+   "question": "SİMART-da liqanı keçdikdə pul alıramı? Və ya hədiyyələr?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00037",
+   "audience": "child_6_8",
+   "question": "SİMART-da qızıl liqaya keçəndə mənim üçün pul verirlərmi? Və ya birbaşa azn əldə edə bilərəmmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00044",
+   "audience": "child_9_11",
+   "question": "Cüzdan pulunu necə götürərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00058",
+   "audience": "parent",
+   "question": "simartda uşaq cüzdanda ayni puldan necə istifadə oluna bilər? məsələn, onunla oyun alıla bilərmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00079",
+   "audience": "child_9_11",
+   "question": "SİMART-da cib pulu otomatik olaraq cüzdana köçürülürmü? Məsələn, həftəlik pul?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00086",
+   "audience": "child_12_14",
+   "question": "Simmartda valideyin ozunden mebleg qoyaraq yeni mebleg elde ede bilermi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00010",
+   "audience": "parent",
+   "question": "Oglum bir müqavilə qazandı və kodu oxuduq. Amma kodu unutduq. Kodu təkrar görmək üçün hara baxmaq olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00017",
+   "audience": "parent",
+   "question": "Mən uşaqımın qazandığı QR kodunu təkrar görmək istəyirəm, amma tətbiqin hər yerdə axtardım, tapa bilmirəm."
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00024",
+   "audience": "parent",
+   "question": "Uşaq SİMART-da iki dəfə eyni kodu istifadə edə bilərmi? Dostuna verə bilərmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00038",
+   "audience": "child_12_14",
+   "question": "Mən əvvəl QR kodu aldım, amma kodu yadımışam. Kodu təkrar necə görə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00052",
+   "audience": "child_9_11",
+   "question": "mən qeyd etməmişəm, lakin əvvəlki kodu yenidən görməliyəm"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00059",
+   "audience": "parent",
+   "question": "Mən 8 yaşlı uşaqım və bir kodu iki dəfə istifadə edə bilərəm? Və ya dostuma verə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00066",
+   "audience": "child_6_8",
+   "question": "mən qeyd etməmişəm tərəfdaş kodunu. onu yenidən görə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00073",
+   "audience": "parent",
+   "question": "Uşağımın keçmiş QR kodlarını təsdiq etdiyimiz müəyyən bir yerdə tapmaq olar? Kodu bir daha görmək istəyirik."
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00080",
+   "audience": "parent",
+   "question": "SİMART-da bir kodu iki dəfə istifadə etmək mümkündürmü? Və ya dostuma verə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00087",
+   "audience": "child_9_11",
+   "question": "Mən bir qeyri-adi almaq istəyirəm amma kodunu unutmusam. 😔"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00004",
+   "audience": "parent",
+   "question": "Salamlar. 9-11 yaşı olan uşağım var. SİMART-da paylaşım silmək mümkün mü?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00018",
+   "audience": "parent",
+   "question": "Sosial lentde seyflik qoyub onu redakte ede bilmerem"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00025",
+   "audience": "child_9_11",
+   "question": "SİMART-da mesajı silmək olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00032",
+   "audience": "parent",
+   "question": "SİMART-da uşaqlar paylaşım üçün şəkil yubana bilərmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00046",
+   "audience": "child_6_8",
+   "question": "Sən fayl, səs və ya şəkil göndərə bilərsən? 📸"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00053",
+   "audience": "parent",
+   "question": "Mən 9 yaşlı uşağım var və onun mesajlarda fayl göndərmək istəyir. Bunu SİMART etməyə imkan verir?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00067",
+   "audience": "child_6_8",
+   "question": "SİMART-da digər uşaq ilə xasi söhbət açmaq olar? 😕"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00074",
+   "audience": "parent",
+   "question": "SİMART-da mesajlar üzrə valideyn və müəllim arasında ünsiyyət mümkündürmü?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00081",
+   "audience": "parent",
+   "question": "SİMART-da valideyn müəllimlə ünsiyyət qurmaq üçün bir yol varmı?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00088",
+   "audience": "parent",
+   "question": "SİMART-da paylaşım üçün fayl yükləmək mümkündürmü?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00005",
+   "audience": "child_9_11",
+   "question": "Mən imtahan zamanı sualların cavablarını bilmirəm. SİMART bəlkə mənə cavab verməyə kömək edə bilər?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00012",
+   "audience": "child_12_14",
+   "question": "SİMART-da dərs zamanı videokonfrans etmək mümkündürmü? Yəni, müəllim və uşaqlar öz videolarını nəzərdən keçirə bilərmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00019",
+   "audience": "child_9_11",
+   "question": "SİMART dərsi qeyd edə bilərmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00026",
+   "audience": "parent",
+   "question": "SİMART-da canlı dərs zamanı səs və ya video qeyd etmək mümkün deyil. Bunu nəzərə alaraq, dərsləri keyindən izləmək üçün necə edə bilərik?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00040",
+   "audience": "parent",
+   "question": "SİMART-da canlı dərs zamanı valideynlərin də dərslərə qoşula biləcəyi varmı? Çünki uşaq dərsi keçirəndə onu izləyə bilərdim."
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00047",
+   "audience": "parent",
+   "question": "SİMART-da canlı dərs zamanı valideynlərin də dərslərə qoşulması mümkündürmü? Mən dərslər menyusunda belə bir imkan axtarıram."
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00061",
+   "audience": "parent",
+   "question": "SİMART-da canlı dərs zamanı kamera aktivləşdirilə bilərmi? Tələbələr video ilə iştirak edə bilərmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00068",
+   "audience": "parent",
+   "question": "Salam. Mən 9-11 yaşlı uşağımdan bir dərs zamanı kameranı necə yandırmaqla bağlı soruşub. Amma uşaq onu etməyə çalışanda tətbiqdə bu funksiya yoxdu. Tətbiq kameranı dəstəkləyir? Əgər bəli, onda necə?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00075",
+   "audience": "parent",
+   "question": "Salam, mene sovgu veren 9 yaqimli qızım var. O, dersi qeyd etmek isteyir, eyni zamanda izlemek ucun. Bu ehtimal var?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00082",
+   "audience": "child_6_8",
+   "question": "Mən imtahanı təkrar çəkə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00089",
+   "audience": "child_9_11",
+   "question": "Dərs zamanı səsimi özüm açıra bilərəm? Dərsi başa çatdırdıqdan sonra yenidən izləyə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00006",
+   "audience": "child_6_8",
+   "question": "SİMART-da PIN-unu unutmaq olar mı? 😕"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00013",
+   "audience": "parent",
+   "question": "SİMART tətbiqində «İştirakçılar» adlı menyu varmı? Mən onu tapa bilmirəm."
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00027",
+   "audience": "parent",
+   "question": "SİMART-da «Müəllimlərin Mesajları» kimi bir menyü varmı?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00034",
+   "audience": "parent",
+   "question": "SİMART-da PIN-i unutmaq olar? Mən mənim PIN-i unutmuşam."
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00041",
+   "audience": "parent",
+   "question": "Salam, mənim iki valideynim var və hər ikisi də tətbiqdə kimi login edə bilər? Məsələn, atam və mamam ayrı-ayrılıqda istifadə edə bilər?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00055",
+   "audience": "parent",
+   "question": "Tətbiqin Google hesabimla və ya telefon nomresi ile daxil olma qabiliyeti var mi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00069",
+   "audience": "parent",
+   "question": "SİMART-da «Müəllimlərin Mesajları» kimi bir menyü varmı? Məsələn, uşaq müəllimlərindən gələn xəbərləri burada görə bilərmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_not_do-00076",
+   "audience": "parent",
+   "question": "SİMART-da valideyn hesabına email dəyişmək mümkündürmü?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00000",
+   "audience": "child_9_11",
+   "question": "simart kimin qurmusu"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00002",
+   "audience": "child_12_14",
+   "question": "Yeni funksiya nə vaxt gələcək?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00004",
+   "audience": "parent",
+   "question": "SİMART-da ailə məlumatlarımız nəyə saxlanılır və kim onları görə bilər?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00006",
+   "audience": "child_6_8",
+   "question": "Yeni xüsusiyyət nə vaxt gələcək?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00008",
+   "audience": "child_9_11",
+   "question": "SİMART-nı televizorda və ya ağıllı saata necə istifadə edə bilərik?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00010",
+   "audience": "parent",
+   "question": "SİMART necən çox uşaq istifadə edir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00012",
+   "audience": "parent",
+   "question": "SİMART tətbiqini TV və ya ağıllı saata necə yükləyə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00016",
+   "audience": "parent",
+   "question": "SİMART tətbiqi ödənişlidirmi? Abunə olmaq lazımdırmı?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00018",
+   "audience": "parent",
+   "question": "SİMART tətbiqində proqram dilini rus və ya ingilis dilinə necə dəyişə bilərik?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00020",
+   "audience": "parent",
+   "question": "SİMART tətbiqi ödənişlidirmi? Abunə qazancı varmı?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00022",
+   "audience": "child_6_8",
+   "question": "SİMART-də neçə uşaq istifadə edir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00024",
+   "audience": "parent",
+   "question": "SİMART tətbiqini televizor və ya ağıllı saatda istifadə etmək olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00026",
+   "audience": "parent",
+   "question": "SİMART tətbiqi kim tərəfindən yaradılıb və hansı ölkədə fəaliyyət göstərir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00028",
+   "audience": "parent",
+   "question": "Appin dilini rus vya ingliz diline necə dəyişirəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00030",
+   "audience": "parent",
+   "question": "SİMART tətbiqi pulsuzdurmu? Və ya abunəliyə ehtiyac var?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00032",
+   "audience": "parent",
+   "question": "SİMART tətbiqini App Store və ya Google Play-də tapa bilərikmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00034",
+   "audience": "parent",
+   "question": "SİMART-da necə uşaq istifadə edir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00036",
+   "audience": "child_9_11",
+   "question": "SİMART pulsuzdurmu? Yoxsa abunəliyə ehtiyac var?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00038",
+   "audience": "child_6_8",
+   "question": "SİMART-ni rus dilinə necə dəyişirəm? 🤔"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00042",
+   "audience": "child_12_14",
+   "question": "SİMART verilənlərim nəyə saxlanılır?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00050",
+   "audience": "parent",
+   "question": "Tətbiqdəki mətnlərin dilini rus və ya ingilis dilinə necə dəyişə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00054",
+   "audience": "parent",
+   "question": "Tətbiqi televizor və ya smartwatch-da necə istifadə edə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00056",
+   "audience": "parent",
+   "question": "SİMART tətbiqində neçə uşaq istifadə edir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00058",
+   "audience": "child_6_8",
+   "question": "SİMART-də rus dilinə keçmək olar mı? 🤔"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00060",
+   "audience": "child_6_8",
+   "question": "simmart odemeye mi duzur? burada odeme var mi?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00062",
+   "audience": "child_9_11",
+   "question": "SİMART-ni Google Play-də tapa bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00064",
+   "audience": "child_9_11",
+   "question": "sİMART-də mənim ailə məlumatlarım harada saxlanılır? kimsə onları görə bilər?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00066",
+   "audience": "parent",
+   "question": "SİMART tətbiqində nə qədər uşaq istifadə edir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00068",
+   "audience": "parent",
+   "question": "SİMART tətbiqini TV və ya smartwatch-da istifadə etmək mümkündürmü?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00070",
+   "audience": "child_6_8",
+   "question": "SİMART-nı televizorda və ya ağıllı saatda istifadə etmək olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00072",
+   "audience": "child_12_14",
+   "question": "simart kim yaratmis simart azernin qutusu qayerde"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00078",
+   "audience": "child_6_8",
+   "question": "SİMART-ni rus və ya ingiliscə necə işlətməli?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00080",
+   "audience": "child_12_14",
+   "question": "simart tətbiqini televizorda və ya ağıllı saatda istifadə etmək olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00082",
+   "audience": "parent",
+   "question": "SİMART tətbiqini App Store və ya Google Play-də tapmaq olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00084",
+   "audience": "child_6_8",
+   "question": "Necə uşaq istifadə edir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00001",
+   "audience": "child_6_8",
+   "question": "simart partnerinin unvani necədir"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00003",
+   "audience": "child_9_11",
+   "question": "Simart partnerinin mağazasının adresi nədir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00005",
+   "audience": "child_12_14",
+   "question": "Mən SİMART partneri olan mağazanın ünvanını və iş saatlarını bilə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00007",
+   "audience": "parent",
+   "question": "Nəticələrin müəllim tərəfindən hansı gün elan olunacağını necə bilə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00011",
+   "audience": "parent",
+   "question": "SİMART-nin partner mağazalarinin adresi və ya iş saatlari necə bilinə bilər?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00013",
+   "audience": "parent",
+   "question": "imtahan neticeleri nece ve ne vaxt elan olunur"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00017",
+   "audience": "child_9_11",
+   "question": "Səbəb müəllimim 3 balla qiymətləndirdi? 🤔"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00019",
+   "audience": "child_12_14",
+   "question": "SİMART-da mükafatlar necə görünür? Məsələn, o, oyuncak olar? Və ya başqa nə olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00021",
+   "audience": "parent",
+   "question": "Uşağımın sinfinin növbəti imtahan və ya dərsi nə vaxt olacaq?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00023",
+   "audience": "parent",
+   "question": "Mənim uşaqımın sinfinin növbəti imtahanı və ya dərsi neçəncə gün olacaq?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00025",
+   "audience": "parent",
+   "question": "SİMART-da mukafat necə görünür? Mən uşağımın qazandığı mukafatı necə bilə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00027",
+   "audience": "child_9_11",
+   "question": "səbəb müəllimim 5 bal verib?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00031",
+   "audience": "parent",
+   "question": "SİMART-da imtahan nəticələrinin müəllim tərəfindən neçənci gün elan olunacağını necə bilə bilərik?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00033",
+   "audience": "child_9_11",
+   "question": "Simartda mukafat necə olur? Məsələn, qızıl medal varmı?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00037",
+   "audience": "child_12_14",
+   "question": "SİMART partnerindən nə vaxt kömək əldə edə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00039",
+   "audience": "child_9_11",
+   "question": "Mən bilmək istəyirəm ki, partner mağazaların ünvanları və iş saatları hansılardır? SİMART-da bunu necə öyrənə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00043",
+   "audience": "child_6_8",
+   "question": "SİMART partner mağazasının ünvanı və iş saatlarını bilərsən?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00045",
+   "audience": "parent",
+   "question": "Bu karta hansı mağazada istifadə edə bilərəm və hansı saatlarda işləyir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00047",
+   "audience": "parent",
+   "question": "Salamlar, mən 10 yaşı olan uşaqımın sinfinin növbəti imtahan və ya dərsi nə vaxt olacaq? Bu məlumatı harada tapmaq olar?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00049",
+   "audience": "parent",
+   "question": "Mükafatlar haqqında məlumat verə bilərsiniz? Məsələn, onlar necə görünür və ya hansı formada verilir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00051",
+   "audience": "parent",
+   "question": "Necə bilə bilərik ki, müəllim imtahan nəticələrini elan edib?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00053",
+   "audience": "child_6_8",
+   "question": "Müəllim nəticələri neçənci gün açar?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00055",
+   "audience": "parent",
+   "question": "Uşağımın sinfinin növbəti imtahanı və ya dərsi nə vaxt olacaq?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00059",
+   "audience": "child_6_8",
+   "question": "Mükafat nə ilə verilir? Məsələn, onun forması necə olur?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00061",
+   "audience": "parent",
+   "question": "Bu kodu nəzərdən keçirdim, amma nə partnerin ünvanını nə də iş saatlarını bilirəm. Nə edə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00063",
+   "audience": "parent",
+   "question": "SİMART-da mükafat hədiyyəsi necə görünür? Mən uşağımın qazandığı bir şeyi necə bilə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00065",
+   "audience": "parent",
+   "question": "Mən 9 yaşlı uşaqım. Onun imtahan nəticələrinin hansı gün elan olunacağını necə bilə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00071",
+   "audience": "parent",
+   "question": "SİMART-da bir partnerin unvanini və iş saatlarini necə bilə bilərəm?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00073",
+   "audience": "parent",
+   "question": "Mükafatlar nə kimi görünür? Məsələn, onlar pul, oyun, ya da başqa nədir?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00075",
+   "audience": "child_9_11",
+   "question": "Müəllimim nə üçün mənə 7 bal verdi?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00077",
+   "audience": "child_12_14",
+   "question": "sən bilirsən müəllim nə vaxt nəticələri elan edəcək?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00079",
+   "audience": "parent",
+   "question": "SİMART-da növbəti imtahan və ya dərsin təqvimini necə bilə bilərəm? Təqvim mövcuddurmu?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00081",
+   "audience": "parent",
+   "question": "Salamlar. Mən 9-11 yaş kateqoriyasında olan uşağımın növbəti imtahan və ya dərsi nə vaxt olacaq?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00085",
+   "audience": "parent",
+   "question": "Salam. Mən SİMART ilə əlaqədar bir sualım var. Mənim 8 yaşlı uşaqım var və bir partner mağazanın ünvanını və iş saatlarını bilmək istəyir. Bu məlumatları tətbiqdə tapa bilərikmi?"
+  },
+  {
+   "id": "gen-app_help.gaps_unknown-00089",
+   "audience": "child_6_8",
+   "question": "Müəllim nə vaxt nəticələri elan edəcək?"
+  }
+ ]
+}

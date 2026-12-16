@@ -1,0 +1,20 @@
+# Rows of review_reviewed.xlsx whose correction (written without [..] marker lines) belongs to a conversation
+# with 2-3 answers. Decided 2026-12-15 by the simart-llm agent, reading each row: the correction answers the
+# user's FIRST question, so the merged record keeps only that question (verbatim) and her answer.
+# Some corrections also cover what a later turn added (ads, opening hours, English as well as Russian, plans for
+# other devices); that still reads as a complete answer to the first question. No text was written or changed.
+gen-app_help.gaps_not_do-00005   # exam answers; also says "or a sample answer" (turn 2)
+gen-app_help.gaps_not_do-00022   # XP for rewatching
+gen-app_help.gaps_not_do-00044   # taking money out of the wallet
+gen-app_help.gaps_not_do-00055   # Google / phone login
+gen-app_help.gaps_not_do-00078   # weekly screen-time report; also covers the limit (turns 2-3)
+gen-app_help.gaps_unknown-00002  # when a new feature comes
+gen-app_help.gaps_unknown-00003  # partner shop address; also opening hours (turn 2)
+gen-app_help.gaps_unknown-00016  # paid / subscription; also ads (turn 2)
+gen-app_help.gaps_unknown-00024  # TV / smartwatch; also future devices (turn 2)
+gen-app_help.gaps_unknown-00051  # how to know results were released
+gen-app_help.gaps_unknown-00058  # Russian; also English (turn 2)
+gen-app_help.gaps_unknown-00062  # Google Play; also App Store (turn 2)
+gen-app_help.gaps_unknown-00072  # who made SİMART, "SİMART box"
+gen-app_help.gaps_unknown-00082  # App Store / Google Play
+gen-app_help.gaps_unknown-00084  # how many children use it

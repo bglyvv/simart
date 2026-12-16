@@ -1,6 +1,18 @@
 # SİMART LLM: fine-tuning plan
 
-Status (2026-12-14): **design, data foundations and the draft-data pipeline.**
+Status (2026-12-15, later): **the FULL fine-tune ran** (`finetune/full/`). Its fact audit
+(`finetune/full/FACT_AUDIT.md`) found only 39% of tuned answers usable: language fixed, facts not.
+Next, approved by the user: **fact-sheet retrieval at answer time, no retraining**
+(`finetune/simart_ft/retrieve.py`, notebook `MODE = "RAG_EVAL"`, KAGGLE_GUIDE part B6), measured
+with a repeatable fact audit (`finetune/fact_audit.py`). Built and tested on the Mac; not run on a GPU yet.
+
+Earlier status (2026-12-15): **first fine-tune ready to run on Kaggle** (`notebooks/finetune.ipynb`,
+`notebooks/KAGGLE_GUIDE.md` part B): QLoRA on `Qwen/Qwen3-4B` with the 962
+reviewed app-help conversations (split `data/splits/app_help_v1`: 867 train,
+95 test). Built and tested on the Mac with a fake trainer only; nothing has
+run on a GPU yet.
+
+Earlier status (2026-12-14): **design, data foundations and the draft-data pipeline.**
 Nothing has been trained, generated in bulk, or deployed, and no API money
 has been spent. The draft pipeline is built and dry-run tested with a fake
 generator; the first real Kaggle run is the user's next step
@@ -55,13 +67,23 @@ llm/
     gen.py                 command line
     REVIEW_GUIDE.az.md     reviewer instructions (Azerbaijani)
     tests/test_pipeline.py dry run with a fake generator
+    splits/app_help_v1/    the fixed train/test split for fine-tuning (+ README, split.json)
+  finetune/                fine-tuning code (stdlib except train_job.py's GPU part)
+    prep.py                split -> leak check -> Kaggle bundle (llm/generation/dist/simart-finetune-bundle.zip)
+    train_job.py           the detached Kaggle job: memory preflight, QLoRA training, then tuned and base answers
+    report.py              eval.jsonl, summary.json, compare.html from the job's files (also `rescore`)
+    fact_audit.py          blind fact audit of a run's answers against knowledge/ (prepare -> readers -> merge)
+    simart_ft/             split, chat-template masking, answer checks, job control, fakes,
+                           retrieve.py (BM25 over the fact sheets, the facts block added to the prompt)
+    full/                  the FULL run's downloaded results and its fact audit
+    tests/test_finetune.py Mac checks with a fake trainer (also runs the whole notebook)
   notebooks/
     draft_data.ipynb       Kaggle notebook: drafts with the open-weight generator
-    KAGGLE_GUIDE.md        step by step for the user
+    finetune.ipynb         Kaggle notebook: the first fine-tune and base-vs-tuned comparison
+    KAGGLE_GUIDE.md        step by step for the user (part A drafting, part B fine-tuning)
 ```
 
-Later phases add the training and eval notebooks to `llm/notebooks/` and
-`llm/eval/` (test and safety sets, scoring). Training code never goes into
+Later phases add the safety eval set to `llm/eval/`. Training code never goes into
 `backend/` or `frontend/`.
 
 ## 1. Base model
@@ -79,7 +101,23 @@ MoE models (Qwen3.6-27B, Qwen4-35B-A3B, ...): too large to fine-tune on a
 | Qwen/Qwen3-8B (fallback) | Apache-2.0 | Yes: classic 4-bit QLoRA, well-trodden on T4 | Previous generation (2025), standard attention, mature tooling; Qwen3's published language list names North Azerbaijani. |
 | Qwen/Qwen3.5-2B (serving fallback) | Apache-2.0 | Easily | If serving cost must be minimal; expect weaker Azerbaijani. |
 
-**Recommendation: Qwen3.5-4B, chosen by the eval below rather than assumed**:
+**Decision for the first fine-tune (2026-12-15): `Qwen/Qwen3-4B`** (Apache-2.0,
+text-only, 4.0B parameters, `transformers>=4.51`, `enable_thinking=False`
+as a hard switch). The brief asked for Qwen3.5-4B if it fits; it exists and
+is Apache-2.0, but it doesn't fit this run:
+- it is multimodal (a vision encoder, model class `Image-Text-to-Text`) with
+  a hybrid Gated DeltaNet architecture that needs `transformers` v5;
+- Unsloth says 4-bit QLoRA is not recommended for Qwen3.5 (quantisation
+  differences) and suggests 16-bit LoRA (~10 GB for 4B), whose base weights
+  ship as BF16, which the T4 can't compute in;
+- its Triton kernels compile slowly on a T4.
+
+It stays in the notebook as `MODEL = "qwen3.5-4b"`, refused unless
+`ALLOW_EXPERIMENTAL = True`. A 16-bit LoRA run of Qwen3.5-4B (Unsloth,
+fp16) is a possible second experiment, judged against this first run on the
+same test split. `"qwen3-8b"` is also a setting.
+
+Earlier recommendation (2026-12-14), kept for the record: **Qwen3.5-4B, chosen by the eval below rather than assumed**:
 - It is the newest generation that trains in 16-bit LoRA on one free T4.
 - It is small enough to serve cheaply later, even on a CPU in quantised
   form.
@@ -110,6 +148,36 @@ Sources: [Qwen on Hugging Face](https://huggingface.co/Qwen),
 [Unsloth Qwen3.5 fine-tuning guide](https://unsloth.ai/docs/models/qwen3.5/fine-tune).
 
 ## 2. Training method
+
+**What the first run actually uses** (`finetune/train_job.py`, 2026-12-15):
+- **transformers + peft + bitsandbytes with the plain HF `Trainer`**, not
+  Unsloth or TRL's `SFTTrainer`. Versions are pinned in the notebook
+  (`torch 2.6.0`, `transformers 4.52.4`, `peft 0.15.2`, `bitsandbytes 0.46.0`,
+  `accelerate 1.7.0`) in their own uv venv. Why: this is the most widely used
+  QLoRA path on T4s. Unsloth pins its own torch/transformers stack and
+  changes often (Qwen3.5 support needs transformers v5). `SFTTrainer`'s
+  arguments for assistant-only loss have changed several times. Our own
+  tokenisation and label masking (`simart_ft/chat.py`) sidesteps both and
+  is tested on the Mac.
+- QLoRA: 4-bit nf4 with double quantisation and float16 compute; LoRA r 16,
+  alpha 32, dropout 0.05, on all attention and MLP projections; LR 2e-4
+  (cosine), effective batch 16, 3 epochs, gradient checkpointing, fp16
+  (no bf16 on the T4), paged 8-bit AdamW.
+- **One example per assistant turn**, built with the model's own chat
+  template with thinking off: the prompt is exactly what the model sees at
+  inference, and only the answer tokens plus `<|im_end|>` are labelled.
+  Each record keeps its own system prompt (`system_prompts.json`, age band
+  filled in).
+- Max length is taken from the data (longest example, rounded up), capped at
+  2,048. Longer examples are dropped, never cut.
+- Validation loss on 5% of the training records, once per epoch. The epoch
+  with the lowest validation loss is kept. The test set is never trained on:
+  the job refuses to start if a test id is in its training data.
+- Evaluation in the same run: base and tuned answers (greedy) to every
+  test question, checked with `validate_data.py`'s language rules. Facts
+  need a human reader (`run/compare.html`).
+
+The plan below is the longer-term one.
 
 1. **Supervised fine-tuning (SFT) with LoRA**:
    - Tooling: Unsloth on Kaggle, with TRL `SFTTrainer` as the plain
@@ -287,6 +355,150 @@ needs the user's yes with an estimate first. The same sets are run on the
 Claude API (also needs a cost estimate and a yes) so the fallback decision
 compares like with like.
 
+### 4a. Fact retrieval at answer time (RAG, 2026-12-15)
+
+The FULL fine-tune fixed the language but 61% of its answers had a wrong or invented app fact. So the
+question's relevant fact sections are put into the prompt at answer time; no retraining.
+
+- **Index** (`finetune/simart_ft/retrieve.py`, stdlib): `knowledge/*.md` split by heading (171 sections
+  kept), BM25 (k1 1.2, b 0.5, section titles counted twice). Words are lower-cased, NFC, Azerbaijani
+  letters folded to ASCII (ə→e, ı→i, ö→o, ü→u, ş→s, ç→c, ğ→g) and cut to their first 5 letters (light
+  stemming). The sheets are English with quoted Azerbaijani labels, so a hand-made word list (`GLOSSARY`,
+  74 Azerbaijani word starts → English words) adds English words to the question.
+- **Left out of the index** (`python3 -I llm/finetune/simart_ft/retrieve.py excluded`): sheet intros
+  (source files), differences from CLAUDE.md, sample Q&A, known gaps and unverified notes, staff-only parts
+  (teacher, partner and admin panels, exam authoring, assigning, grading, quiz hosting, teacher, partner
+  and admin accounts, lesson start), code sections (question data shape, tokens, password hashing,
+  ownership checks, chat long-poll), any item mentioning `/admin`, `/muellim`, `/partners`, a commit or a
+  bug, and every file path or code name inside the text. The bundle carries these cleaned copies only.
+- **Recall** (`retrieve.py recall`; the gold is the record's `facts` list, which names its category's
+  drafting sections, not the one section the question needs, so these numbers understate precision):
+  test, hit@3 (at least one named section in the top 3) **0.90** with the word list, folding and
+  stemming, vs 0.77 for plain BM25; with the question typed without Azerbaijani letters 0.90 (0.84
+  without folding). Tuned on train (hit@3 0.89).
+- **Prompt:** the top 3 sections within 4,500 characters (mean block ~3,400 characters, roughly
+  1,000-1,500 tokens) are added after the record's system prompt between `<faktlar>` and `</faktlar>`,
+  with one Azerbaijani instruction line (`FACTS_HEADER`/`FACTS_RULES` in `retrieve.py`, one per audience since 2026-12-15). The existing system
+  prompt is unchanged.
+- **Test** (`MODE = "RAG_EVAL"`): base, base+facts, tuned, tuned+facts on the 95 test questions, then the
+  blind fact audit (`finetune/fact_audit.py`) on all four, with 15 answers from the first audit mixed
+  in to check the readers agree with it.
+- **For serving later:** the same index and block would run in the assistant service (Go port or a
+  Python sidecar); the sheets would need to be kept in step with the app.
+- **Result (RAG_EVAL audit):** usable answers 76% for tuned+facts vs 38% for tuned alone.
+
+### 4b. Lookup fixes, training with facts, "not covered" examples (2026-12-15)
+
+- **Lookup fixes** in `retrieve.py`:
+  - the word list now has weights (`GLOSSARY` values may be `(words, weight)`) and two-word phrases
+    (`GLOSSARY_PHRASES`, e.g. «lider lövhə» → leaderboard, while «lövhə» alone → whiteboard);
+  - «xal», «vaxt», «rejim» count less (`QUERY_WEIGHTS`), and common verb starts are stop words (`STOP_STEMS`);
+  - new words: «azal», «sil», «dəyiş», «dost», «limit», «məhdudiyyət», «sinif», «doğru», «ianə» and others;
+  - two parts of excluded sections come back (`INCLUDE_PARTS`): the plain list of question types
+    (exam.md §2.2, without the code) and two items of the partner panel's "does NOT do" list. The
+    reward-proposal list stays out (partner/admin workflow);
+  - items about the planned LLM service are left out;
+  - **the "does NOT do" slot:** a question that asks whether something exists or is possible («varmı»,
+    «mümkündürmü», «bilərəmmi», «olar?», «yoxdur»; not "how/where" questions) gets one extra "What the app
+    does NOT do" section (up to 1,300 more characters), preferring the area of the sections already picked.
+    Used in 145 of the 962 conversations.
+- **Recall** (ranking only, without the slot; tuned on train, reported on test):
+
+  | | hit@1 | hit@3 | hit@5 |
+  |---|---|---|---|
+  | test, before | 0.58 | 0.90 | 0.93 |
+  | test, after | 0.66 | 0.92 | 0.94 |
+  | train, before | 0.66 | 0.89 | 0.93 |
+  | train, after | 0.69 | 0.89 | 0.93 |
+
+  Of the 15 named misses from the RAG_EVAL audit (plus exam_types-00042), 14 of 16 now get the section
+  they needed (13 of the 15 named ones).
+- **Rule lines per audience** (`FACTS_RULES`): no button, page or section names that aren't in the facts;
+  say plainly when the facts don't cover it; a child is sent to a parent, a parent to the «Əlaqə» page.
+- **Training with facts:** split `app_help_v2` (`prep.py facts-split`) has the same 962 conversations
+  and ids as v1, with each question's facts in the system prompt; `rag` in each record says which sections
+  and where the plain prompt ends. `finetune.ipynb` `FACTS = True` trains on it and answers the test both
+  with facts (`tuned_facts`) and without (`tuned`, the control). KAGGLE_GUIDE.md B7.
+- **"Facts don't cover it" drafts:** spec `generation/specs/app_help_gaps.json`, 120 targets (60 "the app
+  doesn't do this", 60 "the facts don't say"), half children, half parents, 180 drafts on Kaggle (about
+  35-45 min). Drafted by Qwen3-32B, reviewed by a person; post-processing shows the reviewer which fact
+  sections the trained model will see for each question. KAGGLE_GUIDE.md 6b.
+- **Reference fixes:** the RAG_EVAL readers flagged 15 reference answers (44 audit rows).
+  `gen.py export-ref-fixes` made `data/drafts/full_v2/reference_fixes.xlsx` (question, current answer,
+  the readers' notes, the fact); the reviewer writes the whole corrected answer in "correction", and
+  `gen.py apply-ref-fixes` merges it back (re-validated) for `prep.py facts-split --replace`.
+- **Reviewed and merged (2026-12-15).** Both sheets came back from the reviewer ZAHRA. Two earlier versions were
+  Claude-written and were discarded. The user confirmed she wrote this version by hand, after being told that
+  the files carry no application metadata and that each sheet repeats one comment.
+  - **Gaps:** all 141 merged, 0 failing checks (`data/drafts/gaps/README.md`).
+  - **References:** 14 of 15 merged; `lessons-00035` was left out.
+  - **Multi-turn rows:** 17 multi-turn conversations got a single answer without markers. They were kept as their
+    first exchange (`--first-exchange` id lists, decided per row, no text written).
+  - **Split:** `app_help_v3` = v2 + these (987 train, 109 test); the notebook's default `FACTS_SPLIT`.
+    KAGGLE_GUIDE.md B7.
+- **First FULL run with facts (2026-12-15) ran out of GPU memory** at its first training step, after 37 minutes
+  of base_facts answers. Those answers are kept in `finetune/facts_run/`: 50/109 passed the automatic checks.
+  Fixed:
+  - batch 1 × 16;
+  - a loss that runs the LM head only on the answer tokens (checked against the model's own loss at the start);
+  - a memory preflight (one generate on the longest test prompts, and one training step on the longest example)
+    that stops within minutes;
+  - all answers after training, base ones with the adapter switched off;
+  - `report.py merge-answers` to reuse those base_facts answers after checking that they are comparable.
+
+- **FULL run with facts done (2026-12-16, `finetune/facts_run2`):**
+  - preflight peak 5.25 GiB;
+  - 6.4 h of training for 3 epochs;
+  - best eval loss after epoch 2.
+  - **Blind fact audit** (`finetune/facts_run2_merged/FACT_AUDIT.md`): tuned_facts 79% usable (86% on the 81
+    unchanged questions, vs 78% for B6's), base_facts 58%, tuned without facts 22%. Trained with facts, the model
+    must always get them.
+  - On the 14 gaps questions it says "no / don't know" in 9, but sends parents to «Əlaqə» in only 1 of 8.
+
+### 4c. Second round: lookup, 2 epochs, parent-heavy gaps2 drafts (2026-12-16)
+
+- **Lookup fixes** (`retrieve.py`):
+  - `GLOSSARY_COMBOS` matches words that together mean more, anywhere in the question: «imtahan» + «profil»
+    → the İmtahan paneli entry; «valideyn» + «panel» → Analitika; «dərs» + «qeyd/izlə» → recording and board
+    pictures; «dərs» + «növbəti / nə vaxt» → "no scheduled lessons"; «xal/imtahan» + «hesabla» → scoring.
+  - `GLOSSARY_NOT` and `LONG_STEMS` keep «hesablanır» (calculated) apart from «hesab» (account).
+  - New phrases: «vaxta qədər», «son tarix» → deadline; «bacarıq xəritə» → skill radar; «düzgün işləmir».
+  - All 7 retrieval misses of the facts_run2 audit are fixed, and the 14 fixed in 4b stay fixed. These are
+    checked in `tests/test_finetune.py` (`RETRIEVAL_TARGETS`). `wallet_vouchers-00088` is still a miss.
+  - No fact sheet was changed.
+
+  | recall (hit@1 / 3 / 5, ranking only) | before | after |
+  |---|---|---|
+  | v3 test (109) | 0.60 / 0.85 / 0.89 | 0.65 / 0.87 / 0.90 |
+  | v3 train (987) | 0.63 / 0.83 / 0.87 | 0.64 / 0.83 / 0.88 |
+  | v1 test (95) | 0.66 / 0.92 / 0.94 | 0.72 / 0.94 / 0.95 |
+
+  - With the "does NOT do" slot counted, 955 of 1,096 v3 questions get a needed section (was 949; none lost).
+- **Splits retrieved again** (`prep.py all`): same ids and sides. 14 v3 test questions get different sections
+  than in facts_run2, so its base_facts can't be merged into the next run (`merge-answers` refuses).
+- **2 epochs with facts** (`finetune.ipynb`):
+  - `EPOCHS = None` means 2 with FACTS and 3 without;
+  - hard stop 8 h;
+  - about 5.3-5.5 h in all (KAGGLE_GUIDE.md B8).
+- **gaps2 drafts** (spec `generation/specs/app_help_gaps2.json`, `TASKS = ("app_help_gaps2",)`):
+  - **Size:** 96 drafts (32 + 32 targets), 2/3 parents, single-turn, new topics only.
+  - **Repeats:** a draft that repeats a reviewed round-1 question is rejected (`specs/app_help_gaps2_avoid.json`,
+    from `gen.py avoid-list`).
+  - **The "no, then route, then stop" rule:** each draft's flags start with `RULE ok` or
+    `RULE broken: plain/route/stop/guess/promise/label`. Only 51 of the 141 round-1 answers pass it.
+  - **Time:** about 25-30 min on Kaggle. Expect about 75-80 kept and about 60 usable after review.
+  - KAGGLE_GUIDE.md 6c.
+- **`app_help_v4`** = v3 + reviewed gaps2. `prep.py all` builds it once `data/drafts/gaps2/reviewed.jsonl`
+  exists. Each extra file is split on its own, so v3's records keep their sides. It is the notebook's default
+  `FACTS_SPLIT`.
+- **Open for the user:**
+  - two topics have no fact sheet line at all: **interface language** (can the app be switched to Russian or
+    English?) and **TV / smartwatch use**;
+  - also not covered: price and subscription, which round-1 answers kept running into.
+
+  The model invents answers to these. A sheet line from the owning agents, with the user's facts, would let it
+  answer them.
+
 ## 5. Later: serving (Kaggle cannot serve)
 
 Kaggle notebooks are batch jobs: no inbound traffic, sessions end. The
@@ -416,6 +628,11 @@ the latest 20 Qwen smoke drafts (`llm/data/drafts/smoke/compare.html`):
 
 ## 7. Open questions for the user
 
+0. **First fine-tune** (2026-12-15): ~~run `finetune.ipynb` SMOKE, then FULL~~ done (39% usable
+   by the fact audit). Next: the `RAG_EVAL` run (KAGGLE_GUIDE part B6) and its fact audit. If facts in
+   the prompt help, the next data round could train with facts in the prompt too (the model learns to
+   use them); if not, consider Qwen3-8B or the Claude API fallback.
+
 1. **Reviewer**: who reviews the drafts in Azerbaijani (a native speaker)?
    Roughly 3,800 rows at 40–60 an hour is 65–95 hours of review. Should part of it be
    split across two people, or should the first round be cut to the highest
@@ -451,3 +668,11 @@ the latest 20 Qwen smoke drafts (`llm/data/drafts/smoke/compare.html`):
     - no fine-tuned model for these: call the Claude API at runtime for the
       child chat and safety answers, with the safety rules in the system
       prompt and in code (costs per request, needs the key on the server).
+12. **Facts no sheet covers** (2026-12-16): the assistant still invents answers about these, because no fact sheet
+    says anything about them. Facts to add (by the owning agents, once the user says what is true):
+    - can the app's language be switched (Russian, English)?
+    - can SİMART be used on a TV or a smartwatch?
+    - is SİMART free, or is there a subscription?
+13. **The next retrain waits for the gaps2 review** (one run with the lookup fixes, gaps2 and 2 epochs;
+    KAGGLE_GUIDE.md 6c, then B8). Who reviews the ~78 gaps2 drafts, and should the round-1 gaps answers that break
+    the "no, then route, then stop" rule (90 of 141) get a second look?

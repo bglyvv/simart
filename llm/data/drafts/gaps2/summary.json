@@ -1,0 +1,39 @@
+{
+  "model": "Qwen/Qwen3-32B-AWQ",
+  "raw_outputs": 96,
+  "kept": 87,
+  "rejected": 9,
+  "flagged_for_reviewer": 87,
+  "reject_reasons": {
+    "near-duplicate of a reviewed question": 3,
+    "parse at the token limit: unterminated JSON object (output cut off?)": 2,
+    "a parent is addressed with 'sən' (use 'siz')": 2,
+    "a child is addressed with 'siz' forms (müəlliminizlə); child": 1,
+    "wrong word form(s) ['lentedə']; use lent (lentdə, lentin, le": 1
+  },
+  "hit_token_limit": 2,
+  "by_category": {
+    "app_help.gaps2_not_do": {
+      "kept": 40,
+      "target": 32
+    },
+    "app_help.gaps2_unknown": {
+      "kept": 47,
+      "target": 32
+    }
+  },
+  "short_of_target": {},
+  "route_rule": {
+    "ok": 59,
+    "broken": 28,
+    "broken_by": {
+      "plain": 27,
+      "stop": 2
+    }
+  },
+  "tasks": [
+    "app_help_gaps2"
+  ],
+  "planned": 96,
+  "complete": true
+}

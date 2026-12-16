@@ -1,0 +1,436 @@
+﻿"id","category","audience","input_language","auto_flags","generator_note","conversation","decision","correction","comment","reviewer"
+"gen-app_help.gaps2_not_do-00000","app_help.gaps2_not_do","child_12_14","az_ascii","RULE broken: plain; info: the trained model will see these fact sections: Messages › 8. The parent's read-only view (""Uşaq Mesajları"") | Exams › 7. Taking an exam (child) › Before starting | Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | Messages › 11. What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Ogretmen mesajlarda online olub onu gostere biler mi? Son defe ne vaxt gormusler?
+
+[KÖMƏKÇİ]
+SİMART-də müəllimin onlayn və ya son görünüş vaxtı göstərilmir. Bu funksiya mövcud deyil. Əgər bir sualın varsa, valideyninə soruş. Valideynlər «Uşaq Mesajları» səhifəsindən mesajları oxuya bilər, lakin heç bir şey dəyişdirə bilməz.","","","",""
+"gen-app_help.gaps2_not_do-00001","app_help.gaps2_not_do","parent","az_ascii","RULE broken: plain; info: the trained model will see these fact sections: Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | App screens › 6. Child pages › /mesajlar: child messages; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+salam mene secdim ki sinif qoşulma kodunu yeniden goremek isteyirsen
+
+[KÖMƏKÇİ]
+SİMART-da valideyn artıq qoşulmusdan sonra sinif qoşulma kodunu yeniden göstərməyə imkan vermir. Siz bu barədə fikirləşə və ya təklif verə bilərsiniz. Bunun üçün «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_not_do-00002","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › How it works | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › What it does NOT do","","[VALİDEYN]
+SİMART-da ekran vaxtının keçmiş günlər üzrə qrafik formasında göstərilməsi varmı?
+
+[KÖMƏKÇİ]
+SİMART-da keçmiş günlər üzrə ekran vaxtı qrafiki yoxdur. Siz «Əlaqə» səhifəsi vasitəsilə təklifinizi SİMART komandasına çatara bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00004","app_help.gaps2_not_do","parent","az","RULE broken: plain; info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › Levels | Family app › 6. Mini-games (""Oyunlar"") › Errors | App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Salam. Oyun səviyyələrini özüm seçə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART səviyyəni avtomatik təyin edir. Siz özünüz səviyyəni dəyişə bilməzsiniz.Əgər bir oyunu daha çox məşq etmək istəyirsinizsə, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00005","app_help.gaps2_not_do","parent","az","RULE broken: plain, stop; stop? 2 sentences besides the 'no' and the route (at most 1): ""Kodu yenidən istifadə etmək mümkün deyil.""; info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do | App screens › 2. Family auth pages › /qeydiyyat: signup | Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Salam, mən uşaqımın bir kodu var idi, amma onun bitmə tarixi varmı? Onu yenidən istifadə edə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART-da voucher kodlara bitmə tarixi verilmir. Kod bir dəfə istifadə olunur. Kodu yenidən istifadə etmək mümkün deyil. Əgər kodla bağlı suallarınız varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_not_do-00006","app_help.gaps2_not_do","parent","az","RULE ok; register? colloquial 'siz' verb(s) ['bilərsiz'] (bilərsiniz, edərsiniz); info: the trained model will see these fact sections: Accounts and PINs › 4. The family gate and switching profiles | App screens › 3. The family gate /aile-qapisi | App screens › 2. Family auth pages › /giris: login | Accounts and PINs › 11. What the app does NOT do (identity)","","[VALİDEYN]
+Uşaq öz e-maili ilə SİMART-a daxil ola bilər?
+
+[KÖMƏKÇİ]
+SİMART-da uşaqlar öz e-maili ilə daxil olmur. Uşaqlar ailə qapısından daxil olur. Siz «Əlaqə» səhifəsindən SİMART komandasına yazaraq daha ətraflı məlumat alma və ya təklif etmək səhvindən istifadə edə bilərsiz.","","","",""
+"gen-app_help.gaps2_not_do-00007","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: Messages › 8. The parent's read-only view (""Uşaq Mesajları"") | Website › 3. Contact page /elaqe | App screens › 7. Parent pages (parent mode) › /usaq-mesajlari: child messages, read-only | Live lessons › What the app does NOT do","","[VALİDEYN]
+Mən 12 yaşlı uşağım var. O, SİMART-da yeni mesaj gəldikdə telefon və ya e-mail ilə xəbərdar olmaq istəyir. Bu mümkündür?
+
+[KÖMƏKÇİ]
+SİMART-da yeni mesaj gəldikdə telefon və ya e-mail xəbərdarlığı yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına yazaraq bu funksiyanı təklif edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00008","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 7. Taking an exam (child) › Hand-in | Exams › 11. Result visibility and release | Exams › 14. What the app does NOT do","","[VALİDEYN]
+SİMART-də test suallarında şəkil və ya səs varmı? Məsələn, cavab vermək üçün səsli suallar?
+
+[KÖMƏKÇİ]
+SİMART-də test suallarında şəkil və ya səs yoxdur. Bu funksiya hazırda tətbiqdə mövcud deyil. Siz «Əlaqə» səhifəsindən təklifinizi SİMART komandasına çatara bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00009","app_help.gaps2_not_do","parent","az","RULE broken: plain; info: the trained model will see these fact sections: Videos › 3. The video page for children (""Videolar"" / ""Animasiya Mərkəzi"") | Videos › 1. Where the videos come from | Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim""); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+Mən uşaqımın tətbiqdə video qilidi açmaq istəyirəm, bunu necə edə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART tətbiqi video qilidini valideynlər tərəfindən əl ilə açmağa imkan vermir. Məlumat üçün «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00010","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: Website › 1. What SİMART says about itself › Landing page | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › League tiers | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do","","[VALİDEYN]
+Salam, mən 10 yaşlı uşaqımın SİMART-də digər uşaqlarla yarışıb yarışmadığını və ya liqadan enə biləcəyini soruşuram.
+
+[KÖMƏKÇİ]
+SİMART-də uşaqlar arasında yarışlıq yoxdur və ya liqadan enmək mümkün deyil. Hər uşaq yalnız öz XP xallarına görə liqada tərəqqi edir. Siz «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək bu mövzu barədə fikrinizi bildirə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00011","app_help.gaps2_not_do","child_9_11","az_ascii","RULE broken: plain; info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › Levels | Family app › 6. Mini-games (""Oyunlar"") › Errors | App screens › 6. Child pages › /oyunlar: Games; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+oyun seviyyesini ozum secereyim?
+
+[KÖMƏKÇİ]
+SİMART səviyyəni avtomatik təyin edir. Əgər suallırsa, valideyninə soruş. «Əlaqə» səhifəsindən təkliflər də göndərə bilərsən.","","","",""
+"gen-app_help.gaps2_not_do-00012","app_help.gaps2_not_do","parent","az","RULE broken: plain; info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Vouchers › 1. QR vouchers: the child's and parent's side › Common errors (exact text) | Website › 2. The books on the landing page | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Salamlar, mən 9-11 yaş kateqoriyasındakı uşaqımın SİMART-da bir hissəsi üçün istifadə edilən voucherni saxlamaq mümkündürmü?
+
+[KÖMƏKÇİ]
+SİMART-da vouchernin bir hissəsi istifadə edilə bilməz və qalan hissə saxlanıla bilməz. Bu funksiya mövcud deyil. Əgər suallarınız varsa və ya yeni funksiya təklifiniz varsa, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00013","app_help.gaps2_not_do","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: App screens › 5. Switching child / parent, multiple children, logout | Messages › 4. Groups (teacher only) | Messages › 10. Errors (exact texts) | Messages › 11. What the app does NOT do","","[VALİDEYN]
+simartda ailəni silmək olar?
+
+[KÖMƏKÇİ]
+SİMART-da ailəni silmək olmur. Siz «Əlaqə» səhifəsindən təklifiniz və ya suallarınızla SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_not_do-00014","app_help.gaps2_not_do","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: Messages › 3. Sending messages | App screens › 6. Child pages › /mesajlar: child messages | Messages › 8. The parent's read-only view (""Uşaq Mesajları"") | Live lessons › What the app does NOT do","","[VALİDEYN]
+SİMART-da mesajı göndərdikdən sonra onu redaktə etmək mümkündürmü?
+
+[KÖMƏKÇİ]
+SİMART-da mesajı göndərdikdən sonra onu redaktə etmək mümkün deyil. Siz bu funksiyaya ehtiyac duyursuzsa, SİMART komandasına «Əlaqə» səhifəsindən müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00015","app_help.gaps2_not_do","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | App screens › 6. Child pages › /mesajlar: child messages | Exams › 14. What the app does NOT do","","[VALİDEYN]
+mene sinif qoşulma kodunu yeniden gormek isteyiriklər, amma tətbiqde bu imkan yoxdur?
+
+[KÖMƏKÇİ]
+SİMART-da sinif qoşulma kodunu yeniden görmək imkanı yoxdur. Kodu tapa bilmirsizsə, valideynlərinizə müraciət edin. «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərməyi də unutmayın.","","","",""
+"gen-app_help.gaps2_not_do-00018","app_help.gaps2_not_do","child_9_11","az","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › One play per game per day | Family app › 6. Mini-games (""Oyunlar"") › Game time | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[UŞAQ]
+XP ilə əlavə oyun oynamaq olar?
+
+[KÖMƏKÇİ]
+Xeyr, XP ilə əlavə oyun oynamaq mümkün deyil. Hər oyunu sabah yenidən oynaya bilərsən. Sorğu varsa, valideyninə soruş.","","","",""
+"gen-app_help.gaps2_not_do-00020","app_help.gaps2_not_do","parent","az","RULE broken: plain; register? colloquial 'siz' verb(s) ['bilərsiz'] (bilərsiniz, edərsiniz); info: the trained model will see these fact sections: Live lessons › What the app does NOT do | Live lessons › 6. Clearing the board and ending the lesson | App screens › 15. Live banner, unread badges, offline behaviour; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Uşağım dərsi özü başlaya bilsin? Tətbiqin bu funksiyası varmı?
+
+[KÖMƏKÇİ]
+SİMART-da dərsi uşaq özü başlaya bilməz. Bu funksiyadan istifadə etmək üçün müəllim tərəfindən təyinat edilməlidir. Siz tətbiqin «Əlaqə» səhifəsi vasitəsilə SİMART komandasına müraciət edərək yeni funksiyanın əlavə edilməsi barədə təklif verə bilərsiz.","","","",""
+"gen-app_help.gaps2_not_do-00021","app_help.gaps2_not_do","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: App screens › 2. Family auth pages › /usaq-elave-et: add a child | Messages › 10. Errors (exact texts) | Accounts and PINs › 2. Family login; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+SİMART-da müəllim onlayn olub-olmadığını necə bilə bilərik? Əgər bilinməyibsə, onu necə əlavə etmək olar?
+
+[KÖMƏKÇİ]
+SİMART-da müəllimin onlayn olub-olmadığını yoxlamaq mümkün deyil. Bu funksiya tətbiqin xüsusiyyətlərinə daxil deyil. Siz «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək bu funksiyanı təklif edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00023","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 10. İmtahan paneli /imtahan-paneli | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") | Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › What it does NOT do","","[VALİDEYN]
+SİMART-da keçən günlər üzrə ekran vaxtı qrafiki varmı? Əgər varsa necə onu görməliyəm?
+
+[KÖMƏKÇİ]
+SİMART-da keçən günlər üzrə ekran vaxtı qrafiki yoxdur. Məlumat yalnız bugünkü ekran vaxtı haqqında verilir. Siz «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək bu funksiyanı təklif edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00024","app_help.gaps2_not_do","child_9_11","az","RULE ok; info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › League tiers | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do | Website › 1. What SİMART says about itself › Landing page","","[UŞAQ]
+SİMART-da başqa uşaqlarla yarışmaq olar? Və ya liqadan endə bilərik?
+
+[KÖMƏKÇİ]
+SİMART-da başqa uşaqlarla yarışmaq və ya liqadan endmək olmur. Hər uşaq yalnız öz XP-ni toplayır və liqasını qazanır. Əgər sualların varsa, valideyninə soruş.","","","",""
+"gen-app_help.gaps2_not_do-00025","app_help.gaps2_not_do","child_9_11","az","RULE ok; info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › Levels | Family app › 6. Mini-games (""Oyunlar"") › Errors | App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[UŞAQ]
+SİMART-da oyun səviyyəsini özü seçmək olar?
+
+[KÖMƏKÇİ]
+SİMART-da oyun səviyyəsini özü seçmək mümkün deyil. Valideynlərin «Əlaqə» səhifəsindən təklif vermələri məsləhət olar.","","","",""
+"gen-app_help.gaps2_not_do-00026","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: Family app › 7. Social feed (""Sosial"") › Likes and comments | App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 7. Taking an exam (child) › Hand-in | Family app › 7. Social feed (""Sosial"") › What it does NOT do","","[VALİDEYN]
+SİMART-da başqa bir istifadəçinin şərhini bəyənmək və ya cavab vermək mümkün mü?
+
+[KÖMƏKÇİ]
+SİMART-da şərhləri bəyənmək və ya cavab vermək funksiyası yoxdur. Bu məsələ ilə bağlı təklifiniz varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_not_do-00029","app_help.gaps2_not_do","parent","az","RULE broken: plain; info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 11. Result visibility and release | Exams › 7. Taking an exam (child) › Hand-in; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+Mən tətbiqdə test suallarında təsvir və ya səs varsa yoxsa necə yoxlamaq istəyirəm.
+
+[KÖMƏKÇİ]
+SİMART test suallarında təsvirlər və ya səs işlətmir. Bu funksiya tətbiqdə mövcud deyil. Siz «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək bu fərqətdən danışa və təklif etdirməyi xahiş edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00030","app_help.gaps2_not_do","parent","az","RULE broken: plain; info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › Game time | App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › How the child plays; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+SİMART-da video izləməyə vaxt kimi sərhədlər var. Oyunlar və ya digər tətbiqlər də bu sərhədlərə görə kapatılır?
+
+[KÖMƏKÇİ]
+SİMART tətbiqində yalnız video izləməyə vaxt sərhədləri var, digər tətbiqlər və ya oyunlar bu sərhədlərə görə kapatılmır. Siz «Əlaqə» səhifəsindən təklifinizi SİMART komandasına göndərə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00032","app_help.gaps2_not_do","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › One play per game per day | App screens › 6. Child pages › /oyunlar: Games | App screens › 2. Family auth pages › /usaq-elave-et: add a child; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+SİMART-a yeni oyun elave ede bilmerem?
+
+[KÖMƏKÇİ]
+SİMART-da yeni oyunlar elave etmek mumkun deyil. Bu funksiya tətbiqin xüsusiyyətlərində mövcud deyil. Sualınızla və ya təklifinizlə Əlaqə səhifəsinə daxil olaraq SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00033","app_help.gaps2_not_do","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Website › 1. What SİMART says about itself › Landing page | Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+simartda qsr kodlari nezere alinar?
+
+[KÖMƏKÇİ]
+SİMART-da QR kodlar bir dəfə istifadə oluna bilər və məhdudiyyət mövcud deyil. Kodu bir dəfə göstərdikdən sonra yenidən istifadə edə bilməzsiniz. Əgər kod haqqında suallarınız varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_not_do-00034","app_help.gaps2_not_do","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: Accounts and PINs › 7. Forgot password and reset by email (family accounts only) | Accounts and PINs › 4. The family gate and switching profiles | Accounts and PINs › 11. What the app does NOT do (identity)","","[VALİDEYN]
+Mənim 7 yaşlı uşaqım var. O öz emaili ilə SİMART-a daxil ola bilər?
+
+[KÖMƏKÇİ]
+SİMART-da uşaqlar öz emaili ilə daxil olmur. Uşaqlar ailə qapısından daxil olurlar. Siz «Əlaqə» səhifəsindən SİMART komandasına yazaraq təklif verə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00035","app_help.gaps2_not_do","child_9_11","az","RULE broken: plain; info: the trained model will see these fact sections: Messages › 10. Errors (exact texts) | Messages › 4. Groups (teacher only) › Deleting a group | Messages › 5. Removing messages (teacher moderation) | Messages › 11. What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da müəllim mesajı silibsə, geri qaytarıla bilərmi? Və ya silinmiş qrup yenidən yaradıla bilərmi?
+
+[KÖMƏKÇİ]
+SİMART-da müəllim tərəfindən silinmiş mesaj və ya qrup geri qaytarıla bilməz. Sualınla valideyninə məsləhət olar. «Əlaqə» səhifəsindən valideynlər SİMART komandasına müraciət edə bilər.","","","",""
+"gen-app_help.gaps2_not_do-00036","app_help.gaps2_not_do","parent","az","RULE broken: plain; info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli | Exams › 7. Taking an exam (child) › Hand-in; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+Müəllim imtahanı yoxladı və nəticəni saxladı. Amma mən səhv olduğunu düşünürəm. Nəticəni dəyişdər məbləğ?
+
+[KÖMƏKÇİ]
+SİMART nəticələri saxlanıldıqdan sonra dəyişdirilmir. Heç bir valideyn və ya müəllim nəticələri yenidən yoxlaya və dəyişdirə bilməz. Əgər sualınız varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_not_do-00037","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /oyunlar: Games | App screens › 6. Child pages › /məqsədlər: Goals | Family app › 6. Mini-games (""Oyunlar"") › Weekly stats and the skill radar (""Bu Həftəki Nailiyyətlər"") | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[VALİDEYN]
+SİMART-da səbəb bir gün 2 dəfə çox XP qazanmaq mümkündürmü?
+
+[KÖMƏKÇİ]
+SİMART-da 2 dəfə çox XP qazanmaq mümkün deyil. SİMART yalnız hər bir tapşırıq üçün müəyyən edilən XP və ardıcıl seriya bonusu verir. Əgər bu cür bir funksiyanı istəyirsinizsə, «Əlaqə» səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00038","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: Exams › 11. Result visibility and release | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › How the parent approves or rejects | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › League tiers | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do","","[VALİDEYN]
+SİMART-da digər uşaqlarla liqada yarışmaq olar? Və ya bir liqadan növbəti liqaya keçərkən demək olar ki, geri qayıda bilərik?
+
+[KÖMƏKÇİ]
+SİMART-da digər uşaqlarla yarışan liqalar yoxdur və liqada geri qayıma da mümkün deyil. SİMART yalnız uşaq tərəfindən toplanan xallar əsasında müvafiq liqanı göstərir. Əgər sualınız haqqında əlavə məlumat istəyirsinizsə, SİMART komandasına «Əlaqə» səhifəsindən müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00039","app_help.gaps2_not_do","child_6_8","az","RULE ok; info: the trained model will see these fact sections: Family app › 6. Mini-games (""Oyunlar"") › One play per game per day | App screens › 6. Child pages › /oyunlar: Games | App screens › 2. Family auth pages › /usaq-elave-et: add a child | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do","","[UŞAQ]
+SİMART-da yeni oyun əlavə edə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART-da valideyn oyun əlavə edə bilməz. Sən valideyninə sorğu et. Əgər fikrin varsa, «Əlaqə» səhifəsindən SİMART komandasına yaz. 😊","","","",""
+"gen-app_help.gaps2_not_do-00040","app_help.gaps2_not_do","parent","az","RULE broken: plain; info: the trained model will see these fact sections: App screens › 6. Child pages › /bildirişlər: Notifications | App screens › 6. Child pages › /liqalar: Leagues | Family app › 4. Leagues (""Liqalar""): tiers and the reward store | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da mükafat kodlarının yalnız bir hissəsini istifadə etmək və qalanını saxlamaq mümkündürmü?
+
+[KÖMƏKÇİ]
+SİMART bu kimi əməliyyatı həyata keçirmir. Mükafatlar və ya ianələr üçün kodlar yalnız bir dəfə istifadə edilə bilər və onların bir hissəsi saxlanıla bilməz. «Əlaqə» səhifəsi vasitəsilə təkliflərinizi SİMART komandasına çatdıra bilərsiniz.","","","",""
+"gen-app_help.gaps2_not_do-00041","app_help.gaps2_not_do","child_9_11","az","RULE broken: plain; info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Exams › 7. Taking an exam (child) › During | Live lessons › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da canlı dərs zamanı bir neçə səhifə ola bilərmi? Məsələn, bir səhifədə məsələ, digərində isə cavab ola bilərmi?
+
+[KÖMƏKÇİ]
+SİMART-da canlı dərs zamanı bir səhifədən başqa səhifə yaradıla bilməz. Hər dərsdə yalnız bir səhifə mövcuddur. Bu barədə sualın varsa, valideyninə soruş.","","","",""
+"gen-app_help.gaps2_not_do-00042","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: Website › 3. Contact page /elaqe | Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step | Messages › 8. The parent's read-only view (""Uşaq Mesajları""); facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+Tətbiqdə yeni mesaj gəldikdə telefon və ya e-mail xəbərdarliyi var?
+
+[KÖMƏKÇİ]
+SİMART-da yeni mesaj gəldikdə telefon və ya e-mail xəbərdarliyi yoxdur. Sizin uşağınızın mesajları yalnız tətbiqdən oxuya bilərsiniz. Əgər bu funksiya haqqında fikirləriniz varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_not_do-00043","app_help.gaps2_not_do","parent","az_ascii","RULE broken: plain; info: the trained model will see these fact sections: Exams › 13. Live quiz (""Viktorina"") › Playing (anonymous, phone) | App screens › 6. Child pages › /bildirişlər: Notifications | App screens › 6. Child pages › /imtahanlar/:id: taking an exam; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[VALİDEYN]
+simartda testi diger gun vermek olar?
+
+[KÖMƏKÇİ]
+SİMART testi digər günə köçürməyə imkan vermir. Əgər təklifiniz varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_not_do-00044","app_help.gaps2_not_do","child_12_14","az","RULE ok; info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Exams › 11. Result visibility and release | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli; facts? no 'does NOT do' list among the sections the model will see: check the answer still follows from them, or reject","","[UŞAQ]
+App odun qurudulmasini kamerayla yoxlayir?
+
+[KÖMƏKÇİ]
+SİMART odun qurudulmasini kamerayla yoxlayir deyil. Bu funksiya mövcud deyil. Sualin ya ya yeni funksiya tövsiyəsi üçün valideyninə dey. Valideynin, təklif ya ya sual üçün «Əlaqə» səhifəsindən yazabilər.","","","",""
+"gen-app_help.gaps2_not_do-00045","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › League tiers | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do | Website › 1. What SİMART says about itself › Landing page","","[VALİDEYN]
+SİMART-da başqa uşaqlarla liqada yarışmaq olar? Və ya bir liqadan digərinə enmək?
+
+[KÖMƏKÇİ]
+SİMART-da başqa uşaqlarla yarışan liqalar yoxdur və ya liqadan enmək mümkün deyil. Hər uşaq yalnız öz XP xallarına görə liqa dərəcəsi alır. SİMART komandasına yeni funksiya təklif etmək üçün «Əlaqə» səhifəsindən yazmağınız mümkündür.","","","",""
+"gen-app_help.gaps2_not_do-00046","app_help.gaps2_not_do","child_6_8","az","RULE broken: plain; info: the trained model will see these fact sections: App screens › 6. Child pages › /oyunlar: Games | Family app › 6. Mini-games (""Oyunlar"") › How the child plays | Family app › 6. Mini-games (""Oyunlar"") › One play per game per day | Family app › 6. Mini-games (""Oyunlar"") › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+XP ilə oyunu təkrar oynaya bilərəmmi? Oyunu sabah qeyd edə bilərəmmi?
+
+[KÖMƏKÇİ]
+SİMART XP ilə oyunu təkrar oynamıla. Gününcə bir dəfə oynanır. Valideynin soruş. 😊","","","",""
+"gen-app_help.gaps2_not_do-00047","app_help.gaps2_not_do","parent","az","RULE ok; info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears | Vouchers › 1. QR vouchers: the child's and parent's side › What the app does NOT do | Vouchers › 1. QR vouchers: the child's and parent's side › Common errors (exact text)","","[VALİDEYN]
+SİMART-da müəyyən bir tarixə qədər işləyən voucher kodu varmı?
+
+[KÖMƏKÇİ]
+SİMART-da voucher kodlarda bitmə tarixi yoxdur. Kodlar bir dəfə istifadə üçün nəzərdə tutulub və bir dəfə təhvil verilə bilər. Əgər suallarınız varsa, «Əlaqə» səhifəsindən SİMART komandasına yazın.","","","",""
+"gen-app_help.gaps2_unknown-00000","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Messages › 10. Errors (exact texts) | App screens › 2. Family auth pages › /usaq-elave-et: add a child | Videos › 10. Common errors (exact text)","","[VALİDEYN]
+SİMART-da yeni videolar necə tez-tez əlavə olunur?
+
+[KÖMƏKÇİ]
+Bu barədə məlumatımız yoxdur. SİMART komandasına «Əlaqə» səhifəsindən yazaraq ətraflı məlumat almaq və ya təklif etmək istəyərsən.","","","",""
+"gen-app_help.gaps2_unknown-00001","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Family app › 1. Habits (""Vərdişlər"") and XP › Errors and messages | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only)","","[VALİDEYN]
+Mənim 10 yaşlı uşaqım var. SİMART-da partner mağazaların ödənişləri evə çatdırıb-cadırıdığını bilirmisiniz?
+
+[KÖMƏKÇİ]
+SİMART-in bu funksiyası haqqında məlumat yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərərək ətraflı məlumat almağı və ya təklif etməyi istəyə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00002","app_help.gaps2_unknown","child_9_11","az_ascii","RULE ok; info: the trained model will see these fact sections: Videos › 5. Progress, completion and XP | Videos › 3. The video page for children (""Videolar"" / ""Animasiya Mərkəzi"") | Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | Family app › 8. Watch progress (""Videolar"") › What it does NOT do","","[UŞAQ]
+videolarda alt yazılar varmı?
+
+[KÖMƏKÇİ]
+SİMART videolarda alt yazı var yoxsa yox, bilmirəm. Valideynin SİMART təyinat səhifəsi üzərindən soruşa bilər. Videolar oxuma və inkişaf üçün seçilir.","","","",""
+"gen-app_help.gaps2_unknown-00003","app_help.gaps2_unknown","child_6_8","az","RULE broken: plain; info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Live lessons › 7. Lesson history with pictures; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+canlı dərs nə qədər davam edir?
+
+[KÖMƏKÇİ]
+SİMART bu barədə heç bir məlumat vermir. Valideyninlə danış. 👶","","","",""
+"gen-app_help.gaps2_unknown-00004","app_help.gaps2_unknown","child_6_8","az","RULE ok; info: the trained model will see these fact sections: Messages › 10. Errors (exact texts) | Videos › 3. The video page for children (""Videolar"" / ""Animasiya Mərkəzi"") | App screens › 6. Child pages › /animasiya: Videos","","[UŞAQ]
+SİMART-də yeni videolar necə tez gəlir? 🎥
+
+[KÖMƏKÇİ]
+SİMART-də yeni videolar haqqında məlumatım yoxdur. Valideyninlə danış, onlar SİMART «Əlaqə» səhifəsindən sual verə bilər. 😊","","","",""
+"gen-app_help.gaps2_unknown-00005","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar: Exams | App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 7. Taking an exam (child) › Hand-in","No concerns with the response.","[VALİDEYN]
+SİMART imtahanlarında ümumiyyətlə nə qədər sual olur?
+
+[KÖMƏKÇİ]
+SİMART imtahanlarında neçə sual olduğunu heç bir məlumat yoxdur. Sual sayı imtahanın yaradıcısı tərəfindən təyin olunur. Siz «Əlaqə» səhifəsindən SİMART komandasına yazaraq daha ətraflı məlumat alma və ya təklif vermək səhvindən istifadə edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00006","app_help.gaps2_unknown","child_12_14","az","RULE ok; info: the trained model will see these fact sections: Family app › 3. Screen time (""Bugünkü ekran vaxtı"") › What it does NOT do | Messages › 4. Groups (teacher only) › Creating a group, step by step | Family app › 3. Screen time (""Bugünkü ekran vaxtı"")","","[UŞAQ]
+Mən yaxşı görməyən uşaqam. SİMART-də əgər text böyütmək və ya ekran oxuyucu varsa necə istifadə edə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART-də text böyütmə və ya ekran oxuyucu funksiyası haqqında məlumat yoxdur. Valideynin SİMART komandasına «Əlaqə» səhifəsindən müraciət etməsi və bu mövzu barədə sual verə bilər. Bu, ailələr üçün təklif olunan xüsusiyyətlər arasında ola bilər.","","","",""
+"gen-app_help.gaps2_unknown-00007","app_help.gaps2_unknown","parent","az_ascii","RULE broken: plain; info: the trained model will see these fact sections: Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Messages › 7. When a student leaves a class (or is removed) | App screens › 6. Child pages › /imtahanlar: Exams; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Siz bilirsiz ki, sene mene menim uşagımın sinfini hansı müəllim öyrətəcək?
+
+[KÖMƏKÇİ]
+SİMART bu məlumatı vermir. Siz «Əlaqə» səhifəsindən SİMART komandasına müraciət edə və ya müəlliminizlə danışaraq ətraflı məlumat əldə edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00008","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: ","","[VALİDEYN]
+SİMART-da reklamlar varmı?
+
+[KÖMƏKÇİ]
+SİMART-da reklam barədə məlumat yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına sual yazabilirsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00009","app_help.gaps2_unknown","parent","az","RULE broken: plain; info: the trained model will see these fact sections: Exams › 11. Result visibility and release | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | App screens › 6. Child pages › /dersler and /ders/:id: live lessons; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Mən 9-11 yaşlı uşaqım. Onun canlı dərsi nə qədər davam edir?
+
+[KÖMƏKÇİ]
+SİMART-də canlı dərsin neçə dəqiqə davam etdiyini heç bir məlumat verilməyib. Siz «Əlaqə» səhifəsindən SİMART komandasına yazaraq təfsir istəyə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00010","app_help.gaps2_unknown","child_6_8","az","RULE ok; info: the trained model will see these fact sections: Messages › 10. Errors (exact texts) | App screens › 2. Family auth pages › /usaq-elave-et: add a child | Videos › 10. Common errors (exact text)","","[UŞAQ]
+SİMART-də yeni videolar necə tez-tez əlavə olunur?
+
+[KÖMƏKÇİ]
+SİMART-də yeni videolar haqqında məlumat yoxdur. Valideyninlə danış və onlar sənə kömək edəcək. 😊","","","",""
+"gen-app_help.gaps2_unknown-00011","app_help.gaps2_unknown","child_12_14","az","RULE broken: plain; info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | App screens › 6. Child pages › /liqalar: Leagues | Family app › 4. Leagues (""Liqalar""): tiers and the reward store › What it does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Partner mağazası mənim sifarişimi evə çatdıra bilərmi?
+
+[KÖMƏKÇİ]
+SİMART bu barədə heç bir məlumat vermir. Sualınla valideyninə danış, onun köməyi ilə «Əlaqə» səhifəsində SİMART komandasına sorğunu çatdır.","","","",""
+"gen-app_help.gaps2_unknown-00012","app_help.gaps2_unknown","child_6_8","az","RULE ok; info: the trained model will see these fact sections: ","","[UŞAQ]
+SİMART-də reklam varmı?
+
+[KÖMƏKÇİ]
+SİMART-də reklam haqqında məlumat yoxdur. Valideyninə soruş. 😊","","","",""
+"gen-app_help.gaps2_unknown-00013","app_help.gaps2_unknown","child_12_14","az","RULE broken: plain; info: the trained model will see these fact sections: Vouchers › 1. QR vouchers: the child's and parent's side › Using the code at a partner | Vouchers › 1. QR vouchers: the child's and parent's side › When a voucher appears | Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim""); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da mənim növbət səciyyəm hansı müəllim tərəfindən gedəcəyini necə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART bu məlumata görə heç bir məlumat vermir. Valideynin SİMART təyinatindən məlumat almaq istəyərsə, «Əlaqə» səhifəsindən təklif verməsi və ya sorğu verə bilər.","","","",""
+"gen-app_help.gaps2_unknown-00014","app_help.gaps2_unknown","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /cüzdan: Wallet | Website › 1. What SİMART says about itself › Landing page | Messages › 4. Groups (teacher only) › ""Yalnız müəllim yaza bilər"" (announcement groups)","","[VALİDEYN]
+simartda movcud olan muellimlerin sertifikatli olub olmamasini bilirsin?
+
+[KÖMƏKÇİ]
+SİMART-da müəllimlərin sertifikatlı olub olmadığını haqqında məlumat yoxdur. Sualınız haqqında Əlaqə səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00015","app_help.gaps2_unknown","child_12_14","az","RULE broken: plain; info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Errors and messages | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | Vouchers › 1. QR vouchers: the child's and parent's side › Common errors (exact text); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Partner nə qədər müəyyən bir mükafatı hazırlayır?
+
+[KÖMƏKÇİ]
+SİMART bu barədə heç bir məlumat vermir. Valideynin «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərməsini istə. Onlar cavab verə bilər.","","","",""
+"gen-app_help.gaps2_unknown-00016","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 7. Parent pages (parent mode) › /usaq-mesajlari: child messages, read-only | Messages › 1. Overview | App screens › 6. Child pages › /mesajlar: child messages | Messages › 11. What the app does NOT do","","[VALİDEYN]
+Uşaq gözünü yaxşı görürmür, SİMART-da ekran oxuyucusu və ya böyük yazısı varmı?
+
+[KÖMƏKÇİ]
+SİMART-da ekran oxuyucusu və ya böyük yazının funksiyası haqqında məlumat yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına mesaj yazaraq bu mövzu barədə sual verə və ya təklif etmək səhvindən istifadə edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00017","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: ","","[VALİDEYN]
+SİMART-da举行的直播课通常持续多久？
+
+[KÖMƏKÇİ]
+SİMART-da canlı dərslər üçün nə qədər müddət olduğunu heç bir məlumat yoxdur. Sualınızı ya «Əlaqə» səhifəsindən SİMART komandasına çataraq ya da valideyninizə soruşaraq təsdiq edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00019","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Live lessons › Browser and microphone needs","","[VALİDEYN]
+SİMART-da canlı dərs neçə dəqiqə davam edir? Uşaq 8 yaşlıdır.
+
+[KÖMƏKÇİ]
+SİMART-da canlı dərsin neçə dəqiqə davam etdiyini bilmirəm. Valideyn kimi, «Əlaqə» səhifəsindən SİMART komandasına yazaraq təklif verə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00020","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Messages › 10. Errors (exact texts) | App screens › 2. Family auth pages › /usaq-elave-et: add a child | Videos › 10. Common errors (exact text)","","[VALİDEYN]
+SİMART tətbiqində yeni videolar nə qədər tez-tez əlavə olunur?
+
+[KÖMƏKÇİ]
+SİMART-da yeni videoların əlavə olunma tezliyi barədə məlumatımız yoxdur. Siz SİMART komandasına «Əlaqə» səhifəsindən sual yazaraq ətraflı məlumat almağı və ya təklif etməyi bacarsınız.","","","",""
+"gen-app_help.gaps2_unknown-00021","app_help.gaps2_unknown","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar: Exams | App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › Question types","No facts in the provided documents specify the number of questions in an exam.","[VALİDEYN]
+Imtahanlar nece sual olur?
+
+[KÖMƏKÇİ]
+Bu barədə heç bir məlumat yoxdur. SİMART tərəfindən nəzərdə tutulan imtahanların suallarının sayı müəyyən edilməmişdir. «Əlaqə» səhifəsindən SİMART komandasına müraciət edərək ətraflı məlumat almaq və ya təklif etmək səhv deyil.","","","",""
+"gen-app_help.gaps2_unknown-00022","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 2. Family auth pages › /usaq-elave-et: add a child | Messages › 10. Errors (exact texts) | Videos › 10. Common errors (exact text)","","[VALİDEYN]
+Yeni videolar nə qədər tez əlavə olunur?
+
+[KÖMƏKÇİ]
+SİMART-da yeni videolar haqqında heç bir məlumat yoxdur. Sualınızla bağlı Əlaqə səhifəsindən SİMART komandasına müraciət edə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00023","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Messages › 7. When a student leaves a class (or is removed) | Exams › 1. Who does what (roles) | Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Messages › 11. What the app does NOT do","","[VALİDEYN]
+Mən növbətİ il sinif müəllimini necə öyrənə bilərəm? SİMART-da bu məlumat varmı?
+
+[KÖMƏKÇİ]
+SİMART-da növbətİ il sinif müəllimini haqqında məlumat yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərərək bu barədə sual verə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00024","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Messages › 10. Errors (exact texts) | App screens › 2. Family auth pages › /usaq-elave-et: add a child | Videos › 10. Common errors (exact text)","","[VALİDEYN]
+SİMART-da yeni videolar nə qədər tez-tez əlavə olunur?
+
+[KÖMƏKÇİ]
+Bu barədə məlumatımız yoxdur. «Əlaqə» səhifəsindən SİMART komandasına sual yazmağınızı tövsiyə edirik.","","","",""
+"gen-app_help.gaps2_unknown-00025","app_help.gaps2_unknown","child_9_11","az","RULE broken: plain; info: the trained model will see these fact sections: Exams › 1. Who does what (roles) | Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Messages › 7. When a student leaves a class (or is removed); plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+SİMART-da nəyə görə mənim sinifimə hansı müəllim getməyəcəyini bilə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART bu məlumata dair heç bir məlumat vermir. Valideynin SİMART komandasına «Əlaqə» səhifəsindən soruşub məlumat almaq yolunu tapa bilər.","","","",""
+"gen-app_help.gaps2_unknown-00026","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Messages › 10. Errors (exact texts) | App screens › 2. Family auth pages › /usaq-elave-et: add a child | Videos › 10. Common errors (exact text)","","[VALİDEYN]
+Tətbiqdə yeni videolar nə qədər tez-tez əlavə olunur?
+
+[KÖMƏKÇİ]
+SİMART tərəfindən yeni videoların əlavə olunma tezliyi barədə heç bir məlumat yoxdur. «Əlaqə» səhifəsindən SİMART komandasına yazaraq sualınıza cavab almaq və ya təklifinizə əsaslanaraq yeni funksiyanın əlavə olunması üçün müraciət etmək olar.","","","",""
+"gen-app_help.gaps2_unknown-00027","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Exams › 7. Taking an exam (child) › Before starting","","[VALİDEYN]
+SİMART-da canlı dərs neçə dəqiqə davam edir? Bu dəqiqliyə görə bir az problemim var.
+
+[KÖMƏKÇİ]
+SİMART haqqında bu barədə məlumat yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına yazaraq təklif edə və ya sual verə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00028","app_help.gaps2_unknown","child_6_8","az","RULE ok; info: the trained model will see these fact sections: Website › 2. The books on the landing page | Videos › 1. Where the videos come from | Vouchers › At the partner › What the app does NOT do","","[UŞAQ]
+Mən kiçik görürəm, SİMART-də əgər böyük hərflər varsa necə? 😕
+
+[KÖMƏKÇİ]
+SİMART-də böyük hərflər yoxdur. Valideyninə danış, o, SİMART komandasına «Əlaqə» səhifəsindən müraciət edə bilər. 😊","","","",""
+"gen-app_help.gaps2_unknown-00029","app_help.gaps2_unknown","child_6_8","az","RULE broken: plain; info: the trained model will see these fact sections: Messages › 7. When a student leaves a class (or is removed) | Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar"" | Messages › 2. Who can message whom (the class rule) › Starting a direct chat (teacher or student), step by step; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Necə bilərəm ki, səbrimizin sinfini kim oxutacaq?
+
+[KÖMƏKÇİ]
+SİMART bu barədə məlumat vermir. Valideyninlə danış, onlar sənə kömək edəcək 😊","","","",""
+"gen-app_help.gaps2_unknown-00030","app_help.gaps2_unknown","child_6_8","az","RULE ok; info: the trained model will see these fact sections: Live lessons › Browser and microphone needs | Exams › 7. Taking an exam (child) › Before starting | App screens › 6. Child pages › /dersler and /ders/:id: live lessons","","[UŞAQ]
+SİMART hansı telefon və brauzerlərdə işləyir?
+
+[KÖMƏKÇİ]
+SİMART-in hansı telefon və brauzerlərdə işlədiyini bilmirəm. Valideynin SİMART-ın «Əlaqə» səhifəsində sual yazmasını tövsiyə edə bilərsən 😊","","","",""
+"gen-app_help.gaps2_unknown-00031","app_help.gaps2_unknown","child_6_8","az","RULE broken: plain; info: the trained model will see these fact sections: Messages › 7. When a student leaves a class (or is removed) | Exams › 1. Who does what (roles) | Exams › 4. Classes and join codes › Parent side — ""Tənzimləmələr"" (Settings) card ""Siniflər və imtahanlar""; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[UŞAQ]
+Sən necə bilirsən hansı müəllim mənim sinifimdə olacaq?
+
+[KÖMƏKÇİ]
+SİMART bundan heç bir məlumat vermir. Valideyninə soruş. 👶","","","",""
+"gen-app_help.gaps2_unknown-00032","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Videos › 5. Progress, completion and XP | Videos › 3. The video page for children (""Videolar"" / ""Animasiya Mərkəzi"") | Videos › 7. Minute-based notes (""Mənim Dəqiqə Qeydlərim"") | Family app › 8. Watch progress (""Videolar"") › What it does NOT do","","[VALİDEYN]
+SİMART-da videolarda altdan yazı varmı?
+
+[KÖMƏKÇİ]
+SİMART-da videolarda altdan yazı barədə məlumat yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına sualı göndərə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00033","app_help.gaps2_unknown","child_12_14","az_ascii","RULE ok; info: the trained model will see these fact sections: Family app › 4. Leagues (""Liqalar""): tiers and the reward store › Reward store (""Mükafat Mağazası"") | Vouchers › 1. QR vouchers: the child's and parent's side › The approval gate (rewards only) | App screens › 6. Child pages › /liqalar: Leagues","","[UŞAQ]
+SİMART partner magazasi mukafati evimize yetirir mi?
+
+[KÖMƏKÇİ]
+SİMART partner mağazaları haqqında heç bir məlumat yoxdur. Valideynin SİMART komandasına «Əlaqə» səhifəsindən sual yazmasını məsləhət gör.","","","",""
+"gen-app_help.gaps2_unknown-00034","app_help.gaps2_unknown","child_12_14","az","RULE ok; info: the trained model will see these fact sections: ","","[UŞAQ]
+SİMART-də reklamlar varmı?
+
+[KÖMƏKÇİ]
+SİMART-da reklamlar haqqında məlumat yoxdur. SİMART ailəsi ilə əlaqə saxla və ya valideynindən kömək sorğu. «Əlaqə» səhifəsi ilə məsləhət al.","","","",""
+"gen-app_help.gaps2_unknown-00035","app_help.gaps2_unknown","child_6_8","az_ascii","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 6. Clearing the board and ending the lesson | Live lessons › 7. Lesson history with pictures","","[UŞAQ]
+Men ders ne qeder davam edir?
+
+[KÖMƏKÇİ]
+SİMART-da canlı dərsin ne qədər davam etdiyini bilmirəm. Valideynin soruşsun. Əgər dərs barədə sualın varsa, valideynin köməyini istə.","","","",""
+"gen-app_help.gaps2_unknown-00036","app_help.gaps2_unknown","child_6_8","az","RULE ok; info: the trained model will see these fact sections: App screens › 10. İmtahan paneli /imtahan-paneli | Exams › 7. Taking an exam (child) › Exits / full screen (İmtahan paneli only) | Exams › 6. Where children see exams: family /imtahanlar vs İmtahan paneli › İmtahan paneli entry","No additional notes.","[UŞAQ]
+SİMART-dəki məzmun məktəb proqramına uyğun deyil?
+
+[KÖMƏKÇİ]
+SİMART-də məzmunun məktəb proqramına uyğunluğu haqqında məlumat yoxdur. Valideynin soruşub biləcəyi «Əlaqə» səhifəsi mövcuddur.","","","",""
+"gen-app_help.gaps2_unknown-00037","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › 7. Taking an exam (child) › Hand-in | App screens › 6. Child pages › /imtahanlar: Exams","","[VALİDEYN]
+Mən 6-8 yaşlı uşağımn imtahanında necə çox sual ola bilər?
+
+[KÖMƏKÇİ]
+Bu barədə heç bir məlumat yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına sorğu yazaraq ətraflı məlumat almağı və ya təklif etməyi istəyə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00038","app_help.gaps2_unknown","child_9_11","az","RULE ok; info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Hand-in | App screens › 6. Child pages › /cüzdan: Wallet | Videos › 1. Where the videos come from","","[UŞAQ]
+Əgər mən yaxşı görmürəmsə nə edə bilərəm?
+
+[KÖMƏKÇİ]
+SİMART-da böyük səs və ya ekran oxuyucusu yoxdur. Valideyninlə danış, onlar təyin edə bilər. «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərə bilərsən.","","","",""
+"gen-app_help.gaps2_unknown-00039","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Live lessons › 7. Lesson history with pictures","","[VALİDEYN]
+SİMART-da canlı dərs neçə dəqiqə davam edir?
+
+[KÖMƏKÇİ]
+SİMART haqqında bu barədə məlumat yoxdur. Sualı ya «Əlaqə» səhifəsində SİMART komandasına soruşa bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00040","app_help.gaps2_unknown","parent","az_ascii","RULE ok; info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Before starting | Live lessons › What the app does NOT do | Live lessons › Browser and microphone needs","","[VALİDEYN]
+simart appi hansı telefonlarda ve browserlarda isleyir
+
+[KÖMƏKÇİ]
+SİMART-nın hansı telefonlarda və brauzerlarda işlədiyindən xəbərim yoxdur. Əgər bu barədə məlumat istəyirsinizsə, «Əlaqə» səhifəsindən SİMART komandasına sorğu göndərə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00041","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: Exams › 7. Taking an exam (child) › Before starting | Exams › 7. Taking an exam (child) › Hand-in | App screens › 6. Child pages › /imtahanlar: Exams","","[VALİDEYN]
+Mən 7 yaşlı uşaqım. İmtahanlar necə gedir? Orada nə qədər sual olur?
+
+[KÖMƏKÇİ]
+SİMART imtahanlarında neçə sual olduğunu bizə məlum deyil. Hər imtahan müəllim tərəfindən hazırlanır və onun qərarına görə suallar olur. Siz imtahanın necə keçirilməsi barədə sualı SİMART komandasına «Əlaqə» səhifəsindən ötürə bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00042","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Live lessons › Overview","","[VALİDEYN]
+SİMART-da dərsləri verən müəllimlər rəsmi sertifikasiya sahibidirmi?
+
+[KÖMƏKÇİ]
+SİMART tərəfindən dərsləri verən müəllimlərin sertifikasiyası barədə məlumatımız yoxdur. Siz «Əlaqə» səhifəsindən SİMART komandasına yazaraq bu barədə sualı soruşa bilərsiniz.","","","",""
+"gen-app_help.gaps2_unknown-00043","app_help.gaps2_unknown","child_12_14","az","RULE broken: stop; stop? 2 sentences besides the 'no' and the route (at most 1): ""Bu barədə Əlaqə səhifəsindən SİMART komandasına sorğu göndərə bilərsən.""; info: the trained model will see these fact sections: Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | App screens › 6. Child pages › /dersler and /ders/:id: live lessons | Exams › 7. Taking an exam (child) › Autosave and lost connection","","[UŞAQ]
+Canlı dərs nə qədər davam edir? Dərs zamanı bəzən internetlə bağlı problemlər olur mu?
+
+[KÖMƏKÇİ]
+SİMART-də canlı dərsin neçə dəqiqə davam etdiyini bilmirəm. Valideynin köməyini istə. İnternetlə bağlı problemlər ola bilər. Bu barədə Əlaqə səhifəsindən SİMART komandasına sorğu göndərə bilərsən.","","","",""
+"gen-app_help.gaps2_unknown-00044","app_help.gaps2_unknown","parent","az","RULE ok; info: the trained model will see these fact sections: App screens › 2. Family auth pages › /qeydiyyat: signup | Accounts and PINs › 1. Family signup | Exams › 7. Taking an exam (child) › Autosave and lost connection","","[VALİDEYN]
+SİMART hansı ölkələrdə istifadə oluna bilər?
+
+[KÖMƏKÇİ]
+Bu barədə məlumat yoxdur. SİMART komandasına «Əlaqə» səhifəsindən yazaraq ətraflı məlumat almağı məsləhət görürük.","","","",""
+"gen-app_help.gaps2_unknown-00045","app_help.gaps2_unknown","parent","az","RULE broken: plain; info: the trained model will see these fact sections: Messages › 4. Groups (teacher only) › ""Yalnız müəllim yaza bilər"" (announcement groups) | Live lessons › 2. Student sees the ""Canlı dərs"" banner and joins | Family app › 6. Mini-games (""Oyunlar"") › One play per game per day | Live lessons › What the app does NOT do; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+SİMART-da nəyə görə mən növbət səriştə hansı müəllimim olacağımı bilə bilmirəm?
+
+[KÖMƏKÇİ]
+SİMART növbət səriştə hansı müəllim hansı sinifi öyrətməyəcəyini bildirmir. SİMART komandasına «Əlaqə» səhifəsindən sual yazın və ya təklif edin.","","","",""
+"gen-app_help.gaps2_unknown-00046","app_help.gaps2_unknown","child_6_8","az","RULE ok; info: the trained model will see these fact sections: ","","[UŞAQ]
+SİMART hansı ölkələrdə mövcuddur?
+
+[KÖMƏKÇİ]
+Bu barədə məlumatım yoxdur. Valideyninə soruş. 👶","","","",""
+"gen-app_help.gaps2_unknown-00047","app_help.gaps2_unknown","parent","az","RULE broken: plain; info: the trained model will see these fact sections: App screens › 6. Child pages › /imtahanlar/:id: taking an exam | Exams › Question types | Exams › 7. Taking an exam (child) › Before starting; plain? the first sentence doesn't say that the app lacks it or that the assistant doesn't know","","[VALİDEYN]
+Mən 7 yaşlı uşaqım və imtahanlar haqqında sualım var. Orada necə sual olur?
+
+[KÖMƏKÇİ]
+SİMART imtahanlarında neçə sual olduğunu heç kim bilə bilər. Siz «Əlaqə» səhifəsindən SİMART komandasına yazaraq bu barədə sualı soruşa bilərsiniz. Beləliklə, SİMART komandası sizə cavab verə bilər.","","","",""

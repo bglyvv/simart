@@ -1,0 +1,36 @@
+{
+  "model": "Qwen/Qwen3-32B-AWQ",
+  "raw_outputs": 0,
+  "kept": 0,
+  "rejected": 0,
+  "flagged_for_reviewer": 0,
+  "reject_reasons": {},
+  "hit_token_limit": 0,
+  "by_category": {
+    "app_help.gaps_not_do": {
+      "kept": 0,
+      "target": 60
+    },
+    "app_help.gaps_unknown": {
+      "kept": 0,
+      "target": 60
+    }
+  },
+  "short_of_target": {
+    "app_help.gaps_not_do": 60,
+    "app_help.gaps_unknown": 60
+  },
+  "speed": {
+    "job_status.json": {
+      "full": {
+        "generated": 180,
+        "tokens": 31730,
+        "seconds": 932.5307531356812,
+        "stopped_early": false
+      }
+    }
+  },
+  "guided_json": {
+    "job_status.json": "structured_outputs+compact"
+  }
+}

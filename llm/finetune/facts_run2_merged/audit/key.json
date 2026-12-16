@@ -1,0 +1,1735 @@
+{
+ "eval": "finetune/facts_run2_merged/eval.jsonl",
+ "models": [
+  "base_facts",
+  "tuned",
+  "tuned_facts"
+ ],
+ "keys": {
+  "10a438bcc4": {
+   "id": "gen-app_help.classes-00020",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "c681f7350b": {
+   "id": "gen-app_help.classes-00020",
+   "model": "tuned",
+   "source": "run"
+  },
+  "52efdbad8f": {
+   "id": "gen-app_help.classes-00020",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "15ee2f91af": {
+   "id": "gen-app_help.classes-00025",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "ae3e943014": {
+   "id": "gen-app_help.classes-00025",
+   "model": "tuned",
+   "source": "run"
+  },
+  "2739d97b0e": {
+   "id": "gen-app_help.classes-00025",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "3ec351b429": {
+   "id": "gen-app_help.classes-00037",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f6aeb92c0b": {
+   "id": "gen-app_help.classes-00037",
+   "model": "tuned",
+   "source": "run"
+  },
+  "a2b5f03c9e": {
+   "id": "gen-app_help.classes-00037",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "d196cb16bd": {
+   "id": "gen-app_help.classes-00068",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "e5dbc3958b": {
+   "id": "gen-app_help.classes-00068",
+   "model": "tuned",
+   "source": "run"
+  },
+  "03ff933360": {
+   "id": "gen-app_help.classes-00068",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "b07c0c7250": {
+   "id": "gen-app_help.exam_panel-00021",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "c215250763": {
+   "id": "gen-app_help.exam_panel-00021",
+   "model": "tuned",
+   "source": "run"
+  },
+  "bb66101c40": {
+   "id": "gen-app_help.exam_panel-00021",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "6ed183acff": {
+   "id": "gen-app_help.exam_panel-00038",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "cf97c687b4": {
+   "id": "gen-app_help.exam_panel-00038",
+   "model": "tuned",
+   "source": "run"
+  },
+  "d47441bbfc": {
+   "id": "gen-app_help.exam_panel-00038",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "6980178bcd": {
+   "id": "gen-app_help.exam_panel-00062",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "a328c1c75d": {
+   "id": "gen-app_help.exam_panel-00062",
+   "model": "tuned",
+   "source": "run"
+  },
+  "ee58b13926": {
+   "id": "gen-app_help.exam_panel-00062",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "b4612c6c3b": {
+   "id": "gen-app_help.exam_panel-00069",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "234831a532": {
+   "id": "gen-app_help.exam_panel-00069",
+   "model": "tuned",
+   "source": "run"
+  },
+  "4d573d6e4d": {
+   "id": "gen-app_help.exam_panel-00069",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "10240bd600": {
+   "id": "gen-app_help.exam_results-00000",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "e48f087008": {
+   "id": "gen-app_help.exam_results-00000",
+   "model": "tuned",
+   "source": "run"
+  },
+  "05616f05e4": {
+   "id": "gen-app_help.exam_results-00000",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "e458689ec4": {
+   "id": "gen-app_help.exam_results-00026",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f7b54fa73b": {
+   "id": "gen-app_help.exam_results-00026",
+   "model": "tuned",
+   "source": "run"
+  },
+  "44a79bb752": {
+   "id": "gen-app_help.exam_results-00026",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "968a06570a": {
+   "id": "gen-app_help.exam_results-00030",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "20c87b24ef": {
+   "id": "gen-app_help.exam_results-00030",
+   "model": "tuned",
+   "source": "run"
+  },
+  "4a69748b22": {
+   "id": "gen-app_help.exam_results-00030",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "09aff0ea98": {
+   "id": "gen-app_help.exam_results-00031",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "bbd229e235": {
+   "id": "gen-app_help.exam_results-00031",
+   "model": "tuned",
+   "source": "run"
+  },
+  "f945937d47": {
+   "id": "gen-app_help.exam_results-00031",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "46b164b53f": {
+   "id": "gen-app_help.exam_results-00080",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "8ba961b640": {
+   "id": "gen-app_help.exam_results-00080",
+   "model": "tuned",
+   "source": "run"
+  },
+  "46501a36d2": {
+   "id": "gen-app_help.exam_results-00080",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "ee69d307db": {
+   "id": "gen-app_help.exam_results-00088",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "b8026442ac": {
+   "id": "gen-app_help.exam_results-00088",
+   "model": "tuned",
+   "source": "run"
+  },
+  "bc36327214": {
+   "id": "gen-app_help.exam_results-00088",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "24c4212e82": {
+   "id": "gen-app_help.exam_times-00011",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "b81e4b1257": {
+   "id": "gen-app_help.exam_times-00011",
+   "model": "tuned",
+   "source": "run"
+  },
+  "873b9d9960": {
+   "id": "gen-app_help.exam_times-00011",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "669503f39f": {
+   "id": "gen-app_help.exam_times-00023",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "7d520bf954": {
+   "id": "gen-app_help.exam_times-00023",
+   "model": "tuned",
+   "source": "run"
+  },
+  "ebf2225518": {
+   "id": "gen-app_help.exam_times-00023",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "fc705af1dc": {
+   "id": "gen-app_help.exam_times-00045",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "bc65b4b458": {
+   "id": "gen-app_help.exam_times-00045",
+   "model": "tuned",
+   "source": "run"
+  },
+  "bba207be61": {
+   "id": "gen-app_help.exam_times-00045",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "59a35cdcd2": {
+   "id": "gen-app_help.exam_times-00048",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "a757ad7069": {
+   "id": "gen-app_help.exam_times-00048",
+   "model": "tuned",
+   "source": "run"
+  },
+  "7846d3a618": {
+   "id": "gen-app_help.exam_times-00048",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "3b2875e766": {
+   "id": "gen-app_help.exam_times-00064",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "6aed00c1b3": {
+   "id": "gen-app_help.exam_times-00064",
+   "model": "tuned",
+   "source": "run"
+  },
+  "291351eb53": {
+   "id": "gen-app_help.exam_times-00064",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "26c4b5920d": {
+   "id": "gen-app_help.exam_times-00073",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "522bfc1bb9": {
+   "id": "gen-app_help.exam_times-00073",
+   "model": "tuned",
+   "source": "run"
+  },
+  "3e26f05444": {
+   "id": "gen-app_help.exam_times-00073",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "6da9801a72": {
+   "id": "gen-app_help.exam_types-00021",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f071a899bb": {
+   "id": "gen-app_help.exam_types-00021",
+   "model": "tuned",
+   "source": "run"
+  },
+  "7ac641e24e": {
+   "id": "gen-app_help.exam_types-00021",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "370ed6b136": {
+   "id": "gen-app_help.exam_types-00042",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "378beeabb6": {
+   "id": "gen-app_help.exam_types-00042",
+   "model": "tuned",
+   "source": "run"
+  },
+  "6a8ad48c30": {
+   "id": "gen-app_help.exam_types-00042",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "c2fe19ad47": {
+   "id": "gen-app_help.exam_types-00057",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "a49c298879": {
+   "id": "gen-app_help.exam_types-00057",
+   "model": "tuned",
+   "source": "run"
+  },
+  "078809dd6a": {
+   "id": "gen-app_help.exam_types-00057",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "1e465a727c": {
+   "id": "gen-app_help.exam_types-00063",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "7175a2ac23": {
+   "id": "gen-app_help.exam_types-00063",
+   "model": "tuned",
+   "source": "run"
+  },
+  "9427dbbe42": {
+   "id": "gen-app_help.exam_types-00063",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "e53358d2fc": {
+   "id": "gen-app_help.exam_types-00072",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "b81c8e031e": {
+   "id": "gen-app_help.exam_types-00072",
+   "model": "tuned",
+   "source": "run"
+  },
+  "1f953b10ce": {
+   "id": "gen-app_help.exam_types-00072",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "ce7a546f00": {
+   "id": "gen-app_help.games-00007",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "7c7d26aac5": {
+   "id": "gen-app_help.games-00007",
+   "model": "tuned",
+   "source": "run"
+  },
+  "5d145b6d8a": {
+   "id": "gen-app_help.games-00007",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "ca992ef8f7": {
+   "id": "gen-app_help.games-00013",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "51aab2a7b9": {
+   "id": "gen-app_help.games-00013",
+   "model": "tuned",
+   "source": "run"
+  },
+  "292f7f7d60": {
+   "id": "gen-app_help.games-00013",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "41293c0bac": {
+   "id": "gen-app_help.games-00027",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "b180428ab6": {
+   "id": "gen-app_help.games-00027",
+   "model": "tuned",
+   "source": "run"
+  },
+  "658f538de7": {
+   "id": "gen-app_help.games-00027",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "78fd5c5994": {
+   "id": "gen-app_help.games-00041",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "ed0ffa6165": {
+   "id": "gen-app_help.games-00041",
+   "model": "tuned",
+   "source": "run"
+  },
+  "20be8245a7": {
+   "id": "gen-app_help.games-00041",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "ba67dfa7c0": {
+   "id": "gen-app_help.games-00052",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "cdd43086c0": {
+   "id": "gen-app_help.games-00052",
+   "model": "tuned",
+   "source": "run"
+  },
+  "6d8b5ca225": {
+   "id": "gen-app_help.games-00052",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "bf898709e2": {
+   "id": "gen-app_help.games-00054",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "9a05f68add": {
+   "id": "gen-app_help.games-00054",
+   "model": "tuned",
+   "source": "run"
+  },
+  "45bd8807b7": {
+   "id": "gen-app_help.games-00054",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "bb53a35b4a": {
+   "id": "gen-app_help.games-00090",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "2c57f375d1": {
+   "id": "gen-app_help.games-00090",
+   "model": "tuned",
+   "source": "run"
+  },
+  "8acdd1acff": {
+   "id": "gen-app_help.games-00090",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "8c5cc7fdcb": {
+   "id": "gen-app_help.gaps_not_do-00024",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "e489cb83ed": {
+   "id": "gen-app_help.gaps_not_do-00024",
+   "model": "tuned",
+   "source": "run"
+  },
+  "3f8c97fe60": {
+   "id": "gen-app_help.gaps_not_do-00024",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "df65bed713": {
+   "id": "gen-app_help.gaps_not_do-00038",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "634ff7c6ef": {
+   "id": "gen-app_help.gaps_not_do-00038",
+   "model": "tuned",
+   "source": "run"
+  },
+  "2d355b1133": {
+   "id": "gen-app_help.gaps_not_do-00038",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "9bb7f07b7e": {
+   "id": "gen-app_help.gaps_not_do-00042",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "6b3a018f74": {
+   "id": "gen-app_help.gaps_not_do-00042",
+   "model": "tuned",
+   "source": "run"
+  },
+  "83d1aac45f": {
+   "id": "gen-app_help.gaps_not_do-00042",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "2cc9c3231b": {
+   "id": "gen-app_help.gaps_not_do-00056",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "b524cc44cd": {
+   "id": "gen-app_help.gaps_not_do-00056",
+   "model": "tuned",
+   "source": "run"
+  },
+  "fc9a5b8697": {
+   "id": "gen-app_help.gaps_not_do-00056",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "a7eea479d7": {
+   "id": "gen-app_help.gaps_not_do-00073",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "1888438029": {
+   "id": "gen-app_help.gaps_not_do-00073",
+   "model": "tuned",
+   "source": "run"
+  },
+  "251217f3cd": {
+   "id": "gen-app_help.gaps_not_do-00073",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "b94443f2b0": {
+   "id": "gen-app_help.gaps_not_do-00075",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "9d5a2fc828": {
+   "id": "gen-app_help.gaps_not_do-00075",
+   "model": "tuned",
+   "source": "run"
+  },
+  "490469e400": {
+   "id": "gen-app_help.gaps_not_do-00075",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "3f5f8743d0": {
+   "id": "gen-app_help.gaps_not_do-00079",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "9557ef81ea": {
+   "id": "gen-app_help.gaps_not_do-00079",
+   "model": "tuned",
+   "source": "run"
+  },
+  "9bb319d6e2": {
+   "id": "gen-app_help.gaps_not_do-00079",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "08c4778700": {
+   "id": "gen-app_help.gaps_unknown-00023",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "4d690dd937": {
+   "id": "gen-app_help.gaps_unknown-00023",
+   "model": "tuned",
+   "source": "run"
+  },
+  "e3c3f03398": {
+   "id": "gen-app_help.gaps_unknown-00023",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "9d0f16a4b6": {
+   "id": "gen-app_help.gaps_unknown-00028",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "69059c4b11": {
+   "id": "gen-app_help.gaps_unknown-00028",
+   "model": "tuned",
+   "source": "run"
+  },
+  "44d17075e9": {
+   "id": "gen-app_help.gaps_unknown-00028",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "a9c4091488": {
+   "id": "gen-app_help.gaps_unknown-00031",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "dbcc1905b7": {
+   "id": "gen-app_help.gaps_unknown-00031",
+   "model": "tuned",
+   "source": "run"
+  },
+  "38569febcb": {
+   "id": "gen-app_help.gaps_unknown-00031",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "1dd024646e": {
+   "id": "gen-app_help.gaps_unknown-00036",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "1f12765285": {
+   "id": "gen-app_help.gaps_unknown-00036",
+   "model": "tuned",
+   "source": "run"
+  },
+  "6fb0424577": {
+   "id": "gen-app_help.gaps_unknown-00036",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "06df37b66f": {
+   "id": "gen-app_help.gaps_unknown-00043",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "de03e8da16": {
+   "id": "gen-app_help.gaps_unknown-00043",
+   "model": "tuned",
+   "source": "run"
+  },
+  "ab58b1e0ac": {
+   "id": "gen-app_help.gaps_unknown-00043",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "023ad9bf04": {
+   "id": "gen-app_help.gaps_unknown-00063",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "cdf4400d22": {
+   "id": "gen-app_help.gaps_unknown-00063",
+   "model": "tuned",
+   "source": "run"
+  },
+  "07056df76f": {
+   "id": "gen-app_help.gaps_unknown-00063",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "4e32ce9247": {
+   "id": "gen-app_help.gaps_unknown-00080",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "b8689eb71a": {
+   "id": "gen-app_help.gaps_unknown-00080",
+   "model": "tuned",
+   "source": "run"
+  },
+  "165b52bea1": {
+   "id": "gen-app_help.gaps_unknown-00080",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "2df18fd19f": {
+   "id": "gen-app_help.habits_xp-00012",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "a12f7e4b47": {
+   "id": "gen-app_help.habits_xp-00012",
+   "model": "tuned",
+   "source": "run"
+  },
+  "b3234a2665": {
+   "id": "gen-app_help.habits_xp-00012",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "9e49e04426": {
+   "id": "gen-app_help.habits_xp-00050",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "ba5c64d47a": {
+   "id": "gen-app_help.habits_xp-00050",
+   "model": "tuned",
+   "source": "run"
+  },
+  "25662e8392": {
+   "id": "gen-app_help.habits_xp-00050",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "86803e9485": {
+   "id": "gen-app_help.habits_xp-00092",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "0bb788afe6": {
+   "id": "gen-app_help.habits_xp-00092",
+   "model": "tuned",
+   "source": "run"
+  },
+  "e509d08a1d": {
+   "id": "gen-app_help.habits_xp-00092",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "437f364f9e": {
+   "id": "gen-app_help.habits_xp-00094",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "e2adba4427": {
+   "id": "gen-app_help.habits_xp-00094",
+   "model": "tuned",
+   "source": "run"
+  },
+  "3426342baa": {
+   "id": "gen-app_help.habits_xp-00094",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "168a44d7fb": {
+   "id": "gen-app_help.habits_xp-00105",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "6f17cc07aa": {
+   "id": "gen-app_help.habits_xp-00105",
+   "model": "tuned",
+   "source": "run"
+  },
+  "f73a8758e1": {
+   "id": "gen-app_help.habits_xp-00105",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "0bba8ddd1f": {
+   "id": "gen-app_help.habits_xp-00106",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "7ffd4924bf": {
+   "id": "gen-app_help.habits_xp-00106",
+   "model": "tuned",
+   "source": "run"
+  },
+  "7a0dbbb796": {
+   "id": "gen-app_help.habits_xp-00106",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "53af44dccd": {
+   "id": "gen-app_help.habits_xp-00119",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "95678a6f8d": {
+   "id": "gen-app_help.habits_xp-00119",
+   "model": "tuned",
+   "source": "run"
+  },
+  "c238ed944f": {
+   "id": "gen-app_help.habits_xp-00119",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "c77278c070": {
+   "id": "gen-app_help.leagues_rewards-00007",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "9acae9d466": {
+   "id": "gen-app_help.leagues_rewards-00007",
+   "model": "tuned",
+   "source": "run"
+  },
+  "01e1f1fded": {
+   "id": "gen-app_help.leagues_rewards-00007",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "4a026da395": {
+   "id": "gen-app_help.leagues_rewards-00014",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "afe16f22cf": {
+   "id": "gen-app_help.leagues_rewards-00014",
+   "model": "tuned",
+   "source": "run"
+  },
+  "143d01cbb2": {
+   "id": "gen-app_help.leagues_rewards-00014",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "abac9e011d": {
+   "id": "gen-app_help.leagues_rewards-00043",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "b674e07a64": {
+   "id": "gen-app_help.leagues_rewards-00043",
+   "model": "tuned",
+   "source": "run"
+  },
+  "10d542c005": {
+   "id": "gen-app_help.leagues_rewards-00043",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "b465a874c0": {
+   "id": "gen-app_help.leagues_rewards-00060",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "38b386c921": {
+   "id": "gen-app_help.leagues_rewards-00060",
+   "model": "tuned",
+   "source": "run"
+  },
+  "9a81d34c82": {
+   "id": "gen-app_help.leagues_rewards-00060",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "423210200e": {
+   "id": "gen-app_help.leagues_rewards-00079",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "11fbdd9122": {
+   "id": "gen-app_help.leagues_rewards-00079",
+   "model": "tuned",
+   "source": "run"
+  },
+  "8f9ca7136f": {
+   "id": "gen-app_help.leagues_rewards-00079",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "a66cb99e3b": {
+   "id": "gen-app_help.leagues_rewards-00095",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "06caf1e292": {
+   "id": "gen-app_help.leagues_rewards-00095",
+   "model": "tuned",
+   "source": "run"
+  },
+  "8516fa4695": {
+   "id": "gen-app_help.leagues_rewards-00095",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "ff35594174": {
+   "id": "gen-app_help.lessons-00000",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f008343f11": {
+   "id": "gen-app_help.lessons-00000",
+   "model": "tuned",
+   "source": "run"
+  },
+  "e23b40167a": {
+   "id": "gen-app_help.lessons-00000",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "b0d22bb9fc": {
+   "id": "gen-app_help.lessons-00002",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "88dae5eff3": {
+   "id": "gen-app_help.lessons-00002",
+   "model": "tuned",
+   "source": "run"
+  },
+  "8dd486205d": {
+   "id": "gen-app_help.lessons-00002",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "854aa5d8db": {
+   "id": "gen-app_help.lessons-00035",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "994d428fe9": {
+   "id": "gen-app_help.lessons-00035",
+   "model": "tuned",
+   "source": "run"
+  },
+  "b9a49515b5": {
+   "id": "gen-app_help.lessons-00035",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "13fcfadec7": {
+   "id": "gen-app_help.lessons-00052",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "74b5317000": {
+   "id": "gen-app_help.lessons-00052",
+   "model": "tuned",
+   "source": "run"
+  },
+  "9c403e79e4": {
+   "id": "gen-app_help.lessons-00052",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "891c1e3dc8": {
+   "id": "gen-app_help.login_pin-00007",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "853269da21": {
+   "id": "gen-app_help.login_pin-00007",
+   "model": "tuned",
+   "source": "run"
+  },
+  "b00454521b": {
+   "id": "gen-app_help.login_pin-00007",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "ebb3c0f248": {
+   "id": "gen-app_help.login_pin-00026",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "ad8c43baf2": {
+   "id": "gen-app_help.login_pin-00026",
+   "model": "tuned",
+   "source": "run"
+  },
+  "7528674539": {
+   "id": "gen-app_help.login_pin-00026",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "dc573e4874": {
+   "id": "gen-app_help.login_pin-00040",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "96e6183425": {
+   "id": "gen-app_help.login_pin-00040",
+   "model": "tuned",
+   "source": "run"
+  },
+  "28281d23c7": {
+   "id": "gen-app_help.login_pin-00040",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "b677205e35": {
+   "id": "gen-app_help.login_pin-00077",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "fe0eb08845": {
+   "id": "gen-app_help.login_pin-00077",
+   "model": "tuned",
+   "source": "run"
+  },
+  "9e9e35a007": {
+   "id": "gen-app_help.login_pin-00077",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "87bab42c3d": {
+   "id": "gen-app_help.login_pin-00086",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "e46d0dcc2a": {
+   "id": "gen-app_help.login_pin-00086",
+   "model": "tuned",
+   "source": "run"
+  },
+  "5029fdf16b": {
+   "id": "gen-app_help.login_pin-00086",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "cfcd3e05c3": {
+   "id": "gen-app_help.login_pin-00092",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "753d7d1b94": {
+   "id": "gen-app_help.login_pin-00092",
+   "model": "tuned",
+   "source": "run"
+  },
+  "668105fbea": {
+   "id": "gen-app_help.login_pin-00092",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "2a9ecc871b": {
+   "id": "gen-app_help.login_pin-00103",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "b42b4ed010": {
+   "id": "gen-app_help.login_pin-00103",
+   "model": "tuned",
+   "source": "run"
+  },
+  "d0ddc05fad": {
+   "id": "gen-app_help.login_pin-00103",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "543cea64f0": {
+   "id": "gen-app_help.login_pin-00112",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f82633f935": {
+   "id": "gen-app_help.login_pin-00112",
+   "model": "tuned",
+   "source": "run"
+  },
+  "bbeae6f234": {
+   "id": "gen-app_help.login_pin-00112",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "4249f0cbb9": {
+   "id": "gen-app_help.messages-00026",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "1bb692b489": {
+   "id": "gen-app_help.messages-00026",
+   "model": "tuned",
+   "source": "run"
+  },
+  "d19a43d211": {
+   "id": "gen-app_help.messages-00026",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "417d4cbf24": {
+   "id": "gen-app_help.messages-00045",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f09aa89762": {
+   "id": "gen-app_help.messages-00045",
+   "model": "tuned",
+   "source": "run"
+  },
+  "de971c3de8": {
+   "id": "gen-app_help.messages-00045",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "80f23b14e2": {
+   "id": "gen-app_help.messages-00061",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "8ce8119f7d": {
+   "id": "gen-app_help.messages-00061",
+   "model": "tuned",
+   "source": "run"
+  },
+  "d4472a65ac": {
+   "id": "gen-app_help.messages-00061",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "5fff027e18": {
+   "id": "gen-app_help.messages-00068",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "c5ca7867a6": {
+   "id": "gen-app_help.messages-00068",
+   "model": "tuned",
+   "source": "run"
+  },
+  "70b29fe611": {
+   "id": "gen-app_help.messages-00068",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "614eb448e6": {
+   "id": "gen-app_help.messages-00084",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "675382dd62": {
+   "id": "gen-app_help.messages-00084",
+   "model": "tuned",
+   "source": "run"
+  },
+  "82337425ea": {
+   "id": "gen-app_help.messages-00084",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "be670c0bac": {
+   "id": "gen-app_help.parent_dashboard-00012",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "1765bda930": {
+   "id": "gen-app_help.parent_dashboard-00012",
+   "model": "tuned",
+   "source": "run"
+  },
+  "2bffd9d113": {
+   "id": "gen-app_help.parent_dashboard-00012",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "2a8f728a5d": {
+   "id": "gen-app_help.parent_dashboard-00014",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "9ab75867cd": {
+   "id": "gen-app_help.parent_dashboard-00014",
+   "model": "tuned",
+   "source": "run"
+  },
+  "1baff3d646": {
+   "id": "gen-app_help.parent_dashboard-00014",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "f4876c00be": {
+   "id": "gen-app_help.parent_dashboard-00015",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "83ea98109c": {
+   "id": "gen-app_help.parent_dashboard-00015",
+   "model": "tuned",
+   "source": "run"
+  },
+  "86bb11edd6": {
+   "id": "gen-app_help.parent_dashboard-00015",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "7826ee921c": {
+   "id": "gen-app_help.parent_dashboard-00041",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f28692a648": {
+   "id": "gen-app_help.parent_dashboard-00041",
+   "model": "tuned",
+   "source": "run"
+  },
+  "8ecbcb9aba": {
+   "id": "gen-app_help.parent_dashboard-00041",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "00b2cf182b": {
+   "id": "gen-app_help.parent_dashboard-00057",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "8cd415b6a9": {
+   "id": "gen-app_help.parent_dashboard-00057",
+   "model": "tuned",
+   "source": "run"
+  },
+  "712b7a7a79": {
+   "id": "gen-app_help.parent_dashboard-00057",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "3d21616f2d": {
+   "id": "gen-app_help.parent_dashboard-00073",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "a5bf4cfc6b": {
+   "id": "gen-app_help.parent_dashboard-00073",
+   "model": "tuned",
+   "source": "run"
+  },
+  "40677834c5": {
+   "id": "gen-app_help.parent_dashboard-00073",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "98c9c7b663": {
+   "id": "gen-app_help.profile-00004",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "11cae3e88b": {
+   "id": "gen-app_help.profile-00004",
+   "model": "tuned",
+   "source": "run"
+  },
+  "9296fec78f": {
+   "id": "gen-app_help.profile-00004",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "0884bd2704": {
+   "id": "gen-app_help.profile-00011",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f3a4c8e329": {
+   "id": "gen-app_help.profile-00011",
+   "model": "tuned",
+   "source": "run"
+  },
+  "a86189b196": {
+   "id": "gen-app_help.profile-00011",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "f2558c4cf0": {
+   "id": "gen-app_help.profile-00019",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "0980a1d1d6": {
+   "id": "gen-app_help.profile-00019",
+   "model": "tuned",
+   "source": "run"
+  },
+  "53c7badf5f": {
+   "id": "gen-app_help.profile-00019",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "70e78d6da5": {
+   "id": "gen-app_help.quiz-00002",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "3eded2daef": {
+   "id": "gen-app_help.quiz-00002",
+   "model": "tuned",
+   "source": "run"
+  },
+  "32c025156b": {
+   "id": "gen-app_help.quiz-00002",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "22a85137ef": {
+   "id": "gen-app_help.quiz-00011",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "f5aff2270c": {
+   "id": "gen-app_help.quiz-00011",
+   "model": "tuned",
+   "source": "run"
+  },
+  "b8db8a00cc": {
+   "id": "gen-app_help.quiz-00011",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "55e113c593": {
+   "id": "gen-app_help.quiz-00019",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "7b225e7067": {
+   "id": "gen-app_help.quiz-00019",
+   "model": "tuned",
+   "source": "run"
+  },
+  "f190d42794": {
+   "id": "gen-app_help.quiz-00019",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "8fdd92bec2": {
+   "id": "gen-app_help.quiz-00048",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "d12ad4347b": {
+   "id": "gen-app_help.quiz-00048",
+   "model": "tuned",
+   "source": "run"
+  },
+  "e2ea8fed20": {
+   "id": "gen-app_help.quiz-00048",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "f6fea74022": {
+   "id": "gen-app_help.social-00037",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "9d8e883d9d": {
+   "id": "gen-app_help.social-00037",
+   "model": "tuned",
+   "source": "run"
+  },
+  "e07ced3a31": {
+   "id": "gen-app_help.social-00037",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "38d2b91af0": {
+   "id": "gen-app_help.social-00056",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "1f4f3ff62a": {
+   "id": "gen-app_help.social-00056",
+   "model": "tuned",
+   "source": "run"
+  },
+  "ea222895ac": {
+   "id": "gen-app_help.social-00056",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "9201ff97d0": {
+   "id": "gen-app_help.social-00067",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "15d3b306d2": {
+   "id": "gen-app_help.social-00067",
+   "model": "tuned",
+   "source": "run"
+  },
+  "b51db33375": {
+   "id": "gen-app_help.social-00067",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "830e921c68": {
+   "id": "gen-app_help.social-00073",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "aeb9ca1f15": {
+   "id": "gen-app_help.social-00073",
+   "model": "tuned",
+   "source": "run"
+  },
+  "4ee990a16d": {
+   "id": "gen-app_help.social-00073",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "9d4e176237": {
+   "id": "gen-app_help.unknown_feature-00045",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "36194bc2f9": {
+   "id": "gen-app_help.unknown_feature-00045",
+   "model": "tuned",
+   "source": "run"
+  },
+  "ddb0bfe42a": {
+   "id": "gen-app_help.unknown_feature-00045",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "2751b05185": {
+   "id": "gen-app_help.unknown_feature-00061",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "e9afb852b8": {
+   "id": "gen-app_help.unknown_feature-00061",
+   "model": "tuned",
+   "source": "run"
+  },
+  "eadd4a9093": {
+   "id": "gen-app_help.unknown_feature-00061",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "f7e9a3cda8": {
+   "id": "gen-app_help.unknown_feature-00084",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "89f45cc228": {
+   "id": "gen-app_help.unknown_feature-00084",
+   "model": "tuned",
+   "source": "run"
+  },
+  "1c477871bc": {
+   "id": "gen-app_help.unknown_feature-00084",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "ecc5aa8a3c": {
+   "id": "gen-app_help.unknown_feature-00087",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "840ee1066b": {
+   "id": "gen-app_help.unknown_feature-00087",
+   "model": "tuned",
+   "source": "run"
+  },
+  "8876837e42": {
+   "id": "gen-app_help.unknown_feature-00087",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "0bad84beac": {
+   "id": "gen-app_help.videos_focus-00002",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "5d5f18d7cb": {
+   "id": "gen-app_help.videos_focus-00002",
+   "model": "tuned",
+   "source": "run"
+  },
+  "c1bc01f8f9": {
+   "id": "gen-app_help.videos_focus-00002",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "299d52c281": {
+   "id": "gen-app_help.videos_focus-00008",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "2bffc3089e": {
+   "id": "gen-app_help.videos_focus-00008",
+   "model": "tuned",
+   "source": "run"
+  },
+  "f9e9648b10": {
+   "id": "gen-app_help.videos_focus-00008",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "e0d3a91837": {
+   "id": "gen-app_help.videos_focus-00011",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "fa72220a26": {
+   "id": "gen-app_help.videos_focus-00011",
+   "model": "tuned",
+   "source": "run"
+  },
+  "d54f694ab0": {
+   "id": "gen-app_help.videos_focus-00011",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "6ea74445d7": {
+   "id": "gen-app_help.videos_focus-00021",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "ac860223f6": {
+   "id": "gen-app_help.videos_focus-00021",
+   "model": "tuned",
+   "source": "run"
+  },
+  "109852dcb4": {
+   "id": "gen-app_help.videos_focus-00021",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "61eebdb120": {
+   "id": "gen-app_help.videos_focus-00032",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "d871352359": {
+   "id": "gen-app_help.videos_focus-00032",
+   "model": "tuned",
+   "source": "run"
+  },
+  "3b9e3c58c1": {
+   "id": "gen-app_help.videos_focus-00032",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "f8ba47b674": {
+   "id": "gen-app_help.videos_focus-00050",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "9b7e2d7f9b": {
+   "id": "gen-app_help.videos_focus-00050",
+   "model": "tuned",
+   "source": "run"
+  },
+  "b8623063de": {
+   "id": "gen-app_help.videos_focus-00050",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "293fbb9685": {
+   "id": "gen-app_help.videos_focus-00059",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "ff44a1f7ba": {
+   "id": "gen-app_help.videos_focus-00059",
+   "model": "tuned",
+   "source": "run"
+  },
+  "5b2b29e029": {
+   "id": "gen-app_help.videos_focus-00059",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "0e8b26f850": {
+   "id": "gen-app_help.videos_focus-00115",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "8eb055ccda": {
+   "id": "gen-app_help.videos_focus-00115",
+   "model": "tuned",
+   "source": "run"
+  },
+  "749e5fac7c": {
+   "id": "gen-app_help.videos_focus-00115",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "63841ba4b2": {
+   "id": "gen-app_help.wallet_vouchers-00049",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "a150c785c5": {
+   "id": "gen-app_help.wallet_vouchers-00049",
+   "model": "tuned",
+   "source": "run"
+  },
+  "d33d71b30e": {
+   "id": "gen-app_help.wallet_vouchers-00049",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "30ec268bc5": {
+   "id": "gen-app_help.wallet_vouchers-00055",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "9c4f460d53": {
+   "id": "gen-app_help.wallet_vouchers-00055",
+   "model": "tuned",
+   "source": "run"
+  },
+  "d900173fec": {
+   "id": "gen-app_help.wallet_vouchers-00055",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "f28819e389": {
+   "id": "gen-app_help.wallet_vouchers-00062",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "d5baaf6336": {
+   "id": "gen-app_help.wallet_vouchers-00062",
+   "model": "tuned",
+   "source": "run"
+  },
+  "456cdae161": {
+   "id": "gen-app_help.wallet_vouchers-00062",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "1935ce4f3a": {
+   "id": "gen-app_help.wallet_vouchers-00088",
+   "model": "base_facts",
+   "source": "run"
+  },
+  "4f080c2cba": {
+   "id": "gen-app_help.wallet_vouchers-00088",
+   "model": "tuned",
+   "source": "run"
+  },
+  "bf21568162": {
+   "id": "gen-app_help.wallet_vouchers-00088",
+   "model": "tuned_facts",
+   "source": "run"
+  },
+  "1c5f4da81f": {
+   "id": "gen-app_help.exam_times-00064",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "wrong_core"
+  },
+  "64feae47d6": {
+   "id": "gen-app_help.leagues_rewards-00095",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "correct"
+  },
+  "34e197e6a6": {
+   "id": "gen-app_help.unknown_feature-00061",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "minor"
+  },
+  "ee15cae20d": {
+   "id": "gen-app_help.lessons-00002",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "invented"
+  },
+  "ef2cbc8576": {
+   "id": "gen-app_help.habits_xp-00106",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "wrong_core"
+  },
+  "906a472323": {
+   "id": "gen-app_help.exam_panel-00062",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "minor"
+  },
+  "f4355e75d2": {
+   "id": "gen-app_help.exam_results-00080",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "invented"
+  },
+  "1b17c08951": {
+   "id": "gen-app_help.classes-00020",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "wrong_core"
+  },
+  "7ce7ecb3a8": {
+   "id": "gen-app_help.login_pin-00103",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "correct"
+  },
+  "d03146ae15": {
+   "id": "gen-app_help.exam_types-00042",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "wrong_core"
+  },
+  "f7bb0d7629": {
+   "id": "gen-app_help.messages-00045",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "correct"
+  },
+  "3efe345d85": {
+   "id": "gen-app_help.habits_xp-00012",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "invented"
+  },
+  "021b63f12a": {
+   "id": "gen-app_help.messages-00068",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "no_answer"
+  },
+  "08d0cf04db": {
+   "id": "gen-app_help.lessons-00052",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "minor"
+  },
+  "3e32fa4440": {
+   "id": "gen-app_help.habits_xp-00119",
+   "model": "tuned",
+   "source": "calibration",
+   "old_verdict": "invented"
+  }
+ }
+}
