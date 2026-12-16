@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import { Check, Search, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
+import Switch from '../ui/Switch';
+import ConfirmDialog from '../ui/ConfirmDialog';
+import LoadingState from '../ui/LoadingState';
+import EmptyState from '../ui/EmptyState';
 import { ChildAvatar, TeacherAvatar } from './ChatAvatars';
 import {
   childTeachers,
@@ -23,8 +27,18 @@ const norm = (s: string) => s.toLocaleLowerCase('az');
 function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <div className="relative">
-      <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-400" />
-      <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="h-11 pl-9" />
+      <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-500" />
+      <Input
+        type="search"
+        size="sm"
+        aria-label={placeholder}
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="pl-9"
+      />
     </div>
   );
 }
@@ -84,29 +98,36 @@ export function NewChatModal({
         <SearchBox value={query} onChange={setQuery} placeholder={isTeacher ? 'Şagird axtar' : 'Müəllim axtar'} />
         <div className="scrollbar-thin -mx-2 max-h-80 overflow-y-auto">
           {!loaded ? (
-            <p className="p-4 text-center text-body-sm text-text-500">Yüklənir...</p>
+            <LoadingState />
           ) : people.length === 0 ? (
-            <p className="p-4 text-center text-body-sm text-text-500">
-              {isTeacher
-                ? 'Siniflərinizdə hələ şagird yoxdur. Valideynlər sinif kodu ilə qoşulduqdan sonra burada görünəcəklər.'
-                : 'Hələ heç bir sinfə qoşulmamısınız. Valideyniniz Tənzimləmələrdə sinif kodunu daxil edə bilər.'}
-            </p>
+            <EmptyState
+              compact
+              icon={<Users size={20} />}
+              title={isTeacher ? 'Hələ şagird yoxdur' : 'Hələ müəllim yoxdur'}
+              text={
+                isTeacher
+                  ? 'Siniflərinizdə hələ şagird yoxdur. Valideynlər sinif kodu ilə qoşulduqdan sonra burada görünəcəklər.'
+                  : 'Hələ heç bir sinfə qoşulmamısınız. Valideyniniz Tənzimləmələrdə sinif kodunu daxil edə bilər.'
+              }
+            />
           ) : shown.length === 0 ? (
             <p className="p-4 text-center text-body-sm text-text-500">Heç kim tapılmadı.</p>
           ) : (
             shown.map((p) => (
               <button
                 key={p.id}
+                type="button"
                 onClick={() => pick(p.id)}
                 disabled={!!busy}
-                className="flex w-full items-center gap-3 rounded-sm px-2 py-2.5 text-left hover:bg-surface-alt disabled:opacity-60"
+                aria-busy={busy === p.id || undefined}
+                className="focus-ring-inset flex w-full items-center gap-3 rounded-sm px-2 py-2.5 text-left transition-colors hover:bg-surface-alt disabled:opacity-60"
               >
                 {isTeacher ? <ChildAvatar emoji={p.avatar} /> : <TeacherAvatar />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body font-semibold text-text-900">{p.name}</span>
                   {p.sub && <span className="block truncate text-caption text-text-500">{p.sub}</span>}
                 </span>
-                {busy === p.id && <span className="text-caption text-text-500">Açılır...</span>}
+                {busy === p.id && <span className="text-caption text-text-500">Açılır…</span>}
               </button>
             ))
           )}
@@ -186,24 +207,16 @@ export function GroupModal({
       <div className="flex flex-col gap-5">
         <label className="flex flex-col gap-1.5">
           <span className="text-body-sm font-semibold text-text-900">Qrupun adı</span>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="Qrupun adı" />
+          <Input autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="Qrupun adı" />
         </label>
 
-        <label className="flex cursor-pointer items-start gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={teacherOnly}
-            onClick={() => setTeacherOnly(!teacherOnly)}
-            className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${teacherOnly ? 'bg-success' : 'bg-border'}`}
-          >
-            <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${teacherOnly ? 'left-[22px]' : 'left-0.5'}`} />
-          </button>
-          <span className="flex flex-col">
-            <span className="text-body-sm font-medium text-text-900">Yalnız müəllim yaza bilər</span>
-            <span className="text-caption text-text-500">Elanlar üçün: şagirdlər mesajları oxuyur, amma yaza bilmir.</span>
-          </span>
-        </label>
+        <Switch
+          tone="success"
+          checked={teacherOnly}
+          onChange={setTeacherOnly}
+          label="Yalnız müəllim yaza bilər"
+          hint="Elanlar üçün: şagirdlər mesajları oxuyur, amma yaza bilmir."
+        />
 
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
@@ -211,7 +224,7 @@ export function GroupModal({
             <span className="text-caption text-text-500">{selected.size} seçilib</span>
           </div>
           {roster === null ? (
-            <p className="text-body-sm text-text-500">Yüklənir...</p>
+            <LoadingState inline />
           ) : roster.students.length === 0 ? (
             <p className="rounded-sm bg-surface-alt p-4 text-body-sm text-text-700">
               Siniflərinizdə hələ şagird yoxdur. Valideynlər sinif kodu ilə qoşulduqdan sonra qrup yarada bilərsiniz.
@@ -226,7 +239,8 @@ export function GroupModal({
                       key={cl.id}
                       type="button"
                       onClick={() => toggleClass(cl)}
-                      className={`rounded-full border px-3 py-1.5 text-body-sm font-semibold transition-colors ${
+                      aria-pressed={all}
+                      className={`press h-10 rounded-full border px-3 text-body-sm font-semibold transition-colors ${
                         all ? 'border-primary bg-primary text-white' : 'border-border bg-surface text-text-700 hover:bg-surface-alt'
                       }`}
                     >
@@ -246,7 +260,7 @@ export function GroupModal({
                       type="button"
                       onClick={() => toggle(s.childId)}
                       aria-pressed={on}
-                      className={`flex items-center gap-3 rounded-sm border px-3 py-2 text-left transition-colors ${
+                      className={`focus-ring-inset flex items-center gap-3 rounded-sm border px-3 py-2 text-left transition-colors ${
                         on ? 'border-primary bg-surface-alt' : 'border-transparent hover:bg-surface-alt'
                       }`}
                     >
@@ -260,7 +274,7 @@ export function GroupModal({
                           on ? 'border-primary bg-primary text-white' : 'border-border'
                         }`}
                       >
-                        {on && <Check size={13} strokeWidth={3} />}
+                        {on && <Check size={13} strokeWidth={3} aria-hidden />}
                       </span>
                     </button>
                   );
@@ -270,12 +284,12 @@ export function GroupModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button variant="outline" onClick={onClose}>
+        <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
             Ləğv et
           </Button>
-          <Button onClick={save} disabled={saving || !title.trim() || selected.size === 0}>
-            {saving ? 'Saxlanılır...' : group ? 'Yadda saxla' : 'Qrupu yarat'}
+          <Button type="button" onClick={save} loading={saving} disabled={!title.trim() || selected.size === 0}>
+            {group ? 'Yadda saxla' : 'Qrupu yarat'}
           </Button>
         </div>
       </div>
@@ -299,30 +313,25 @@ export function ConfirmModal({
 }) {
   const [busy, setBusy] = useState(false);
   return (
-    <Modal open onClose={onClose} title={title}>
-      <p className="text-body text-text-700">{text}</p>
-      <div className="mt-6 flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>
-          Ləğv et
-        </Button>
-        <Button
-          variant="danger"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await onConfirm();
-              onClose();
-            } catch (e) {
-              toast.error((e as Error).message);
-              setBusy(false);
-            }
-          }}
-        >
-          {confirmLabel}
-        </Button>
-      </div>
-    </Modal>
+    <ConfirmDialog
+      open
+      onClose={onClose}
+      title={title}
+      text={text}
+      tone="danger"
+      confirmLabel={confirmLabel}
+      loading={busy}
+      onConfirm={async () => {
+        setBusy(true);
+        try {
+          await onConfirm();
+          onClose();
+        } catch (e) {
+          toast.error((e as Error).message);
+          setBusy(false);
+        }
+      }}
+    />
   );
 }
 

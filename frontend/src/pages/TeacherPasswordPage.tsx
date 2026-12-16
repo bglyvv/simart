@@ -54,8 +54,8 @@ export default function TeacherPasswordPage() {
             <Field label="Yeni şifrə (təkrar)">
               <Input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" />
             </Field>
-            <Button type="submit" disabled={saving || !current || next.length < 8}>
-              {saving ? 'Saxlanılır...' : 'Şifrəni dəyiş'}
+            <Button type="submit" loading={saving} disabled={!current || next.length < 8}>
+              Şifrəni dəyiş
             </Button>
           </form>
         </Card>

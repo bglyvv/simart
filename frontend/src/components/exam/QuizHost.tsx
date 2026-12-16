@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import LogoMark from '../LogoMark';
 import BetaBanner from '../BetaBanner';
 import ConnectionBanner from '../ui/ConnectionBanner';
+import LoadingState from '../ui/LoadingState';
+import { DUR, EASE_OUT } from '../ui/motion';
 import TimeBar from './TimeBar';
 import { BombIntro, DoublePointsBadge } from './DoublePoints';
 import { useOnline } from '../../lib/useOnline';
@@ -45,10 +47,10 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
   }
 
   const joinUrl = state ? `${window.location.origin}/quiz/${state.pin}` : '';
-  const btn = 'flex items-center gap-2 rounded-xl px-6 py-3 text-lg font-bold transition-transform active:scale-95 disabled:opacity-50';
+  const btn = 'press-deep flex items-center gap-2 rounded-xl px-6 py-3 text-lg font-bold disabled:opacity-50';
 
   return (
-    <div className="flex min-h-screen flex-col bg-grad-focus text-white">
+    <div className="flex min-h-dvh flex-col bg-grad-focus text-white">
       <BetaBanner />
       <ConnectionBanner
         show={!gone && (!online || !connected)}
@@ -56,20 +58,30 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
       />
       <header className="flex items-center justify-between gap-4 px-6 py-4">
         <div className="flex items-center gap-4">
-          <button onClick={() => navigate(backPath)} aria-label="Geri" className="flex size-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
-            <ArrowLeft size={18} />
+          <button
+            type="button"
+            onClick={() => navigate(backPath)}
+            aria-label="Geri"
+            className="press flex size-11 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
+          >
+            <ArrowLeft size={18} aria-hidden />
           </button>
           <LogoMark height={28} variant="dark" />
           {state && <span className="hidden font-display text-lg font-semibold sm:inline">{state.title}</span>}
         </div>
         {state && state.phase !== 'ended' && (
           <div className="flex items-center gap-4">
-            <span className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 font-bold">
-              <Users size={16} /> {state.playerCount}
+            <span className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 font-bold tabular-nums" aria-label={`${state.playerCount} oyunçu`}>
+              <Users size={16} aria-hidden /> {state.playerCount}
             </span>
             <span className="rounded-full bg-white px-4 py-2 font-mono text-lg font-bold tracking-widest text-text-900">PIN {state.pin}</span>
-            <button onClick={() => act('end')} disabled={busy} className="flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-body-sm font-semibold hover:bg-white/20">
-              <Square size={14} /> Bitir
+            <button
+              type="button"
+              onClick={() => act('end')}
+              disabled={busy}
+              className="press flex h-11 items-center gap-1.5 rounded-full bg-white/10 px-4 text-body-sm font-semibold transition-colors hover:bg-white/20 disabled:opacity-50"
+            >
+              <Square size={14} aria-hidden /> Bitir
             </button>
           </div>
         )}
@@ -79,12 +91,12 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
         {gone ? (
           <div className="text-center">
             <p className="text-2xl font-bold">Bu oyun artıq yoxdur.</p>
-            <button onClick={() => navigate(backPath)} className={`${btn} mx-auto mt-6 bg-white text-text-900`}>
+            <button type="button" onClick={() => navigate(backPath)} className={`${btn} mx-auto mt-6 bg-white text-text-900`}>
               Panelə qayıt
             </button>
           </div>
         ) : !state ? (
-          <p className="text-xl text-white/70">Yüklənir...</p>
+          <LoadingState className="text-lg text-white/80!" />
         ) : state.phase === 'lobby' ? (
           <div className="flex w-full max-w-5xl flex-col items-center gap-8 lg:flex-row lg:items-start">
             <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-6 text-text-900 shadow-float">
@@ -103,17 +115,23 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
               </p>
               <div className="flex min-h-24 flex-wrap content-start gap-2">
                 {state.players.length === 0 ? (
-                  <p className="text-white/50">Oyunçular gözlənilir...</p>
+                  <p className="text-white/70">Oyunçular gözlənilir…</p>
                 ) : (
                   state.players.map((p) => (
-                    <motion.span key={p} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full bg-white/15 px-4 py-2 text-lg font-semibold">
+                    <motion.span
+                      key={p}
+                      initial={{ scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: DUR.pop, ease: EASE_OUT }}
+                      className="rounded-full bg-white/15 px-4 py-2 text-lg font-semibold"
+                    >
                       {p}
                     </motion.span>
                   ))
                 )}
               </div>
-              <button onClick={() => act('start')} disabled={busy || state.playerCount === 0} className={`${btn} self-start bg-white text-text-900`}>
-                <Play size={20} /> Başlat
+              <button type="button" onClick={() => act('start')} disabled={busy || state.playerCount === 0} className={`${btn} self-start bg-white text-text-900`}>
+                <Play size={20} aria-hidden /> Başlat
               </button>
             </div>
           </div>
@@ -132,7 +150,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                 {state.question?.doublePoints && <DoublePointsBadge key={`dpb-${state.questionIndex}`} />}
               </span>
               {state.phase === 'question' && (
-                <span className="text-lg font-semibold">
+                <span className="text-lg font-semibold tabular-nums">
                   {state.answeredCount} / {state.playerCount} cavab verib
                 </span>
               )}
@@ -140,7 +158,9 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
             <div className="flex items-center gap-6 rounded-3xl bg-white p-6 text-text-900 shadow-float sm:p-8">
               <h2 className="flex-1 font-display text-2xl font-bold sm:text-4xl">{state.question?.text}</h2>
               {state.phase === 'question' && (
-                <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-primary text-3xl font-black text-white">{seconds}</span>
+                <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-primary text-3xl font-black text-white tabular-nums" role="timer" aria-label={`${seconds} saniyə qalıb`}>
+                  {seconds}
+                </span>
               )}
             </div>
             {state.phase === 'question' && state.question && (
@@ -166,8 +186,8 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                     <span className="flex-1">{o.text}</span>
                     {revealed && (
                       <span className="flex items-center gap-2">
-                        {marks && o.correct && <Check size={26} />}
-                        <span className="rounded-full bg-black/25 px-3 py-1 text-base">{count}</span>
+                        {marks && o.correct && <Check size={26} aria-label="Düzgün cavab" />}
+                        <span className="rounded-full bg-black/25 px-3 py-1 text-base tabular-nums">{count}</span>
                       </span>
                     )}
                     {revealed && <span className="absolute inset-x-0 bottom-0 h-1.5 bg-white/60" style={{ width: `${(count / max) * 100}%` }} />}
@@ -177,14 +197,14 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
             </div>
             <div className="flex flex-col items-center gap-5">
               {state.phase === 'question' ? (
-                <button onClick={() => act('reveal')} disabled={busy} className={`${btn} bg-white text-text-900`}>
+                <button type="button" onClick={() => act('reveal')} disabled={busy} className={`${btn} bg-white text-text-900`}>
                   Cavabları göstər
                 </button>
               ) : (
                 <>
                   {state.resultsHidden && (
                     <p className="flex items-center gap-2 rounded-full bg-white/10 px-5 py-2 text-white/85">
-                      <EyeOff size={16} /> Düzgün cavablar və xallar sonda göstəriləcək
+                      <EyeOff size={16} aria-hidden /> Düzgün cavablar və xallar sonda göstəriləcək
                     </p>
                   )}
                   {state.leaderboard.length > 0 && (
@@ -193,18 +213,18 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                         <div key={r.nickname} className="flex items-center gap-3 py-1.5 text-lg">
                           <span className="w-8 text-center font-bold">{MEDALS[r.rank - 1] ?? r.rank}</span>
                           <span className="flex-1 font-semibold">{r.nickname}</span>
-                          <span className="font-mono">{r.score}</span>
+                          <span className="font-mono tabular-nums">{r.score}</span>
                         </div>
                       ))}
                     </div>
                   )}
                   {state.autoAdvance && (
-                    <p className="text-white/80">
+                    <p className="text-white/80 tabular-nums">
                       {state.questionIndex + 1 < state.questionCount ? 'Növbəti sual' : 'Nəticələr'} {nextSeconds} saniyəyə başlayır…
                     </p>
                   )}
-                  <button onClick={() => act('next')} disabled={busy} className={`${btn} bg-white text-text-900`}>
-                    <SkipForward size={20} /> {state.questionIndex + 1 < state.questionCount ? 'Növbəti sual' : 'Nəticələr'}
+                  <button type="button" onClick={() => act('next')} disabled={busy} className={`${btn} bg-white text-text-900`}>
+                    <SkipForward size={20} aria-hidden /> {state.questionIndex + 1 < state.questionCount ? 'Növbəti sual' : 'Nəticələr'}
                   </button>
                 </>
               )}
@@ -216,10 +236,14 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
             <p className="text-lg text-white/80">
               {state.playerCount} oyunçu iştirak etdi. Nəticələr və düzgün cavablar hələ gizlidir — hazır olanda elan edin.
             </p>
-            <button onClick={() => act('release')} disabled={busy} className={`${btn} bg-white text-text-900`}>
-              <Megaphone size={20} /> Nəticələri elan et
+            <button type="button" onClick={() => act('release')} disabled={busy} className={`${btn} bg-white text-text-900`}>
+              <Megaphone size={20} aria-hidden /> Nəticələri elan et
             </button>
-            <button onClick={() => navigate(backPath)} className="text-body-sm font-semibold text-white/70 hover:text-white">
+            <button
+              type="button"
+              onClick={() => navigate(backPath)}
+              className="h-11 rounded-sm px-3 text-body-sm font-semibold text-white/80 transition-colors hover:text-white"
+            >
               Panelə qayıt
             </button>
           </div>
@@ -235,7 +259,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                   <motion.div key={r.nickname} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 * (2 - idx) }} className="flex w-28 flex-col items-center gap-2 sm:w-36">
                     <span className="text-4xl">{MEDALS[r.rank - 1] ?? r.rank}</span>
                     <span className="max-w-full truncate text-lg font-bold">{r.nickname}</span>
-                    <span className="font-mono text-white/80">{r.score}</span>
+                    <span className="font-mono text-white/80 tabular-nums">{r.score}</span>
                     <div className={`w-full rounded-t-2xl bg-white/20 ${heights[idx]}`} />
                   </motion.div>
                 );
@@ -247,7 +271,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                   <div key={r.nickname} className="flex items-center gap-3 py-1 text-body">
                     <span className="w-8 text-center">{r.rank}</span>
                     <span className="flex-1">{r.nickname}</span>
-                    <span className="font-mono">{r.score}</span>
+                    <span className="font-mono tabular-nums">{r.score}</span>
                   </div>
                 ))}
               </div>
@@ -267,7 +291,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                             key={o.id}
                             className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-body-sm ${o.correct ? 'bg-[#26890c] font-bold' : 'bg-white/10 text-white/70'}`}
                           >
-                            {o.correct && <Check size={14} />} {o.text} · {r.distribution[j] ?? 0}
+                            {o.correct && <Check size={14} aria-label="Düzgün" />} {o.text} · {r.distribution[j] ?? 0}
                           </span>
                         ))}
                       </div>
@@ -276,7 +300,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                 </ol>
               </div>
             )}
-            <button onClick={() => navigate(backPath)} className={`${btn} bg-white text-text-900`}>
+            <button type="button" onClick={() => navigate(backPath)} className={`${btn} bg-white text-text-900`}>
               Panelə qayıt
             </button>
           </div>

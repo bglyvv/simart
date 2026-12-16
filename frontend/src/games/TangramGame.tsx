@@ -52,7 +52,7 @@ export default function TangramGame({ onFinish, difficulty, seed }: GameProps) {
       <p className="mb-1 text-5xl">{current.emoji}</p>
       <p className="mb-1 font-display font-semibold text-text-900">{current.label}</p>
       <p className="mb-1 text-body-sm text-text-500">Hansı fiqurlar birləşəndə bu şəkli yaradır?</p>
-      <p className="mb-5 text-caption text-text-400">
+      <p className="mb-5 text-caption text-text-500">
         Şəkil {round + 1} / {rounds.length}
       </p>
 

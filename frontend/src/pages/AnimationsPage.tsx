@@ -5,6 +5,9 @@ import { toast } from 'sonner';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { XpPill, IconButton, NotificationBell, AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
+import Input from '../components/ui/Input';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
 import ThemeArt from '../components/illustrations/ThemeArt';
 import { useIsIllustratedTheme } from '../lib/useActiveTheme';
 import YoutubePlayer, { type YoutubePlayerHandle } from '../components/YoutubePlayer';
@@ -46,6 +49,7 @@ export default function AnimationsPage() {
   // The parent-only "Valideyn Bələdçisi" playlist lives on the Analitika panel instead.
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     let cancelled = false;
     fetchPlaylists('child')
@@ -59,7 +63,7 @@ export default function AnimationsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   // Real watch progress for a backend-synced child — merges in on top of
   // whatever's already in the local store (seedWatchedPct's static seed, or
@@ -255,9 +259,9 @@ export default function AnimationsPage() {
         onMenuClick={openMenu}
         actions={
           <>
-            <XpPill>⭐ {xp.toLocaleString('az-AZ')} XP</XpPill>
+            <XpPill><span className="tabular-nums">⭐ {xp.toLocaleString('az-AZ')} XP</span></XpPill>
             <NotificationBell />
-            <IconButton onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
+            <IconButton label="Tənzimləmələr" onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
             <AvatarButton />
           </>
         }
@@ -266,12 +270,13 @@ export default function AnimationsPage() {
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_340px]">
           <div className="flex min-w-0 flex-col gap-6">
-            <Card padding="none" className="overflow-hidden">
+            <Card padding="none" className="overflow-hidden" data-tour="videos-player">
               <div className="aspect-video bg-primary">
                 {activeVideo && !isPlaying && (
                   <button
+                    type="button"
                     onClick={() => setIsPlaying(true)}
-                    className="group relative size-full"
+                    className="group focus-ring-inset relative size-full"
                     aria-label={`${activeVideo.title} videosunu oynat`}
                   >
                     <img
@@ -306,7 +311,7 @@ export default function AnimationsPage() {
               <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="truncate text-body-sm font-bold text-text-900">{activeVideo?.title}</p>
-                  <p className="text-caption text-text-400">{activeVideo?.playlistTitle} · YouTube-da izlənilir</p>
+                  <p className="text-caption text-text-500">{activeVideo?.playlistTitle} · YouTube-da izlənilir</p>
                 </div>
                 {/* Real playback progress (YoutubePlayer's onProgress/onCompleted,
                     driven by the actual IFrame API position) — no more manual
@@ -316,24 +321,29 @@ export default function AnimationsPage() {
                     <Check size={16} /> Tamamlandı
                   </span>
                 ) : activeVideo && (watchedPct[activeVideo.youtubeId] ?? 0) > 0 ? (
-                  <span className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-surface-alt px-5 font-semibold text-text-400">
+                  <span className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-surface-alt px-5 font-semibold tabular-nums text-text-500">
                     İzlənilib: {Math.round(watchedPct[activeVideo.youtubeId])}%
                   </span>
                 ) : null}
               </div>
               <div className="flex flex-col gap-3 border-t border-border-soft p-5 sm:flex-row sm:items-center">
-                <input
+                <Input
+                  variant="bold"
+                  fullWidth={false}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && saveNote()}
                   placeholder={isPlaying ? data.noteInput.placeholder : 'Qeyd əlavə etmək üçün əvvəlcə videonu başladın'}
+                  aria-label="Dəqiqə qeydi"
+                  enterKeyHint="done"
                   disabled={!isPlaying}
-                  className="h-12 flex-1 rounded-xl border-2 border-border bg-surface px-4 text-body text-text-900 outline-none focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-w-0 flex-1"
                 />
                 <button
+                  type="button"
                   onClick={saveNote}
                   disabled={!isPlaying || !note.trim()}
-                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-white disabled:opacity-60"
+                  className="press flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Check size={16} /> Yadda Saxla
                 </button>
@@ -344,15 +354,16 @@ export default function AnimationsPage() {
               <h3 className="mb-4 font-display font-semibold text-text-900">Mənim Dəqiqə Qeydlərim</h3>
               <div className="flex flex-col gap-3">
                 {notesForActiveVideo.length === 0 && (
-                  <p className="text-body-sm text-text-400">
+                  <p className="text-body-sm text-text-500">
                     Bu video üçün hələ qeyd yoxdur — videonu izləyərkən maraqlı anları qeyd et.
                   </p>
                 )}
                 {notesForActiveVideo.map((n) => (
                   <button
                     key={n.id}
+                    type="button"
                     onClick={() => jumpToNote(n.timestampSeconds)}
-                    className="flex items-start gap-3 rounded-xl bg-surface-alt px-4 py-3 text-left transition-colors hover:bg-sand-tint"
+                    className="press flex items-start gap-3 rounded-xl bg-surface-alt px-4 py-3 text-left transition-colors hover:bg-sand-tint"
                   >
                     <span className="shrink-0 rounded-md bg-sand-tint px-2 py-1 text-caption font-bold tabular-nums text-sand-text">
                       {n.timestampLabel}
@@ -374,13 +385,16 @@ export default function AnimationsPage() {
               <h3 className="mb-4 font-display font-semibold text-text-900">Animasiya Kitabxanası</h3>
             )}
             <div className="flex flex-col gap-2">
-              {playlists.length === 0 && !loadError && (
-                <p className="text-body-sm text-text-400">Yüklənir...</p>
-              )}
+              {playlists.length === 0 && !loadError && <LoadingState inline />}
               {loadError && (
-                <p className="text-body-sm text-error">
-                  Animasiyalar yüklənmədi — backend işə düşübmü?
-                </p>
+                <ErrorState
+                  inline
+                  message="Animasiyalar yüklənmədi."
+                  onRetry={() => {
+                    setLoadError(false);
+                    setReloadKey((k) => k + 1);
+                  }}
+                />
               )}
               {playlists.map((playlist) => {
                 const isExpanded = expandedPlaylistId === playlist.id;
@@ -390,8 +404,10 @@ export default function AnimationsPage() {
                 return (
                   <div key={playlist.id} className="overflow-hidden rounded-xl border border-border-soft">
                     <button
+                      type="button"
+                      aria-expanded={isExpanded}
                       onClick={() => togglePlaylist(playlist.id)}
-                      className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-alt"
+                      className="focus-ring-inset flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-alt"
                     >
                       <div
                         style={{
@@ -411,7 +427,7 @@ export default function AnimationsPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-body-sm font-bold text-text-900">{playlist.title}</p>
-                        <p className="truncate text-caption text-text-400">
+                        <p className="truncate text-caption tabular-nums text-text-500">
                           {watchedCount > 0
                             ? `${watchedCount}/${playlist.videos.length} tamamlandı`
                             : `${playlist.videos.length} video`}
@@ -430,6 +446,8 @@ export default function AnimationsPage() {
                           return (
                             <button
                               key={video.youtubeId}
+                              type="button"
+                              aria-current={isActive || undefined}
                               onClick={() => selectVideo(video.youtubeId)}
                               className={`flex items-center gap-3 rounded-lg p-2 text-left transition-colors ${
                                 isActive ? 'bg-surface-alt ring-2 ring-primary' : 'hover:bg-surface'

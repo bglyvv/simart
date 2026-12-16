@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import Modal from '../ui/Modal';
+import LoadingState from '../ui/LoadingState';
+import EmptyState from '../ui/EmptyState';
 import AttemptReview from './AttemptReview';
 import {
   examResults,
@@ -42,8 +44,12 @@ export default function ResultsModal({ exam, token, onClose }: { exam: ExamSumma
     <Modal open onClose={onClose} size="lg" title={`Nəticələr: ${exam.title}`}>
       {detail ? (
         <div>
-          <button onClick={() => setDetail(null)} className="mb-4 flex items-center gap-2 text-body-sm font-semibold text-text-700 hover:underline">
-            <ArrowLeft size={15} /> Bütün nəticələr
+          <button
+            type="button"
+            onClick={() => setDetail(null)}
+            className="-ml-2 mb-3 flex h-10 items-center gap-2 rounded-sm px-2 text-body-sm font-semibold text-text-700 transition-colors hover:bg-surface-alt hover:text-text-900"
+          >
+            <ArrowLeft size={15} aria-hidden /> Bütün nəticələr
           </button>
           <p className="mb-4 text-body text-text-700">
             <span className="font-semibold text-text-900">{detail.childName}</span> ·{' '}
@@ -58,9 +64,9 @@ export default function ResultsModal({ exam, token, onClose }: { exam: ExamSumma
           <AttemptReview result={detail} />
         </div>
       ) : rows === null ? (
-        <p className="text-body-sm text-text-500">Yüklənir...</p>
+        <LoadingState />
       ) : rows.length === 0 ? (
-        <p className="text-body-sm text-text-500">Hələ heç kim başlamayıb.</p>
+        <EmptyState compact icon={<Users size={20} />} title="Hələ heç kim başlamayıb." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[580px] text-left text-body-sm">
@@ -81,12 +87,21 @@ export default function ResultsModal({ exam, token, onClose }: { exam: ExamSumma
                   onClick={() => open(r)}
                   className={`border-b border-border-soft ${r.status === 'in_progress' ? '' : 'cursor-pointer hover:bg-surface-alt'}`}
                 >
-                  <td className="py-3 pr-3 font-semibold text-text-900">{r.childName}</td>
+                  <td className="py-3 pr-3 font-semibold text-text-900">
+                    {r.status === 'in_progress' ? (
+                      r.childName
+                    ) : (
+                      // the row is clickable with a mouse; this button is the keyboard way in
+                      <button type="button" onClick={(e) => { e.stopPropagation(); open(r); }} className="rounded-sm text-left hover:underline">
+                        {r.childName}
+                      </button>
+                    )}
+                  </td>
                   <td className="py-3 pr-3 text-text-700">{r.className ?? 'Hamı'}</td>
                   <td className="py-3 pr-3 text-text-700">{STATUS_LABEL[r.status]}</td>
-                  <td className="py-3 pr-3 text-text-900">{r.score == null ? '—' : `${formatScore(r.score)} / ${r.maxScore}`}</td>
+                  <td className="py-3 pr-3 text-text-900 tabular-nums">{r.score == null ? '—' : `${formatScore(r.score)} / ${r.maxScore}`}</td>
                   <td className="py-3 pr-3 text-text-500">{formatDateTime(r.submittedAt)}</td>
-                  <td className={`py-3 ${r.focusViolations > 0 ? 'font-semibold text-error' : 'text-text-400'}`}>{r.focusViolations}</td>
+                  <td className={`py-3 tabular-nums ${r.focusViolations > 0 ? 'font-semibold text-error' : 'text-text-500'}`}>{r.focusViolations}</td>
                 </tr>
               ))}
             </tbody>

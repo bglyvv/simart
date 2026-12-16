@@ -19,10 +19,14 @@ const PRIMARY_ITEMS = [
 // An inset (negative) offset instead of Button/Sidebar's usual outward one —
 // this bar sits flush against the screen edge, so an outward ring would get
 // clipped by the viewport rather than fully visible.
+// The press scale goes on the icon only (`group-active:` below), so the
+// label never blurs mid-scale. Inactive labels are text-500 for contrast.
 const itemClass = (isActive: boolean) =>
-  `flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
-    isActive ? 'text-primary' : 'text-text-400'
+  `group focus-ring-inset flex min-h-14 flex-1 flex-col items-center justify-center gap-1 py-2 text-[12px] font-medium ${
+    isActive ? 'text-primary font-semibold' : 'text-text-500'
   }`;
+const iconClass =
+  'flex transition-transform duration-[160ms] ease-out group-active:scale-90 motion-reduce:group-active:scale-100';
 
 /** Mobile-only fixed bottom tab bar — the phone-native counterpart to the
  * desktop/tablet Sidebar. Lives in AppShell, so every family/parent screen
@@ -32,6 +36,7 @@ export default function BottomNav() {
 
   return (
     <nav
+      aria-label="Əsas menyu"
       className="fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-border bg-surface/95 backdrop-blur-sm md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -39,14 +44,18 @@ export default function BottomNav() {
         <NavLink key={item.key} to={item.path} className={({ isActive }) => itemClass(isActive)}>
           {({ isActive }) => (
             <>
-              <Icon name={item.icon} size={21} className={isActive ? 'text-primary' : 'text-text-400'} />
+              <span className={iconClass}>
+                <Icon name={item.icon} size={21} className={isActive ? 'text-primary' : 'text-text-500'} />
+              </span>
               <span>{item.label}</span>
             </>
           )}
         </NavLink>
       ))}
-      <button type="button" onClick={openMobileMenu} aria-label="Daha çox" className={itemClass(false)}>
-        <Menu size={21} />
+      <button type="button" data-tour="bottomnav-more" onClick={openMobileMenu} aria-label="Daha çox" aria-haspopup="dialog" className={itemClass(false)}>
+        <span className={iconClass}>
+          <Menu size={21} />
+        </span>
         <span>Daha</span>
       </button>
     </nav>

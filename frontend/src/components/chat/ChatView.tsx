@@ -3,6 +3,9 @@ import { ArrowLeft, Check, CheckCheck, Lock, MessageCirclePlus, Pencil, Search, 
 import { toast } from 'sonner';
 import Input from '../ui/Input';
 import ConnectionBanner from '../ui/ConnectionBanner';
+import LoadingState from '../ui/LoadingState';
+import ErrorState from '../ui/ErrorState';
+import EmptyState from '../ui/EmptyState';
 import { ChildAvatar, GroupAvatar, TeacherAvatar } from './ChatAvatars';
 import { ConfirmModal, GroupModal, NewChatModal } from './ChatModals';
 import {
@@ -85,47 +88,67 @@ export default function ChatView({ viewer, readOnly = false, className = '' }: {
           {!readOnly && (
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => setModal({ type: 'new' })}
-                className="flex h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-3 text-body-sm font-semibold text-white hover:brightness-95"
+                className="press flex h-11 flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-3 text-body-sm font-semibold text-white transition-[filter] hover:brightness-95"
               >
-                <MessageCirclePlus size={16} /> Yeni söhbət
+                <MessageCirclePlus size={16} aria-hidden /> Yeni söhbət
               </button>
               {isTeacher && (
                 <button
+                  type="button"
                   onClick={() => setModal({ type: 'group' })}
-                  className="flex h-10 flex-1 items-center justify-center gap-2 rounded-sm border border-border px-3 text-body-sm font-semibold text-text-700 hover:bg-surface-alt"
+                  className="press flex h-11 flex-1 items-center justify-center gap-2 rounded-sm border border-border px-3 text-body-sm font-semibold text-text-700 transition-colors hover:bg-surface-alt"
                 >
-                  <Users size={16} /> Yeni qrup
+                  <Users size={16} aria-hidden /> Yeni qrup
                 </button>
               )}
             </div>
           )}
           <div className="relative">
-            <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-400" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Söhbət axtar" className="h-10 pl-9" />
+            <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-500" />
+            <Input
+              type="search"
+              size="sm"
+              aria-label="Söhbət axtar"
+              autoComplete="off"
+              spellCheck={false}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Söhbət axtar"
+              className="pl-9"
+            />
           </div>
         </div>
         <div className="scrollbar-thin flex-1 overflow-y-auto">
           {inbox.error ? (
-            <p className="p-6 text-center text-body-sm text-text-500">{inbox.error}</p>
+            <ErrorState className="px-4" message={inbox.error} onRetry={inbox.refresh} />
           ) : inbox.conversations === null ? (
-            <p className="p-6 text-center text-body-sm text-text-500">Yüklənir...</p>
+            <LoadingState />
           ) : list.length === 0 ? (
-            <p className="p-6 text-center text-body-sm leading-relaxed text-text-500">
-              {readOnly
-                ? 'Uşağınızın hələ mesajı yoxdur.'
-                : isTeacher
-                  ? '“Yeni söhbət” ilə şagirdə yazın və ya “Yeni qrup” ilə sinif qrupu yaradın.'
-                  : 'Hələ mesaj yoxdur. Müəlliminə yazmaq üçün “Yeni söhbət” düyməsinə bas.'}
-            </p>
+            <EmptyState
+              compact
+              className="px-6"
+              icon={<MessageCirclePlus size={20} />}
+              title="Hələ mesaj yoxdur"
+              text={
+                readOnly
+                  ? 'Uşağınızın hələ mesajı yoxdur.'
+                  : isTeacher
+                    ? '“Yeni söhbət” ilə şagirdə yazın və ya “Yeni qrup” ilə sinif qrupu yaradın.'
+                    : 'Müəlliminə yazmaq üçün “Yeni söhbət” düyməsinə bas.'
+              }
+            />
           ) : shown.length === 0 ? (
             <p className="p-6 text-center text-body-sm text-text-500">Heç nə tapılmadı.</p>
           ) : (
             shown.map((c) => (
               <button
                 key={c.id}
+                type="button"
                 onClick={() => setSelectedId(c.id)}
-                className={`flex w-full items-center gap-3 border-b border-border/60 px-4 py-3 text-left transition-colors ${
+                aria-current={c.id === selectedId ? 'true' : undefined}
+                className={`focus-ring-inset flex w-full items-center gap-3 border-b border-border/60 px-4 py-3 text-left transition-colors ${
                   c.id === selectedId ? 'bg-surface-alt' : 'hover:bg-surface-alt/60'
                 }`}
               >
@@ -134,17 +157,17 @@ export default function ChatView({ viewer, readOnly = false, className = '' }: {
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-body font-semibold text-text-900">{c.title}</span>
                     {c.lastMessage && (
-                      <span className={`shrink-0 text-caption ${c.unread ? 'font-semibold text-primary' : 'text-text-400'}`}>
+                      <span className={`shrink-0 text-caption tabular-nums ${c.unread ? 'font-semibold text-primary' : 'text-text-500'}`}>
                         {formatListTime(c.lastMessage.createdAt)}
                       </span>
                     )}
                   </span>
                   <span className="mt-0.5 flex items-center justify-between gap-2">
-                    <span className={`truncate text-body-sm ${c.lastMessage?.deleted ? 'italic text-text-400' : 'text-text-500'}`}>
+                    <span className={`truncate text-body-sm text-text-500 ${c.lastMessage?.deleted ? 'italic' : ''}`}>
                       {preview(c, viewer)}
                     </span>
                     {c.unread > 0 && !readOnly && (
-                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white">
+                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[12px] font-bold text-white tabular-nums">
                         {c.unread > 99 ? '99+' : c.unread}
                       </span>
                     )}
@@ -174,7 +197,7 @@ export default function ChatView({ viewer, readOnly = false, className = '' }: {
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-bg p-8 text-center">
             <span className="flex size-16 items-center justify-center rounded-full bg-surface-alt text-primary">
-              <MessageCirclePlus size={28} />
+              <MessageCirclePlus size={28} aria-hidden />
             </span>
             <p className="max-w-xs text-body-sm text-text-500">Mesajları görmək üçün soldan söhbət seçin.</p>
           </div>
@@ -346,24 +369,41 @@ function Thread({
   return (
     <>
       <header className="flex items-center gap-3 border-b border-border px-3 py-3 sm:px-4">
-        <button onClick={onBack} aria-label="Geri" className="flex size-9 items-center justify-center rounded-full text-text-700 hover:bg-surface-alt md:hidden">
-          <ArrowLeft size={20} />
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Geri"
+          className="press -ml-1 flex size-11 shrink-0 items-center justify-center rounded-full text-text-700 transition-colors hover:bg-surface-alt md:hidden"
+        >
+          <ArrowLeft size={20} aria-hidden />
         </button>
         <ConversationAvatar c={conv} viewer={viewer} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate text-body font-bold text-text-900">
             {conv.title}
-            {conv.kind === 'group' && conv.teacherOnly && <Lock size={13} className="shrink-0 text-text-400" aria-label="Yalnız müəllim yazır" />}
+            {conv.kind === 'group' && conv.teacherOnly && <Lock size={13} className="shrink-0 text-text-500" aria-label="Yalnız müəllim yazır" />}
           </p>
           <p className="truncate text-caption text-text-500">{subtitle}</p>
         </div>
         {isTeacher && !readOnly && conv.kind === 'group' && (
           <div className="flex gap-1">
-            <button onClick={onEdit} aria-label="Qrupu redaktə et" title="Qrupu redaktə et" className="flex size-9 items-center justify-center rounded-full text-text-700 hover:bg-surface-alt">
-              <Pencil size={17} />
+            <button
+              type="button"
+              onClick={onEdit}
+              aria-label="Qrupu redaktə et"
+              title="Qrupu redaktə et"
+              className="press flex size-11 items-center justify-center rounded-full text-text-700 transition-colors hover:bg-surface-alt"
+            >
+              <Pencil size={17} aria-hidden />
             </button>
-            <button onClick={onDelete} aria-label="Qrupu sil" title="Qrupu sil" className="flex size-9 items-center justify-center rounded-full text-error hover:bg-surface-alt">
-              <Trash2 size={17} />
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label="Qrupu sil"
+              title="Qrupu sil"
+              className="press flex size-11 items-center justify-center rounded-full text-error transition-colors hover:bg-error-tint"
+            >
+              <Trash2 size={17} aria-hidden />
             </button>
           </div>
         )}
@@ -379,13 +419,21 @@ function Thread({
       >
         {hasMore && (
           <div className="mb-3 flex justify-center">
-            <button onClick={loadOlder} disabled={loadingOlder} className="rounded-full border border-border bg-surface px-4 py-1.5 text-caption font-semibold text-text-700 hover:bg-surface-alt">
-              {loadingOlder ? 'Yüklənir...' : 'Əvvəlki mesajlar'}
+            <button
+              type="button"
+              onClick={loadOlder}
+              disabled={loadingOlder}
+              aria-busy={loadingOlder || undefined}
+              className="press grid h-9 rounded-full border border-border bg-surface px-4 text-caption font-semibold text-text-700 transition-colors hover:bg-surface-alt disabled:cursor-progress"
+            >
+              {/* both labels share one cell, so the pill keeps its width */}
+              <span className={`col-start-1 row-start-1 self-center ${loadingOlder ? 'invisible' : ''}`}>Əvvəlki mesajlar</span>
+              <span className={`col-start-1 row-start-1 self-center ${loadingOlder ? '' : 'invisible'}`}>Yüklənir…</span>
             </button>
           </div>
         )}
         {!loaded ? (
-          <p className="pt-10 text-center text-body-sm text-text-500">Yüklənir...</p>
+          <LoadingState className="pt-10" />
         ) : messages.length === 0 ? (
           <p className="pt-10 text-center text-body-sm text-text-500">
             {readOnly ? 'Bu söhbətdə hələ mesaj yoxdur.' : 'Hələ mesaj yoxdur. İlk mesajı siz yazın 👋'}
@@ -425,11 +473,11 @@ function Thread({
                       </p>
                     )}
                     {m.deleted ? (
-                      <p className={`text-body-sm italic ${mine ? 'text-white/75' : 'text-text-400'}`}>Mesaj silindi</p>
+                      <p className={`text-body-sm italic ${mine ? 'text-white/80' : 'text-text-500'}`}>Mesaj silindi</p>
                     ) : (
                       <p className="text-body-sm break-words whitespace-pre-wrap">{m.body}</p>
                     )}
-                    <p className={`mt-0.5 flex items-center justify-end gap-1 text-[11px] ${mine ? 'text-white/75' : 'text-text-400'}`}>
+                    <p className={`mt-0.5 flex items-center justify-end gap-1 text-[12px] tabular-nums ${mine ? 'text-white/80' : 'text-text-500'}`}>
                       {formatClock(m.createdAt)}
                       {mine &&
                         !m.deleted &&
@@ -454,7 +502,7 @@ function Thread({
         </p>
       ) : !conv.canWrite ? (
         <p className="flex items-center justify-center gap-2 border-t border-border bg-surface-alt px-4 py-3 text-center text-body-sm text-text-500">
-          <Lock size={14} />
+          <Lock size={14} aria-hidden />
           {isTeacher ? 'Şagird artıq siniflərinizdə deyil; köhnə mesajlar görünür.' : 'Bu qrupda yalnız müəllim yaza bilər.'}
         </p>
       ) : (
@@ -467,12 +515,14 @@ function Thread({
 function DeleteButton({ onClick }: { onClick: () => void }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-label="Mesajı sil"
       title="Mesajı sil"
-      className="mb-1 flex size-7 shrink-0 items-center justify-center rounded-full text-text-400 opacity-60 hover:bg-surface hover:text-error focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+      // 36px circle with an invisible 44px hit area around it
+      className="relative mb-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-text-500 opacity-70 transition-[opacity,background-color,color] duration-150 after:absolute after:-inset-1 after:content-[''] hover:bg-surface hover:text-error focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
     >
-      <Trash2 size={14} />
+      <Trash2 size={15} aria-hidden />
     </button>
   );
 }
@@ -524,17 +574,24 @@ function Composer({ onSend }: { onSend: (text: string) => Promise<void> }) {
           maxLength={MAX_MESSAGE_LENGTH}
           placeholder="Mesaj yazın"
           aria-label="Mesaj"
-          className="scrollbar-thin block w-full resize-none rounded-2xl border border-border bg-bg px-4 py-2.5 text-body-sm text-text-900 outline-none placeholder:text-text-400 focus:border-primary"
+          enterKeyHint="send"
+          className="scrollbar-thin block w-full resize-none rounded-2xl border border-border bg-bg px-4 py-2.5 text-body-sm text-text-900 outline-none transition-[border-color,box-shadow] duration-[140ms] ease-out placeholder:text-text-400 focus:border-primary focus:shadow-[var(--ring)]"
         />
-        {left < 200 && <span className="absolute right-3 -top-5 text-[11px] text-text-400">{left}</span>}
+        {left < 200 && (
+          <span className="absolute right-3 -top-5 text-[12px] text-text-500 tabular-nums">
+            {left}
+          </span>
+        )}
       </div>
       <button
+        type="button"
         onClick={submit}
         disabled={!text.trim() || sending}
         aria-label="Göndər"
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:brightness-95 disabled:opacity-40"
+        aria-busy={sending || undefined}
+        className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-[filter,opacity] hover:brightness-95 disabled:opacity-40"
       >
-        <SendHorizontal size={19} />
+        <SendHorizontal size={19} aria-hidden />
       </button>
     </div>
   );

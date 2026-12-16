@@ -5,7 +5,13 @@ import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
-import Modal from '../components/ui/Modal';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import Input from '../components/ui/Input';
+import Tabs from '../components/ui/Tabs';
+import LoadingState from '../components/ui/LoadingState';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
+import { isOffline } from '../lib/net';
 import { useAdminStore } from '../store/useAdminStore';
 import {
   fetchFamilies,
@@ -18,6 +24,16 @@ import {
 } from '../lib/adminService';
 import { formatAzDate } from '../lib/date';
 
+/** Text for a failed load: only a real network failure blames the internet
+ *  (adminService uses plain fetch, so that's a TypeError); 401/403 means the
+ *  admin session expired; anything else is generic. */
+function loadErrorMessage(err: unknown): string {
+  if (isOffline(err) || err instanceof TypeError) return 'İnternet bağlantısı yoxdur. Bağlantı bərpa olunanda yenidən cəhd edin.';
+  const text = err instanceof Error ? err.message : '';
+  if (/\b40[13]\b|unauthori[sz]ed|forbidden/i.test(text)) return 'Sessiyanın vaxtı bitib, yenidən daxil olun.';
+  return 'Hesablar yüklənmədi.';
+}
+
 export default function AdminAccountsPage() {
   const openMenu = useOpenMobileMenu();
   const admin = useAdminStore((s) => s.admin);
@@ -25,29 +41,29 @@ export default function AdminAccountsPage() {
   const [activeTab, setActiveTab] = useState<'active' | 'deactivated'>('active');
   const [families, setFamilies] = useState<FamilySummary[] | null>(null);
   const [deactivated, setDeactivated] = useState<FamilySummary[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [deactivateTarget, setDeactivateTarget] = useState<FamilySummary | null>(null);
   const [busyFamilyId, setBusyFamilyId] = useState<string | null>(null);
 
   function loadActive() {
     if (!admin) return;
-    setLoadError(false);
+    setLoadError('');
     fetchFamilies(admin.token)
       .then(setFamilies)
       .catch((err) => {
         console.error('Hesablar yüklənmədi:', err);
-        setLoadError(true);
+        setLoadError(loadErrorMessage(err));
       });
   }
 
   function loadDeactivated() {
     if (!admin) return;
-    setLoadError(false);
+    setLoadError('');
     fetchDeactivatedFamilies(admin.token)
       .then(setDeactivated)
       .catch((err) => {
         console.error('Deaktiv hesablar yüklənmədi:', err);
-        setLoadError(true);
+        setLoadError(loadErrorMessage(err));
       });
   }
 
@@ -98,29 +114,38 @@ export default function AdminAccountsPage() {
     <AdminShell>
       <Topbar title="Hesablar" subtitle="Qeydiyyatdan keçmiş ailələr" onMenuClick={openMenu} />
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
         <div className="mb-6 grid grid-cols-3 gap-4">
           <StatCard label="Ailələr" value={families?.length ?? '—'} />
           <StatCard label="Valideynlər" value={totalParents || '—'} />
           <StatCard label="Uşaqlar" value={totalChildren || '—'} />
         </div>
 
-        <div className="mb-5 inline-flex rounded-xl bg-surface-alt p-1">
-          <TabButton active={activeTab === 'active'} onClick={() => handleSelectTab('active')}>
-            <Users size={14} /> Aktiv
-          </TabButton>
-          <TabButton active={activeTab === 'deactivated'} onClick={() => handleSelectTab('deactivated')}>
-            <Archive size={14} /> Deaktiv edilmiş
-          </TabButton>
+        <div className="mb-5">
+          <Tabs
+            ariaLabel="Hesablar"
+            idPrefix="accounts"
+            tabs={[
+              { key: 'active', label: 'Aktiv' },
+              { key: 'deactivated', label: 'Deaktiv edilmiş' },
+            ]}
+            active={activeTab}
+            onChange={handleSelectTab}
+          />
         </div>
 
-        {loadError && <p className="text-body-sm text-red-600">Yüklənmədi — backend işə düşübmü?</p>}
+        {loadError && (
+          <ErrorState
+            message={loadError}
+            onRetry={activeTab === 'active' ? loadActive : loadDeactivated}
+          />
+        )}
 
         {activeTab === 'active' && (
           <>
-            {!families && !loadError && <p className="text-body-sm text-text-400">Yüklənir...</p>}
+            {!families && !loadError && <LoadingState />}
             {families && families.length === 0 && (
-              <p className="text-body-sm text-text-400">Hələ heç bir ailə qeydiyyatdan keçməyib.</p>
+              <EmptyState icon={<Users size={22} />} title="Hələ heç bir ailə qeydiyyatdan keçməyib." />
             )}
             <div className="flex flex-col gap-3">
               {families?.map((family) => (
@@ -156,9 +181,9 @@ export default function AdminAccountsPage() {
 
         {activeTab === 'deactivated' && (
           <>
-            {!deactivated && !loadError && <p className="text-body-sm text-text-400">Yüklənir...</p>}
+            {!deactivated && !loadError && <LoadingState />}
             {deactivated && deactivated.length === 0 && (
-              <p className="text-body-sm text-text-400">Deaktiv edilmiş hesab yoxdur.</p>
+              <EmptyState icon={<Archive size={22} />} title="Deaktiv edilmiş hesab yoxdur." />
             )}
             <div className="flex flex-col gap-3">
               {deactivated?.map((family) => (
@@ -167,10 +192,10 @@ export default function AdminAccountsPage() {
                     <div>
                       {family.parents.map((p) => (
                         <p key={p.parentId} className="text-body-sm font-bold text-text-900">
-                          {p.fullName} <span className="font-normal text-text-400">· {p.email}</span>
+                          {p.fullName} <span className="font-normal text-text-500">· {p.email}</span>
                         </p>
                       ))}
-                      <p className="mt-1 text-caption text-text-400">
+                      <p className="mt-1 text-caption text-text-500">
                         {family.children.length} uşaq ·{' '}
                         {family.deactivatedAt ? formatAzDate(new Date(family.deactivatedAt)) : '—'} tarixində deaktiv edilib
                       </p>
@@ -178,10 +203,11 @@ export default function AdminAccountsPage() {
                     <Button
                       size="sm"
                       variant="success"
-                      disabled={busyFamilyId === family.familyId}
+                      loading={busyFamilyId === family.familyId}
+                      loadingLabel="Bərpa olunur…"
                       onClick={() => handleReactivate(family)}
                     >
-                      <RotateCcw size={14} /> {busyFamilyId === family.familyId ? 'Bərpa olunur...' : 'Bərpa et'}
+                      <RotateCcw size={14} aria-hidden /> Bərpa et
                     </Button>
                   </div>
                 </Card>
@@ -191,23 +217,24 @@ export default function AdminAccountsPage() {
         )}
       </main>
 
-      <Modal open={!!deactivateTarget} onClose={() => setDeactivateTarget(null)} title="Hesabı deaktiv et">
-        {deactivateTarget && (
-          <div>
-            <p className="text-body text-text-700">
+      <ConfirmDialog
+        open={!!deactivateTarget}
+        onClose={() => setDeactivateTarget(null)}
+        onConfirm={confirmDeactivate}
+        title="Hesabı deaktiv et"
+        tone="danger"
+        confirmLabel="Deaktiv et"
+        loading={!!busyFamilyId}
+        text={
+          deactivateTarget && (
+            <>
               <b>{deactivateTarget.parents.map((p) => p.fullName).join(', ') || 'Bu ailə'}</b> hesabı deaktiv edilsin?
               Valideyn(lər) daxil ola bilməyəcək və {deactivateTarget.children.length} uşaq profili müvəqqəti
               gizlədiləcək. İstənilən vaxt "Deaktiv edilmiş" bölməsindən bərpa edilə bilər.
-            </p>
-            <div className="mt-5 flex gap-3">
-              <Button variant="outline" full onClick={() => setDeactivateTarget(null)}>Ləğv et</Button>
-              <Button variant="danger" full onClick={confirmDeactivate} disabled={!!busyFamilyId}>
-                <UserX size={15} /> Deaktiv et
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+            </>
+          )
+        }
+      />
     </AdminShell>
   );
 }
@@ -215,23 +242,9 @@ export default function AdminAccountsPage() {
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
     <Card padding="md">
-      <p className="text-caption font-bold tracking-wide text-text-400">{label}</p>
+      <p className="text-caption font-bold tracking-wide text-text-500">{label}</p>
       <p className="mt-1 text-h3 font-display font-semibold text-text-900">{value}</p>
     </Card>
-  );
-}
-
-function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body-sm font-bold transition-colors ${
-        active ? 'bg-white text-purple-700 shadow-sm' : 'text-text-500 hover:text-text-900'
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -257,10 +270,10 @@ function FamilyCard({
           {family.parents.map((parent) => (
             <ParentRow key={parent.parentId} parent={parent} token={token} onSaved={onParentSaved} />
           ))}
-          {family.parents.length === 0 && <p className="text-body-sm text-text-400">Valideyn tapılmadı</p>}
+          {family.parents.length === 0 && <p className="text-body-sm text-text-500">Valideyn tapılmadı</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="text-caption text-text-400">Qeydiyyat: {formatAzDate(new Date(family.createdAt))}</span>
+          <span className="text-caption text-text-500">Qeydiyyat: {formatAzDate(new Date(family.createdAt))}</span>
           <Button size="sm" variant="outline" disabled={busy} onClick={onDeactivate}>
             <UserX size={14} /> Deaktiv et
           </Button>
@@ -274,7 +287,7 @@ function FamilyCard({
           ))}
         </div>
       ) : (
-        <p className="text-caption text-text-400">Hələ uşaq profili əlavə edilməyib.</p>
+        <p className="text-caption text-text-500">Hələ uşaq profili əlavə edilməyib.</p>
       )}
     </Card>
   );
@@ -315,19 +328,24 @@ function ParentRow({
   if (editing) {
     return (
       <div className="flex items-center gap-2">
-        <input
+        <Input
+          variant="bold"
+          size="sm"
+          fullWidth={false}
+          className="w-48"
+          aria-label="Valideynin adı"
+          autoComplete="off"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && save()}
-          className="h-9 rounded-lg border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
           autoFocus
         />
-        <button onClick={save} disabled={saving} className="text-green-600" aria-label="Yadda saxla">
+        <RowIconButton onClick={save} disabled={saving} tone="success" label="Yadda saxla">
           <Check size={16} />
-        </button>
-        <button onClick={() => { setDraft(parent.fullName); setEditing(false); }} className="text-text-400" aria-label="Ləğv et">
+        </RowIconButton>
+        <RowIconButton onClick={() => { setDraft(parent.fullName); setEditing(false); }} label="Ləğv et">
           <X size={16} />
-        </button>
+        </RowIconButton>
       </div>
     );
   }
@@ -335,14 +353,8 @@ function ParentRow({
   return (
     <div className="group flex items-center gap-2">
       <p className="text-body-sm font-bold text-text-900">{parent.fullName}</p>
-      <p className="text-caption text-text-400">· {parent.email}</p>
-      <button
-        onClick={() => setEditing(true)}
-        className="text-text-300 opacity-0 transition-opacity group-hover:opacity-100"
-        aria-label="Redaktə et"
-      >
-        <Pencil size={13} />
-      </button>
+      <p className="text-caption text-text-500">· {parent.email}</p>
+      <EditPencil onClick={() => setEditing(true)} label="Adı redaktə et" />
     </div>
   );
 }
@@ -384,44 +396,92 @@ function ChildRow({
   if (editing) {
     return (
       <div className="flex items-center gap-2">
-        <input
+        <Input
+          variant="bold"
+          size="sm"
+          fullWidth={false}
+          className="w-32"
+          aria-label="Uşağın adı"
+          autoComplete="off"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="h-9 w-32 rounded-lg border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
           autoFocus
         />
-        <input
+        <Input
+          variant="bold"
+          size="sm"
+          fullWidth={false}
+          className="w-28"
+          aria-label="Şəhər"
+          autoComplete="off"
           value={city}
           onChange={(e) => setCity(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && save()}
-          className="h-9 w-28 rounded-lg border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
         />
-        <button onClick={save} disabled={saving} className="text-green-600" aria-label="Yadda saxla">
+        <RowIconButton onClick={save} disabled={saving} tone="success" label="Yadda saxla">
           <Check size={16} />
-        </button>
-        <button
+        </RowIconButton>
+        <RowIconButton
           onClick={() => { setName(child.name); setCity(child.city); setEditing(false); }}
-          className="text-text-400"
-          aria-label="Ləğv et"
+          label="Ləğv et"
         >
           <X size={16} />
-        </button>
+        </RowIconButton>
       </div>
     );
   }
 
   return (
     <div className="group flex items-center gap-2">
-      <span className="rounded-full bg-purple-100 px-3 py-1.5 text-caption font-bold text-purple-700">
+      <span className="rounded-full bg-surface-alt px-3 py-1.5 text-caption font-bold text-primary">
         {child.name} · {child.city}
       </span>
-      <button
-        onClick={() => setEditing(true)}
-        className="text-text-300 opacity-0 transition-opacity group-hover:opacity-100"
-        aria-label="Redaktə et"
-      >
-        <Pencil size={13} />
-      </button>
+      <EditPencil onClick={() => setEditing(true)} label="Adı və şəhəri redaktə et" />
     </div>
+  );
+}
+
+/** The pencil that opens an inline edit. Always visible on touch screens
+ *  and small widths; on desktop it appears on row hover or keyboard focus. */
+function EditPencil({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="flex size-9 shrink-0 items-center justify-center rounded-full text-text-500 transition-[opacity,background-color] duration-150 hover:bg-surface-alt hover:text-text-900 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+    >
+      <Pencil size={14} aria-hidden />
+    </button>
+  );
+}
+
+function RowIconButton({
+  onClick,
+  disabled,
+  label,
+  tone = 'neutral',
+  children,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  label: string;
+  tone?: 'neutral' | 'success';
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`press flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-alt disabled:opacity-50 ${
+        tone === 'success' ? 'text-success' : 'text-text-500 hover:text-text-900'
+      }`}
+    >
+      {children}
+    </button>
   );
 }

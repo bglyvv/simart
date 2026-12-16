@@ -1,12 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { Check, X, Pencil, History } from 'lucide-react';
+import { Check, X, Pencil, History, Gift } from 'lucide-react';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
 import Modal from '../components/ui/Modal';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import Input from '../components/ui/Input';
+import Textarea from '../components/ui/Textarea';
+import LoadingState from '../components/ui/LoadingState';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
 import { useAdminStore } from '../store/useAdminStore';
 import {
   fetchAdminRewardProposals,
@@ -21,8 +27,8 @@ const ICON_OPTIONS = ['gift', 'books', 'ice-cream', 'ticket', 'star', 'trophy', 
 const STATUS_LABEL: Record<RewardProposal['status'], { label: string; tone: string }> = {
   pending_admin_review: { label: 'Baxış Gözləyir', tone: 'bg-amber-100 text-amber-text' },
   admin_edited_pending_partner: { label: 'Tərəfdaş Təsdiqini Gözləyir', tone: 'bg-blue-100 text-blue-700' },
-  rejected_by_partner: { label: 'Tərəfdaş Rədd Etdi', tone: 'bg-red-100 text-red-600' },
-  approved: { label: 'Təsdiqləndi · Yayımlandı', tone: 'bg-green-100 text-green-700' },
+  rejected_by_partner: { label: 'Tərəfdaş Rədd Etdi', tone: 'bg-error-tint text-error' },
+  approved: { label: 'Təsdiqləndi · Yayımlandı', tone: 'bg-success-tint text-success' },
   declined_by_admin: { label: 'Rədd Edildi', tone: 'bg-surface-alt text-text-500' },
 };
 
@@ -110,9 +116,10 @@ export default function AdminRewardProposalsPage() {
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
-          {loadError && <p className="text-body-sm text-red-600">Yüklənmədi — backend işə düşübmü?</p>}
+          {loadError && <ErrorState message="Təkliflər yüklənmədi." onRetry={load} />}
+          {proposals === null && !loadError && <LoadingState />}
           {proposals !== null && proposals.length === 0 && !loadError && (
-            <p className="text-body-sm text-text-400">Hələ heç bir təklif yoxdur.</p>
+            <EmptyState icon={<Gift size={22} />} title="Hələ heç bir təklif yoxdur." />
           )}
 
           {(proposals ?? []).map((p) => {
@@ -126,29 +133,35 @@ export default function AdminRewardProposalsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-text-900">{p.title}</p>
                     <p className="text-body-sm text-text-500">{p.partnerName} · {p.costXp} XP</p>
-                    {p.description && <p className="mt-1 text-body-sm text-text-400">{p.description}</p>}
+                    {p.description && <p className="mt-1 text-body-sm text-text-500">{p.description}</p>}
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-caption font-bold ${status.tone}`}>{status.label}</span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {canAct && (
-                    <Button size="sm" variant="success" disabled={busyId === p.id} onClick={() => handleAccept(p)}>
-                      <Check size={14} /> Qəbul Et
+                    <Button size="sm" variant="success" loading={busyId === p.id && !declineTarget} disabled={busyId === p.id} onClick={() => handleAccept(p)}>
+                      <Check size={14} aria-hidden /> Qəbul Et
                     </Button>
                   )}
                   {canEdit && (
                     <Button size="sm" variant="secondary" disabled={busyId === p.id} onClick={() => setEditTarget(p)}>
-                      <Pencil size={14} /> Düzəliş Et
+                      <Pencil size={14} aria-hidden /> Düzəliş Et
                     </Button>
                   )}
                   {canAct && (
                     <Button size="sm" variant="outline" disabled={busyId === p.id} onClick={() => setDeclineTarget(p)}>
-                      <X size={14} /> Rədd Et
+                      <X size={14} aria-hidden /> Rədd Et
                     </Button>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => setExpandedId(isExpanded ? null : p.id)}>
-                    <History size={14} /> Tarixçə ({p.events.length})
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-expanded={isExpanded}
+                    onClick={() => setExpandedId(isExpanded ? null : p.id)}
+                  >
+                    <History size={14} aria-hidden /> Tarixçə ({p.events.length})
                   </Button>
                 </div>
 
@@ -159,7 +172,7 @@ export default function AdminRewardProposalsPage() {
                         <p className="font-semibold text-text-700">
                           {EVENT_TYPE_LABEL[e.eventType]} · {new Date(e.occurredAt).toLocaleString('az-AZ')}
                         </p>
-                        {e.note && <p className="text-text-400">{e.note}</p>}
+                        {e.note && <p className="text-text-500">{e.note}</p>}
                       </div>
                     ))}
                   </div>
@@ -182,28 +195,32 @@ export default function AdminRewardProposalsPage() {
         />
       )}
 
-      <Modal open={!!declineTarget} onClose={() => setDeclineTarget(null)} title="Təklifi Rədd Et">
-        {declineTarget && (
-          <div>
-            <p className="text-body text-text-700">
+      <ConfirmDialog
+        open={!!declineTarget}
+        onClose={() => setDeclineTarget(null)}
+        onConfirm={handleDecline}
+        title="Təklifi Rədd Et"
+        tone="danger"
+        confirmLabel="Rədd Et"
+        loading={!!declineTarget && busyId === declineTarget.id}
+        text={
+          declineTarget && (
+            <>
               <b>{declineTarget.title}</b> təklifini rədd etmək istədiyinizə əminsiniz? Bu, geri dönülməzdir.
-            </p>
-            <textarea
-              value={declineNote}
-              onChange={(e) => setDeclineNote(e.target.value)}
-              placeholder="Səbəb (opsional)"
-              rows={3}
-              className="mt-3 w-full rounded-xl border-2 border-border bg-surface px-4 py-2.5 text-body-sm text-text-900 outline-none focus:border-purple-600"
-            />
-            <div className="mt-4 flex gap-3">
-              <Button variant="outline" full onClick={() => setDeclineTarget(null)}>Ləğv et</Button>
-              <Button variant="danger" full onClick={handleDecline} disabled={busyId === declineTarget.id}>
-                {busyId === declineTarget.id ? 'Göndərilir...' : 'Rədd Et'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+            </>
+          )
+        }
+      >
+        <Textarea
+          variant="bold"
+          size="sm"
+          aria-label="Səbəb"
+          value={declineNote}
+          onChange={(e) => setDeclineNote(e.target.value)}
+          placeholder="Səbəb (opsional)"
+          rows={3}
+        />
+      </ConfirmDialog>
     </AdminShell>
   );
 }
@@ -255,30 +272,25 @@ function EditProposalModal({
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">BAŞLIQ</span>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
-          />
+          <Input variant="bold" size="sm" autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">TƏSVİR</span>
-          <input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
-          />
+          <Input variant="bold" size="sm" autoComplete="off" value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
         <div className="flex gap-3">
           <label className="flex-1">
             <span className="mb-1.5 block text-caption font-bold text-text-700">XP DƏYƏRİ</span>
-            <input
+            <Input
+              variant="bold"
+              size="sm"
+              className="tabular-nums"
               value={costXp}
               onChange={(e) => setCostXp(e.target.value)}
               type="number"
+              inputMode="numeric"
               min={1}
               max={5000}
-              className="h-11 w-full rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
             />
           </label>
           <label className="flex-1">
@@ -287,8 +299,8 @@ function EditProposalModal({
           </label>
         </div>
         <div className="flex gap-2">
-          <Button type="submit" variant="success" full disabled={submitting}>
-            {submitting ? 'Göndərilir...' : 'Dəyişiklikləri Göndər'}
+          <Button type="submit" variant="success" full loading={submitting}>
+            Dəyişiklikləri Göndər
           </Button>
           <Button type="button" variant="ghost" onClick={onClose}>Ləğv et</Button>
         </div>

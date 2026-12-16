@@ -4,9 +4,18 @@
     "title": "Ailənizə yenidən xoş gəlmisiniz.",
     "description": "Uşağınızın gündəlik vərdişlərini, ekran vaxtını və inkişafını izləyin — o isə oyunlar, animasiya və mükafatlarla motivasiya alsın.",
     "stats": [
-      { "number": "7", "label": "Əsas Modul" },
-      { "number": "100%", "label": "Valideyn Nəzarəti" },
-      { "number": "AI", "label": "Kamera Təhlükəsizliyi" }
+      {
+        "number": "7",
+        "label": "Əsas Modul"
+      },
+      {
+        "number": "100%",
+        "label": "Valideyn Nəzarəti"
+      },
+      {
+        "number": "AI",
+        "label": "Kamera Təhlükəsizliyi"
+      }
     ],
     "form": {
       "title": "Hesaba Daxil Olun",
@@ -20,18 +29,22 @@
     "title": "Ailənizin rəqəmsal vərdiş dünyası.",
     "description": "Uşağınızın gündəlik vərdişlərini, ekran vaxtını və inkişafını izləyin — o isə oyunlar, animasiya və mükafatlarla motivasiya alsın.",
     "stats": [
-      { "number": "7", "label": "Əsas Modul" },
-      { "number": "100%", "label": "Valideyn Nəzarəti" },
-      { "number": "AI", "label": "Kamera Təhlükəsizliyi" }
+      {
+        "number": "7",
+        "label": "Əsas Modul"
+      },
+      {
+        "number": "100%",
+        "label": "Valideyn Nəzarəti"
+      },
+      {
+        "number": "AI",
+        "label": "Kamera Təhlükəsizliyi"
+      }
     ],
     "form": {
       "title": "Ailə Hesabının Yaradılması",
       "subtitle": "Valideyn məlumatlarını daxil edin — Addım 1/2",
-      "fields": {
-        "fullName": "Kənan Bağıyev",
-        "email": "kenan.bagiyev@simart.az",
-        "passwordHint": "Min. 8 simvol — böyük hərf, rəqəm və xüsusi simvol tərkibli"
-      },
       "termsText": "İstifadəçi razılaşmasını və Məxfilik Siyasətini qəbul edirəm.",
       "cta": "Növbəti: Uşaq Profili Əlavə Et →",
       "switchText": "Artıq hesabınız var? Daxil olun"
@@ -42,9 +55,18 @@
     "title": "Şifrənizi unutmusunuz? Problem deyil.",
     "description": "E-poçt ünvanınızı daxil edin — hesabınız varsa, şifrəni sıfırlamaq üçün link göndəririk.",
     "stats": [
-      { "number": "7", "label": "Əsas Modul" },
-      { "number": "100%", "label": "Valideyn Nəzarəti" },
-      { "number": "AI", "label": "Kamera Təhlükəsizliyi" }
+      {
+        "number": "7",
+        "label": "Əsas Modul"
+      },
+      {
+        "number": "100%",
+        "label": "Valideyn Nəzarəti"
+      },
+      {
+        "number": "AI",
+        "label": "Kamera Təhlükəsizliyi"
+      }
     ],
     "form": {
       "title": "Şifrəni Sıfırlayın",
@@ -59,9 +81,18 @@
     "title": "Yeni şifrə təyin edin.",
     "description": "Güclü, yadda saxlaya biləcəyiniz bir şifrə seçin.",
     "stats": [
-      { "number": "7", "label": "Əsas Modul" },
-      { "number": "100%", "label": "Valideyn Nəzarəti" },
-      { "number": "AI", "label": "Kamera Təhlükəsizliyi" }
+      {
+        "number": "7",
+        "label": "Əsas Modul"
+      },
+      {
+        "number": "100%",
+        "label": "Valideyn Nəzarəti"
+      },
+      {
+        "number": "AI",
+        "label": "Kamera Təhlükəsizliyi"
+      }
     ],
     "form": {
       "title": "Yeni Şifrə Təyin Edin",
@@ -74,33 +105,34 @@
   "addChild": {
     "title": "Təhlükəsiz və əyləncəli avatarlar.",
     "description": "Uşağınızın real şəklini yükləmək məcburi deyil — hazır dizayn edilmiş təhlükəsiz avatarlar arasından seçim edə bilər.",
-    "floatingAvatars": ["🐰", "🌸", "🐬", "🐸"],
+    "floatingAvatars": [
+      "🐰",
+      "🌸",
+      "🐬",
+      "🐸"
+    ],
     "form": {
       "title": "Uşaq Profilinin Əlavə Edilməsi",
       "subtitle": "Təhlükəsiz Avatar Seçin",
-      "avatarOptions": ["🐰", "🌸", "🐬", "🐸", "🦊", "🐼", "🐯", "🐨", "🦁", "🐵", "🐙", "🦄"],
+      "avatarOptions": [
+        "🐰",
+        "🌸",
+        "🐬",
+        "🐸",
+        "🦊",
+        "🐼",
+        "🐯",
+        "🐨",
+        "🦁",
+        "🐵",
+        "🐙",
+        "🦄"
+      ],
       "selectedAvatar": "🐰",
-      "name": "Farid",
-      "gender": "boy",
-      "dob": { "day": "15", "month": "İyul", "year": "2020" },
-      "city": "Bakı",
-      "cta": "Farid Üçün Profili Yarat ✨"
+      "cta": "Profili Yarat ✨",
+      "ctaNamed": "{name} Üçün Profili Yarat"
     }
   },
-  "familyGate": {
-    "welcomeTitle": "Xoş gəldiniz, Kənan Bağıyev",
-    "welcomeSubtitle": "Davam etmək üçün profil seçin",
-    "members": [
-      { "name": "Farid (Uşaq Profili)", "role": "6 yaş · Balaca Kəşfiyyatçı", "avatarEmoji": "🐰", "kind": "child" },
-      { "name": "Kənan Bağıyev (Valideyn)", "role": "İdarəetmə və Analitika Paneli", "avatarEmoji": "👤", "kind": "parent" },
-      { "name": "Yeni Ailə Üzvü Əlavə Et", "role": "Uşaq və ya Valideyn profili", "avatarEmoji": "+", "kind": "add" }
-    ],
-    "gate": {
-      "title": "Valideyn Keçid Qapısı",
-      "description": "Kənan Bağıyev hesabına daxil olmaq üçün Master PIN daxil edin.",
-      "pinLength": 4,
-      "filledPins": 3,
-      "altAction": "Şifrə ilə Davam Et"
-    }
-  }
+  "securityNote": "Şifrəniz təhlükəsiz şəkildə saxlanılır.",
+  "securityNoteWithPin": "Şifrəniz və PIN-iniz təhlükəsiz şəkildə saxlanılır."
 }

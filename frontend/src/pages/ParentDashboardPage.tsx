@@ -4,6 +4,7 @@ import { LogOut, Columns2, User, TrendingUp, TrendingDown } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
+import Skeleton from '../components/ui/Skeleton';
 import RadarChart from '../components/RadarChart';
 import IconTile from '../components/ui/IconTile';
 import InfoTip from '../components/ui/InfoTip';
@@ -110,8 +111,10 @@ export default function ParentDashboardPage() {
           <>
             <button
               onClick={handleLogout}
-              className="flex size-11 items-center justify-center rounded-full border border-border text-text-500 hover:bg-surface-alt"
+              type="button"
+              className="press flex size-11 items-center justify-center rounded-full border border-border text-text-500 transition-colors hover:bg-surface-alt"
               aria-label="Çıxış"
+              title="Çıxış"
             >
               <LogOut size={17} />
             </button>
@@ -123,12 +126,14 @@ export default function ParentDashboardPage() {
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2">
+            <div className="flex gap-2" role="group" aria-label="Dövr">
               {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
                 <button
                   key={r}
+                  type="button"
                   onClick={() => setRange(r)}
-                  className={`rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors ${
+                  aria-pressed={range === r}
+                  className={`press min-h-11 rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors ${
                     range === r ? 'border-primary bg-primary text-white' : 'border-border text-text-700 hover:bg-surface-alt'
                   }`}
                 >
@@ -138,22 +143,26 @@ export default function ParentDashboardPage() {
             </div>
 
             {allChildren.length > 1 && (
-              <div className="flex gap-2">
+              <div className="flex gap-2" role="group" aria-label="Görünüş">
                 <button
+                  type="button"
                   onClick={() => setMode('single')}
-                  className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors ${
+                  aria-pressed={mode === 'single'}
+                  className={`press flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors ${
                     mode === 'single' ? 'border-primary bg-primary text-white' : 'border-border text-text-700 hover:bg-surface-alt'
                   }`}
                 >
-                  <User size={14} /> Tək
+                  <User size={14} aria-hidden /> Tək
                 </button>
                 <button
+                  type="button"
                   onClick={() => setMode('compare')}
-                  className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors ${
+                  aria-pressed={mode === 'compare'}
+                  className={`press flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors ${
                     mode === 'compare' ? 'border-primary bg-primary text-white' : 'border-border text-text-700 hover:bg-surface-alt'
                   }`}
                 >
-                  <Columns2 size={14} /> Müqayisə et
+                  <Columns2 size={14} aria-hidden /> Müqayisə et
                 </button>
               </div>
             )}
@@ -168,19 +177,19 @@ export default function ParentDashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-[280px_1fr_300px]">
+            <div className="grid gap-6 lg:grid-cols-[260px_1fr] xl:grid-cols-[280px_1fr_300px]">
               <Card padding="lg" className="flex min-w-0 flex-col gap-5">
                 <div className="flex flex-col items-center text-center">
                   <span className="flex size-16 items-center justify-center rounded-full bg-primary text-3xl">
                     {child?.avatar ?? data.profile.avatarEmoji}
                   </span>
-                  <p className="mt-3 font-bold text-text-900">{child?.name ?? data.profile.name}</p>
-                  <p className="text-caption text-text-500">{child?.age ?? 6} yaş · İzlənən profil</p>
+                  <p className="mt-3 font-bold text-text-900">{name}</p>
+                  <p className="text-caption text-text-500">{child ? `${child.age} yaş · ` : ''}İzlənən profil</p>
                 </div>
                 <StatList range={range} a={a} loading={loading} />
               </Card>
 
-              <Card padding="lg" className="min-w-0">
+              <Card padding="lg" className="min-w-0" aria-busy={loading} data-tour="analytics-radar">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h3 className="flex items-center gap-2 font-display font-semibold text-text-900">
@@ -193,16 +202,17 @@ export default function ParentDashboardPage() {
                   </div>
                   <TrendBadge trend={a.trend} range={range} />
                 </div>
-                <div className="mt-6">
+                <div className="mt-6" data-tour="analytics-radar-chart">
                   <RadarChart axes={a.skills} previous={a.previousSkills} />
                 </div>
                 <RadarLegend range={range} showPrevious={a.previousSkills.some((s) => s.value !== null)} />
                 {!loading && a.current.length === 0 && (
-                  <p className="mt-2 text-center text-caption text-text-400">Seçilmiş dövrdə oyun oynanmayıb — xəritə ilk oyundan sonra dolacaq.</p>
+                  <p className="mt-2 text-center text-caption text-text-500">Seçilmiş dövrdə oyun oynanmayıb — xəritə ilk oyundan sonra dolacaq.</p>
                 )}
               </Card>
 
-              <div className="flex min-w-0 flex-col gap-6">
+              {/* Below xl the side column sits under the other two, its cards side by side. */}
+              <div className="flex min-w-0 flex-col gap-6 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-start xl:col-span-1 xl:flex xl:items-stretch">
                 <Card padding="lg">
                   <p className="flex items-center gap-2 text-body-sm font-bold uppercase tracking-wide text-text-500">
                     <Icon name="lightbulb" size={20} className="shrink-0 text-sand-text" />
@@ -214,7 +224,18 @@ export default function ParentDashboardPage() {
                 <Card padding="lg">
                   <h3 className="mb-4 font-display font-semibold text-text-900">Son Oyun Nəticələri</h3>
                   {loading ? (
-                    <p className="text-body-sm text-text-500">Yüklənir...</p>
+                    <div className="flex flex-col gap-3" aria-busy role="status" aria-label="Yüklənir…">
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="flex items-center gap-3">
+                          <Skeleton className="size-10 shrink-0" rounded="rounded-xl" />
+                          <div className="flex flex-1 flex-col gap-1.5">
+                            <Skeleton className="h-4 w-3/5" />
+                            <Skeleton className="h-3 w-2/5" />
+                          </div>
+                          <Skeleton className="h-4 w-9" />
+                        </div>
+                      ))}
+                    </div>
                   ) : a.current.length === 0 ? (
                     <p className="text-body-sm text-text-500">Seçilmiş dövr üçün oyun nəticəsi yoxdur.</p>
                   ) : (
@@ -226,15 +247,15 @@ export default function ParentDashboardPage() {
                             <IconTile icon={<Icon name={game?.icon ?? 'game'} size={18} />} tint={game?.iconBg ?? 'purple-100'} />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-body-sm font-bold text-text-900">{game?.title ?? g.gameId}</p>
-                              <p className="flex items-center gap-1.5 text-caption text-text-400">
+                              <p className="flex flex-wrap items-center gap-x-1.5 text-caption text-text-500">
                                 {whenLabel(g.playedAt, now)}
                                 {g.difficulty && (
-                                  <span className={`rounded-full px-1.5 py-px text-[10px] font-bold ${LEVEL_STYLE[g.difficulty]}`}>{LEVEL_LABEL[g.difficulty]}</span>
+                                  <span className={`rounded-full px-2 py-px text-caption font-bold ${LEVEL_STYLE[g.difficulty]}`}>{LEVEL_LABEL[g.difficulty]}</span>
                                 )}
-                                {g.durationSeconds !== null && <span title="Oyun vaxtı">⏱ {formatTime(g.durationSeconds)}</span>}
+                                {g.durationSeconds !== null && <span title="Oyun vaxtı" className="tabular-nums">⏱ {formatTime(g.durationSeconds)}</span>}
                               </p>
                             </div>
-                            <span className={`text-body-sm font-bold ${g.score >= 50 ? 'text-success' : 'text-amber-text'}`}>{g.score}%</span>
+                            <span className={`text-body-sm font-bold tabular-nums ${g.score >= 50 ? 'text-success' : 'text-amber-text'}`}>{g.score}%</span>
                           </div>
                         );
                       })}
@@ -270,10 +291,10 @@ function TrendBadge({ trend, range }: { trend: number | null; range: Range }) {
   const up = trend >= 0;
   return (
     <span
-      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-bold ${up ? 'bg-sage-tint text-sage-text' : 'bg-sand-tint text-sand-text'}`}
+      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-bold tabular-nums ${up ? 'bg-sage-tint text-sage-text' : 'bg-sand-tint text-sand-text'}`}
       title={`Ölçülən sahələrin orta dəyişməsi, ${PREVIOUS_LABEL[range]} ilə müqayisədə`}
     >
-      {up ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+      {up ? <TrendingUp size={14} aria-hidden /> : <TrendingDown size={14} aria-hidden />}
       {up ? '+' : ''}
       {trend} bal · {PREVIOUS_LABEL[range]}
     </span>
@@ -289,7 +310,7 @@ function RadarLegend({ range, showPrevious }: { range: Range; showPrevious: bool
         </span>
         {showPrevious && (
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0 w-4 border-t-2 border-dashed border-text-400" /> {PREVIOUS_LABEL[range][0].toUpperCase() + PREVIOUS_LABEL[range].slice(1)}
+            <span className="inline-block h-0 w-4 border-t-2 border-dashed border-text-400" /> {PREVIOUS_LABEL[range][0].toLocaleUpperCase('az') + PREVIOUS_LABEL[range].slice(1)}
           </span>
         )}
       </div>
@@ -299,7 +320,15 @@ function RadarLegend({ range, showPrevious }: { range: Range; showPrevious: bool
 
 function Insight({ name, a, loading }: { name: string; a: Analytics; loading: boolean }) {
   const text = 'mt-3 text-body-sm leading-relaxed text-text-700';
-  if (loading) return <p className={text}>Yüklənir...</p>;
+  if (loading) {
+    return (
+      <div className="mt-3 flex flex-col gap-2" aria-busy role="status" aria-label="Yüklənir…">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-11/12" />
+        <Skeleton className="h-4 w-3/5" />
+      </div>
+    );
+  }
   if (!a.strongest) {
     return <p className={text}>Seçilmiş dövrdə {name} heç bir zəka oyunu oynamayıb. Gündə bir-iki qısa oyun bacarıq xəritəsini doldurmağa kömək edəcək.</p>;
   }
@@ -341,7 +370,7 @@ function ChildAnalyticsColumn({ childProfile, range, now }: { childProfile: Chil
         </div>
       </Card>
 
-      <Card padding="lg" className="min-w-0">
+      <Card padding="lg" className="min-w-0" aria-busy={loading}>
         <div className="flex justify-end">
           <TrendBadge trend={a.trend} range={range} />
         </div>
@@ -349,7 +378,7 @@ function ChildAnalyticsColumn({ childProfile, range, now }: { childProfile: Chil
           <RadarChart axes={a.skills} previous={a.previousSkills} size={240} />
         </div>
         {!loading && a.current.length === 0 && (
-          <p className="mt-3 text-center text-caption text-text-400">Seçilmiş dövrdə oyun oynanmayıb.</p>
+          <p className="mt-3 text-center text-caption text-text-500">Seçilmiş dövrdə oyun oynanmayıb.</p>
         )}
       </Card>
     </div>
@@ -359,8 +388,8 @@ function ChildAnalyticsColumn({ childProfile, range, now }: { childProfile: Chil
 function Stat({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
   return (
     <div className="border-t border-border-soft pt-3 first:border-0 first:pt-0">
-      <p className="text-caption font-bold tracking-wide text-text-400">{label}</p>
-      <p className={`mt-1 text-body-lg font-bold ${accent ? 'text-success' : 'text-text-900'}`}>{value}</p>
+      <p className="text-caption font-bold tracking-wide text-text-500">{label}</p>
+      <p className={`mt-1 text-body-lg font-bold tabular-nums ${accent ? 'text-success' : 'text-text-900'}`}>{value}</p>
     </div>
   );
 }

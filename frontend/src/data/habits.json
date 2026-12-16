@@ -1,7 +1,7 @@
 {
   "topbar": {
     "title": "Gündəlik Vərdişlər",
-    "subtitle": "Farid Bağıyev üçün bugünkü tapşırıq matrisi · Çərşənbə, 20 Avqust",
+    "subtitle": "{name} üçün bugünkü tapşırıq matrisi",
     "xp": "1,250 XP"
   },
   "aiCameraTask": {

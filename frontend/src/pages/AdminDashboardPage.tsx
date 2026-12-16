@@ -1,12 +1,18 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, RefreshCw, Info, Check, ChevronDown, Trash2, Plus, AlertTriangle, Archive, RotateCcw, ArrowRightLeft, Loader2, Link2 } from 'lucide-react';
+import { LogOut, RefreshCw, Info, Check, ChevronDown, Trash2, Plus, AlertTriangle, RotateCcw, ArrowRightLeft, Link2, ListVideo, Film } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import Input from '../components/ui/Input';
+import Tabs from '../components/ui/Tabs';
+import LoadingState from '../components/ui/LoadingState';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
 import Select from '../components/ui/Select';
 import { useAdminStore } from '../store/useAdminStore';
 import { formatAzDate } from '../lib/date';
@@ -44,7 +50,7 @@ const AUDIENCE_LABEL: Record<Audience, string> = {
 };
 const AUDIENCE_BADGE: Record<Audience, string> = {
   parent: 'bg-blue-100 text-blue-700',
-  child: 'bg-purple-100 text-purple-700',
+  child: 'bg-surface-alt text-primary',
 };
 const NO_PLAYLIST = '__none__';
 
@@ -238,14 +244,16 @@ export default function AdminDashboardPage() {
         onMenuClick={openMenu}
         actions={
           <>
-            <Button onClick={handleSync} disabled={syncing} size="sm" variant="secondary">
-              <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
-              {syncing ? dashboard.syncing : dashboard.syncCta}
+            <Button onClick={handleSync} loading={syncing} loadingLabel={dashboard.syncing} size="sm" variant="secondary">
+              <RefreshCw size={15} aria-hidden />
+              {dashboard.syncCta}
             </Button>
             <button
+              type="button"
               onClick={handleLogout}
-              className="flex size-11 items-center justify-center rounded-full border border-border text-text-500 hover:bg-surface-alt"
+              className="press flex size-11 items-center justify-center rounded-full border border-border text-text-500 transition-colors hover:bg-surface-alt"
               aria-label="Çıxış"
+              title="Çıxış"
             >
               <LogOut size={17} />
             </button>
@@ -254,7 +262,7 @@ export default function AdminDashboardPage() {
         }
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">
         <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <StatCard label="Playlistlər" value={playlists?.length ?? '—'} />
           <StatCard label="Videolar" value={totalVideos || '—'} />
@@ -266,7 +274,7 @@ export default function AdminDashboardPage() {
           <Card padding="lg" className="mb-6">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h3 className="font-display font-semibold text-text-900">
-                Yeni Videolar <span className="text-text-400">({pendingVideos.length})</span>
+                Yeni Videolar <span className="text-text-500">({pendingVideos.length})</span>
               </h3>
             </div>
             <div className="mb-4 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-caption text-amber-text">
@@ -288,15 +296,17 @@ export default function AdminDashboardPage() {
         )}
 
         <Card padding="lg">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div className="flex gap-1 rounded-xl bg-surface-alt p-1">
-              <TabButton active={activeTab === 'active'} onClick={() => handleSelectTab('active')}>
-                Playlistlər
-              </TabButton>
-              <TabButton active={activeTab === 'deleted'} onClick={() => handleSelectTab('deleted')}>
-                <Archive size={14} /> Silinmiş
-              </TabButton>
-            </div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <Tabs
+              ariaLabel="Məzmun"
+              idPrefix="content"
+              tabs={[
+                { key: 'active', label: 'Playlistlər' },
+                { key: 'deleted', label: 'Silinmiş' },
+              ]}
+              active={activeTab}
+              onChange={handleSelectTab}
+            />
             {activeTab === 'active' && (
               <Button onClick={() => setCreateOpen(true)} size="sm" variant="secondary">
                 <Plus size={15} /> Yeni Playlist
@@ -311,9 +321,10 @@ export default function AdminDashboardPage() {
                 <span>{dashboard.audienceNote}</span>
               </div>
 
-              {!playlists && !loadError && <p className="text-body-sm text-text-400">Yüklənir...</p>}
-              {loadError && (
-                <p className="text-body-sm text-red-600">Playlistlər yüklənmədi — backend işə düşübmü?</p>
+              {!playlists && !loadError && <LoadingState />}
+              {loadError && <ErrorState message="Playlistlər yüklənmədi." onRetry={loadPlaylists} />}
+              {playlists && playlists.length === 0 && (
+                <EmptyState icon={<ListVideo size={22} />} title="Hələ playlist yoxdur." />
               )}
 
               {playlists && (
@@ -350,6 +361,7 @@ export default function AdminDashboardPage() {
               videos={deletedVideos}
               activePlaylists={playlists ?? []}
               loadError={deletedLoadError}
+              onRetry={loadDeleted}
               token={admin?.token ?? ''}
               onRestorePlaylist={handleRestorePlaylist}
               onRestoreVideo={handleRestoreVideo}
@@ -367,31 +379,29 @@ export default function AdminDashboardPage() {
         onCreated={handleCreated}
       />
 
-      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Silinməni təsdiqləyin">
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Silinməni təsdiqləyin"
+        tone="danger"
+        confirmLabel="Sil"
+        loading={deleting}
+      >
         {deleteTarget && (
-          <div>
-            <div className="flex items-start gap-3 rounded-xl bg-red-50 px-4 py-3 text-body-sm text-red-700">
-              <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-              {deleteTarget.kind === 'video' ? (
-                <span><b>{deleteTarget.title}</b> silinsin? Video ailə tətbiqindəki lentdən çıxarılacaq.</span>
-              ) : (
-                <span>
-                  <b>{deleteTarget.title}</b> playlisti silinsin? Bu playlistdəki {deleteTarget.videoCount} video
-                  da avtomatik silinəcək.
-                </span>
-              )}
-            </div>
-            <div className="mt-5 flex gap-3">
-              <Button variant="outline" full onClick={() => setDeleteTarget(null)} disabled={deleting}>
-                Ləğv et
-              </Button>
-              <Button variant="danger" full onClick={handleConfirmDelete} disabled={deleting}>
-                {deleting ? 'Silinir...' : 'Sil'}
-              </Button>
-            </div>
+          <div className="flex items-start gap-3 rounded-xl bg-error-tint px-4 py-3 text-body-sm text-error">
+            <AlertTriangle size={18} aria-hidden className="mt-0.5 shrink-0" />
+            {deleteTarget.kind === 'video' ? (
+              <span><b>{deleteTarget.title}</b> silinsin? Video ailə tətbiqindəki lentdən çıxarılacaq.</span>
+            ) : (
+              <span>
+                <b>{deleteTarget.title}</b> playlisti silinsin? Bu playlistdəki {deleteTarget.videoCount} video
+                da avtomatik silinəcək.
+              </span>
+            )}
           </div>
         )}
-      </Modal>
+      </ConfirmDialog>
     </AdminShell>
   );
 }
@@ -416,36 +426,46 @@ function PlaylistRow({
   return (
     <div className="rounded-xl border border-border-soft">
       <div className="flex items-center gap-2 p-3">
-        <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left sm:gap-4"
+        >
           <div
             style={{ backgroundImage: `linear-gradient(135deg, ${playlist.colorFrom}, ${playlist.colorTo})` }}
             className="size-11 shrink-0 rounded-lg"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-body-sm font-bold text-text-900">{playlist.title}</p>
-            <p className="truncate text-caption text-text-400">
+            {/* phones: the title may take two lines and the audience badge sits under it */}
+            <p className="line-clamp-2 text-body-sm font-bold text-text-900 sm:truncate">{playlist.title}</p>
+            <p className="truncate text-caption text-text-500">
               {playlist.videos.length} video · {playlist.id}
             </p>
+            <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-caption font-bold sm:hidden ${AUDIENCE_BADGE[playlist.audience]}`}>
+              {AUDIENCE_LABEL[playlist.audience]}
+            </span>
           </div>
-          <span className={`shrink-0 rounded-full px-3 py-1 text-caption font-bold ${AUDIENCE_BADGE[playlist.audience]}`}>
+          <span className={`hidden shrink-0 rounded-full px-3 py-1 text-caption font-bold sm:inline-block ${AUDIENCE_BADGE[playlist.audience]}`}>
             {AUDIENCE_LABEL[playlist.audience]}
           </span>
-          <ChevronDown size={18} className={`shrink-0 text-text-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+          <ChevronDown size={18} aria-hidden className={`shrink-0 text-text-500 transition-transform duration-200 ease-out ${expanded ? 'rotate-180' : ''}`} />
         </button>
         <button
           type="button"
           onClick={onRequestDeletePlaylist}
           aria-label="Playlisti sil"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-text-400 hover:bg-red-100 hover:text-red-600"
+          title="Playlisti sil"
+          className="press flex size-11 shrink-0 items-center justify-center rounded-full text-text-500 transition-colors hover:bg-error-tint hover:text-error"
         >
-          <Trash2 size={16} />
+          <Trash2 size={16} aria-hidden />
         </button>
       </div>
 
       {expanded && (
         <div className="flex flex-col gap-2 border-t border-border-soft p-3">
           {playlist.videos.length === 0 && (
-            <p className="py-2 text-center text-body-sm text-text-400">Bu playlistdə video yoxdur.</p>
+            <EmptyState compact icon={<Film size={20} />} title="Bu playlistdə video yoxdur." />
           )}
           {playlist.videos.map((video) => (
             <VideoRow
@@ -490,7 +510,7 @@ function VideoRow({
       />
       <div className="min-w-0 flex-1">
         <p className="truncate text-body-sm font-bold text-text-900">{video.title}</p>
-        <p className="truncate text-caption text-text-400">{video.duration} · {video.youtubeId}</p>
+        <p className="truncate text-caption text-text-500">{video.duration} · {video.youtubeId}</p>
       </div>
       <Select variant="bold"
         value={currentPlaylistId}
@@ -505,9 +525,10 @@ function VideoRow({
         type="button"
         onClick={onRequestDelete}
         aria-label="Videonu sil"
-        className="flex size-9 shrink-0 items-center justify-center rounded-full text-text-400 hover:bg-red-100 hover:text-red-600"
+        title="Videonu sil"
+        className="press flex size-11 shrink-0 items-center justify-center self-end rounded-full text-text-500 transition-colors hover:bg-error-tint hover:text-error sm:self-auto"
       >
-        <Trash2 size={16} />
+        <Trash2 size={16} aria-hidden />
       </button>
     </div>
   );
@@ -664,52 +685,58 @@ function CreatePlaylistModal({
     <Modal open={open} onClose={onClose} title="Yeni Playlist">
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div>
-          <span className="mb-1.5 block text-caption font-bold text-text-700">BU PLAYLIST YOUTUBE-DANDIR?</span>
-          <div className="flex gap-1 rounded-xl bg-surface-alt p-1">
-            <button
-              type="button"
-              onClick={() => setIsYoutube(true)}
-              className={`flex-1 rounded-lg px-3 py-2 text-body-sm font-bold transition-colors ${
-                isYoutube ? 'bg-white text-purple-700 shadow-sm' : 'text-text-500 hover:text-text-900'
-              }`}
-            >
-              Bəli
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsYoutube(false)}
-              className={`flex-1 rounded-lg px-3 py-2 text-body-sm font-bold transition-colors ${
-                !isYoutube ? 'bg-white text-purple-700 shadow-sm' : 'text-text-500 hover:text-text-900'
-              }`}
-            >
-              Xeyr
-            </button>
+          <span id="playlist-source-label" className="mb-1.5 block text-caption font-bold text-text-700">BU PLAYLIST YOUTUBE-DANDIR?</span>
+          <div role="radiogroup" aria-labelledby="playlist-source-label" className="flex gap-1 rounded-xl bg-surface-alt p-1">
+            {[true, false].map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                role="radio"
+                aria-checked={isYoutube === value}
+                onClick={() => setIsYoutube(value)}
+                className={`focus-ring-inset h-10 flex-1 rounded-lg px-3 text-body-sm font-bold transition-colors ${
+                  isYoutube === value ? 'bg-white text-primary shadow-sm' : 'text-text-500 hover:text-text-900'
+                }`}
+              >
+                {value ? 'Bəli' : 'Xeyr'}
+              </button>
+            ))}
           </div>
         </div>
 
         {isYoutube && (
           <div>
-            <span className="mb-1.5 block text-caption font-bold text-text-700">YOUTUBE PLAYLIST LİNKİ VƏ YA ID</span>
+            <label htmlFor="playlist-youtube-input" className="mb-1.5 block text-caption font-bold text-text-700">YOUTUBE PLAYLIST LİNKİ VƏ YA ID</label>
             <div className="flex gap-2">
-              <input
+              <Input
+                id="playlist-youtube-input"
+                variant="bold"
+                size="sm"
+                fullWidth={false}
+                className="min-w-0 flex-1"
                 value={youtubeInput}
                 onChange={(e) => handleYoutubeInputChange(e.target.value)}
                 placeholder="https://youtube.com/playlist?list=PL... və ya PLgBu2SwaPp7..."
-                className="h-11 min-w-0 flex-1 rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                inputMode="url"
+                aria-invalid={checkMatchesInput && checkResult === null ? true : undefined}
+                aria-describedby={checkMatchesInput ? 'playlist-youtube-status' : undefined}
               />
-              <Button type="button" onClick={handleCheck} disabled={checking} variant="secondary">
-                {checking ? <Loader2 size={15} className="animate-spin" /> : <Link2 size={15} />}
+              <Button type="button" onClick={handleCheck} loading={checking} variant="secondary" size="sm">
+                <Link2 size={15} aria-hidden />
                 Yoxla
               </Button>
             </div>
             {checkMatchesInput && checkResult && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-caption font-bold text-green-700">
-                <Check size={14} /> "{checkResult.title}" tapıldı — {checkResult.videoCount} video
+              <p id="playlist-youtube-status" role="status" className="mt-1.5 flex items-center gap-1.5 text-caption font-bold text-success">
+                <Check size={14} aria-hidden /> "{checkResult.title}" tapıldı — {checkResult.videoCount} video
               </p>
             )}
             {checkMatchesInput && checkResult === null && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-caption font-bold text-red-600">
-                <AlertTriangle size={14} /> Playlist tapılmadı.
+              <p id="playlist-youtube-status" role="alert" className="mt-1.5 flex items-center gap-1.5 text-caption font-bold text-error">
+                <AlertTriangle size={14} aria-hidden /> Playlist tapılmadı.
               </p>
             )}
           </div>
@@ -717,11 +744,13 @@ function CreatePlaylistModal({
 
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">BAŞLIQ</span>
-          <input
+          <Input
+            variant="bold"
+            size="sm"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Playlist adı"
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
+            autoComplete="off"
           />
         </label>
         <label>
@@ -730,11 +759,13 @@ function CreatePlaylistModal({
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">TƏSVİR (OPSİONAL)</span>
-          <input
+          <Input
+            variant="bold"
+            size="sm"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Qısa təsvir"
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
+            autoComplete="off"
           />
         </label>
         <div className="flex gap-3">
@@ -744,7 +775,7 @@ function CreatePlaylistModal({
               type="color"
               value={colorFrom}
               onChange={(e) => setColorFrom(e.target.value)}
-              className="h-11 w-full cursor-pointer rounded-xl border-2 border-border bg-surface px-2"
+              className="h-11 w-full cursor-pointer rounded-xl border-2 border-border bg-surface px-2 outline-none transition-[border-color,box-shadow] duration-[140ms] focus-visible:border-primary focus-visible:shadow-[var(--ring)]"
             />
           </label>
           <label className="flex-1">
@@ -753,7 +784,7 @@ function CreatePlaylistModal({
               type="color"
               value={colorTo}
               onChange={(e) => setColorTo(e.target.value)}
-              className="h-11 w-full cursor-pointer rounded-xl border-2 border-border bg-surface px-2"
+              className="h-11 w-full cursor-pointer rounded-xl border-2 border-border bg-surface px-2 outline-none transition-[border-color,box-shadow] duration-[140ms] focus-visible:border-primary focus-visible:shadow-[var(--ring)]"
             />
           </label>
         </div>
@@ -762,9 +793,10 @@ function CreatePlaylistModal({
           full
           size="lg"
           className="mt-2"
-          disabled={submitting || (isYoutube && !checkMatchesInput)}
+          loading={submitting}
+          disabled={isYoutube && !checkMatchesInput}
         >
-          {submitting ? 'Yaradılır...' : <><Plus size={16} /> {isYoutube ? 'İdxal Et' : 'Playlisti Yarat'}</>}
+          <Plus size={16} aria-hidden /> {isYoutube ? 'İdxal Et' : 'Playlisti Yarat'}
         </Button>
       </form>
     </Modal>
@@ -812,7 +844,7 @@ function PendingVideoRow({
     <div className="flex flex-col gap-3 rounded-xl border border-border-soft p-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <p className="truncate text-body-sm font-bold text-text-900">{video.title}</p>
-        <p className="truncate text-caption text-text-400">{video.duration} · {video.youtubeVideoId}</p>
+        <p className="truncate text-caption text-text-500">{video.duration} · {video.youtubeVideoId}</p>
       </div>
       <Select variant="bold"
         value={playlistId}
@@ -830,40 +862,20 @@ function PendingVideoRow({
         className="w-full sm:w-32"
         options={AUDIENCE_OPTIONS}
       />
-      <Button onClick={handleConfirm} disabled={submitting} size="sm" variant="success">
-        {submitting ? 'Yadda saxlanılır...' : <><Check size={14} /> Təsdiqlə</>}
+      <Button onClick={handleConfirm} loading={submitting} size="sm" variant="success">
+        <Check size={14} aria-hidden /> Təsdiqlə
       </Button>
     </div>
   );
 }
 
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body-sm font-bold transition-colors ${
-        active ? 'bg-white text-purple-700 shadow-sm' : 'text-text-500 hover:text-text-900'
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
 
 function DeletedContentView({
   playlists,
   videos,
   activePlaylists,
   loadError,
+  onRetry,
   token,
   onRestorePlaylist,
   onRestoreVideo,
@@ -874,6 +886,7 @@ function DeletedContentView({
   videos: DeletedVideo[] | null;
   activePlaylists: Playlist[];
   loadError: boolean;
+  onRetry: () => void;
   token: string;
   onRestorePlaylist: (playlistId: string, title: string) => Promise<void>;
   onRestoreVideo: (youtubeId: string, title: string) => Promise<void>;
@@ -881,19 +894,19 @@ function DeletedContentView({
   onMoveVideo: (youtubeId: string, newPlaylistId: string | null) => Promise<void>;
 }) {
   if (loadError) {
-    return <p className="text-body-sm text-red-600">Silinmiş məzmun yüklənmədi — backend işə düşübmü?</p>;
+    return <ErrorState message="Silinmiş məzmun yüklənmədi." onRetry={onRetry} />;
   }
   if (!playlists || !videos) {
-    return <p className="text-body-sm text-text-400">Yüklənir...</p>;
+    return <LoadingState />;
   }
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h4 className="mb-3 text-body-sm font-bold text-text-700">
-          Silinmiş Playlistlər <span className="text-text-400">({playlists.length})</span>
+          Silinmiş Playlistlər <span className="text-text-500">({playlists.length})</span>
         </h4>
-        {playlists.length === 0 && <p className="text-body-sm text-text-400">Silinmiş playlist yoxdur.</p>}
+        {playlists.length === 0 && <p className="text-body-sm text-text-500">Silinmiş playlist yoxdur.</p>}
         <div className="flex flex-col gap-2">
           {playlists.map((p) => (
             <DeletedPlaylistRow key={p.id} playlist={p} token={token} onRestore={onRestorePlaylist} onRestoreVideo={onRestoreVideo} />
@@ -903,9 +916,9 @@ function DeletedContentView({
 
       <div>
         <h4 className="mb-3 text-body-sm font-bold text-text-700">
-          Silinmiş Videolar <span className="text-text-400">({videos.length})</span>
+          Silinmiş Videolar <span className="text-text-500">({videos.length})</span>
         </h4>
-        {videos.length === 0 && <p className="text-body-sm text-text-400">Silinmiş video yoxdur.</p>}
+        {videos.length === 0 && <p className="text-body-sm text-text-500">Silinmiş video yoxdur.</p>}
         <div className="flex flex-col gap-2">
           {videos.map((v) => (
             <DeletedVideoRow
@@ -967,33 +980,41 @@ function DeletedPlaylistRow({
   return (
     <div className="rounded-xl border border-border-soft bg-surface-alt opacity-80">
       <div className="flex items-center gap-4 p-3">
-        <button type="button" onClick={handleToggle} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+        <button
+          type="button"
+          onClick={handleToggle}
+          aria-expanded={expanded}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left sm:gap-4"
+        >
           <div
             style={{ backgroundImage: `linear-gradient(135deg, ${p.colorFrom}, ${p.colorTo})` }}
             className="size-11 shrink-0 rounded-lg grayscale"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-body-sm font-bold text-text-900">{p.title}</p>
-            <p className="truncate text-caption text-text-400">
+            <p className="line-clamp-2 text-body-sm font-bold text-text-900 sm:truncate">{p.title}</p>
+            <p className="truncate text-caption text-text-500">
               {p.videoCount} video · {p.youtubePlaylistId ?? 'manual'}
               {p.deletedAt && ` · ${formatAzDate(new Date(p.deletedAt))} silindi`}
             </p>
+            <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-caption font-bold sm:hidden ${AUDIENCE_BADGE[p.audience]}`}>
+              {AUDIENCE_LABEL[p.audience]}
+            </span>
           </div>
-          <ChevronDown size={16} className={`shrink-0 text-text-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+          <ChevronDown size={16} aria-hidden className={`shrink-0 text-text-500 transition-transform duration-200 ease-out ${expanded ? 'rotate-180' : ''}`} />
         </button>
-        <span className={`shrink-0 rounded-full px-3 py-1 text-caption font-bold ${AUDIENCE_BADGE[p.audience]}`}>
+        <span className={`hidden shrink-0 rounded-full px-3 py-1 text-caption font-bold sm:inline-block ${AUDIENCE_BADGE[p.audience]}`}>
           {AUDIENCE_LABEL[p.audience]}
         </span>
-        <Button onClick={handleClick} disabled={restoring} size="sm" variant="success">
-          {restoring ? 'Bərpa olunur...' : <><RotateCcw size={14} /> Bərpa et</>}
+        <Button onClick={handleClick} loading={restoring} size="sm" variant="success">
+          <RotateCcw size={14} aria-hidden /> Bərpa et
         </Button>
       </div>
 
       {expanded && (
         <div className="flex flex-col gap-2 border-t border-border-soft p-3">
-          {loadingVideos && <p className="py-2 text-center text-body-sm text-text-400">Yüklənir...</p>}
+          {loadingVideos && <LoadingState className="py-2" />}
           {!loadingVideos && videos?.length === 0 && (
-            <p className="py-2 text-center text-body-sm text-text-400">Bu playlistdə video yoxdur.</p>
+            <EmptyState compact icon={<Film size={20} />} title="Bu playlistdə video yoxdur." />
           )}
           {!loadingVideos && videos?.map((v) => (
             <div key={v.youtubeId} className="flex items-center gap-3 rounded-xl bg-surface px-3 py-2">
@@ -1005,16 +1026,16 @@ function DeletedPlaylistRow({
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body-sm font-bold text-text-900">{v.title}</p>
-                <p className="truncate text-caption text-text-400">{v.duration} · {v.youtubeId}</p>
+                <p className="truncate text-caption text-text-500">{v.duration} · {v.youtubeId}</p>
               </div>
               {v.isDeleted ? (
-                <span className="shrink-0 rounded-full bg-red-100 px-2.5 py-1 text-caption font-bold text-red-700">Silinib</span>
+                <span className="shrink-0 rounded-full bg-error-tint px-2.5 py-1 text-caption font-bold text-error">Silinib</span>
               ) : (
-                <span className="shrink-0 rounded-full bg-green-100 px-2.5 py-1 text-caption font-bold text-green-700">Aktiv</span>
+                <span className="shrink-0 rounded-full bg-success-tint px-2.5 py-1 text-caption font-bold text-success">Aktiv</span>
               )}
               {v.isDeleted && (
                 <Button onClick={() => onRestoreVideo(v.youtubeId, v.title)} size="sm" variant="success">
-                  <RotateCcw size={13} /> Bərpa et
+                  <RotateCcw size={13} aria-hidden /> Bərpa et
                 </Button>
               )}
             </div>
@@ -1084,17 +1105,20 @@ function DeletedVideoRow({
           loading="lazy"
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-body-sm font-bold text-text-900">{v.title}</p>
-          <p className="truncate text-caption text-text-400">
+          <p className="line-clamp-2 text-body-sm font-bold text-text-900 sm:truncate">{v.title}</p>
+          <p className="truncate text-caption text-text-500">
             {v.duration} · {v.playlistTitle ?? 'Heç biri'}
             {v.deletedAt && ` · ${formatAzDate(new Date(v.deletedAt))} silindi`}
           </p>
+          <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-caption font-bold sm:hidden ${AUDIENCE_BADGE[v.audience]}`}>
+            {AUDIENCE_LABEL[v.audience]}
+          </span>
         </div>
-        <span className={`shrink-0 rounded-full px-3 py-1 text-caption font-bold ${AUDIENCE_BADGE[v.audience]}`}>
+        <span className={`hidden shrink-0 rounded-full px-3 py-1 text-caption font-bold sm:inline-block ${AUDIENCE_BADGE[v.audience]}`}>
           {AUDIENCE_LABEL[v.audience]}
         </span>
-        <Button onClick={handleClick} disabled={restoring} size="sm" variant="success">
-          {restoring ? 'Bərpa olunur...' : <><RotateCcw size={14} /> Bərpa et</>}
+        <Button onClick={handleClick} loading={restoring} size="sm" variant="success">
+          <RotateCcw size={14} aria-hidden /> Bərpa et
         </Button>
       </div>
 
@@ -1108,8 +1132,8 @@ function DeletedVideoRow({
             </span>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            <Button onClick={handleRestoreBoth} disabled={restoringBoth} size="sm" variant="secondary">
-              {restoringBoth ? 'Bərpa olunur...' : 'Playlisti də bərpa et'}
+            <Button onClick={handleRestoreBoth} loading={restoringBoth} size="sm" variant="secondary">
+              Playlisti də bərpa et
             </Button>
             <Select variant="bold"
               value={moveTarget}
@@ -1120,8 +1144,8 @@ function DeletedVideoRow({
               className="w-56 max-w-full"
               options={[{ value: NO_PLAYLIST, label: 'Başqa playlist seç...' }, ...activePlaylists.map((p) => ({ value: p.id, label: p.title }))]}
             />
-            <Button onClick={handleMove} disabled={moving} size="sm" variant="secondary">
-              {moving ? 'Köçürülür...' : <><ArrowRightLeft size={13} /> Köçür</>}
+            <Button onClick={handleMove} loading={moving} size="sm" variant="secondary">
+              <ArrowRightLeft size={13} aria-hidden /> Köçür
             </Button>
           </div>
         </div>
@@ -1133,7 +1157,7 @@ function DeletedVideoRow({
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
     <Card padding="md">
-      <p className="text-caption font-bold tracking-wide text-text-400">{label}</p>
+      <p className="text-caption font-bold tracking-wide text-text-500">{label}</p>
       <p className="mt-1 text-h3 font-display font-semibold text-text-900">{value}</p>
     </Card>
   );

@@ -1,0 +1,185 @@
+{
+  "child": {
+    "version": 1,
+    "steps": [
+      {
+        "id": "welcome",
+        "route": "/ana-sehife",
+        "target": null,
+        "title": "Salam, {name}!",
+        "text": "Mən sənin bələdçi robotunam. Gəl, SİMART-ı birlikdə gəzək. Cəmi bir dəqiqə çəkəcək!"
+      },
+      {
+        "id": "xp",
+        "route": "/ana-sehife",
+        "target": "xp",
+        "placement": "bottom",
+        "title": "Bu sənin XP-ndir",
+        "text": "Vərdişləri edəndə, video izləyəndə və oyun oynayanda XP qazanırsan. Nə qədər çox, o qədər yaxşı!"
+      },
+      {
+        "id": "quick-links",
+        "route": "/ana-sehife",
+        "target": "home-quick-links",
+        "placement": "top",
+        "title": "Sürətli keçidlər",
+        "text": "Sevdiyin bölməyə buradan bir toxunuşla keçə bilərsən."
+      },
+      {
+        "id": "habits",
+        "route": "/vərdişlər",
+        "target": "habits-first-task",
+        "placement": "bottom",
+        "title": "Gündəlik vərdişlər",
+        "text": "Tapşırığı edəndə ona toxun və işarələ. Hər tapşırıq sənə XP gətirir, ardıcıl günlər isə bonus!"
+      },
+      {
+        "id": "videos",
+        "route": "/animasiya",
+        "target": "videos-player",
+        "placement": "bottom",
+        "title": "Animasiyalar",
+        "text": "Maraqlı cizgi filmlərini burada izlə. İki videodan sonra gözlərin bir az dincələcək."
+      },
+      {
+        "id": "games",
+        "route": "/oyunlar",
+        "target": "games-featured",
+        "placement": "bottom",
+        "title": "Hər gün yeni oyunlar",
+        "text": "Hər gün yeni tapmacalar gəlir. Hər oyunu gündə bir dəfə oynaya bilərsən. Bu, günün oyunudur!"
+      },
+      {
+        "id": "leagues",
+        "route": "/liqalar",
+        "target": "leagues-status",
+        "placement": "bottom",
+        "title": "Liqalar",
+        "text": "XP topladıqca liqan yüksəlir: Bürüncdən Almaza qədər."
+      },
+      {
+        "id": "rewards",
+        "route": "/liqalar",
+        "target": "leagues-first-reward",
+        "placement": "top",
+        "title": "Mükafatlar",
+        "text": "XP-ni mükafata dəyiş! Valideynin təsdiq edəndən sonra mükafat sənindir."
+      },
+      {
+        "id": "social",
+        "route": "/sosial",
+        "target": "social-actions",
+        "placement": "bottom",
+        "title": "Sosial",
+        "text": "Uğurlarını paylaş, dostlarının paylaşımlarını bəyən və şərh yaz. Həmişə nəzakətli ol!"
+      },
+      {
+        "id": "menu",
+        "route": "/sosial",
+        "target": "nav-menu",
+        "mobileTarget": "bottomnav-more",
+        "placement": "right",
+        "title": "Bütün bölmələr",
+        "text": "Mesajlar, İmtahanlar və Dərslər də menyudadır. Müəllimin sənə yazanda burada görəcəksən."
+      },
+      {
+        "id": "theme",
+        "route": "/sosial",
+        "target": "theme-fab",
+        "placement": "left",
+        "title": "Rəngləri seç",
+        "text": "Bu düymə ilə tətbiqin rənglərini və şəkillərini öz zövqünə görə dəyiş."
+      },
+      {
+        "id": "replay",
+        "route": "/sosial",
+        "target": "guide-replay",
+        "placement": "bottom",
+        "title": "Hazırsan!",
+        "text": "Məni yenidən görmək istəsən, bu düyməyə toxun. Uğurlar, {name}!"
+      }
+    ]
+  },
+  "parent": {
+    "version": 1,
+    "steps": [
+      {
+        "id": "welcome",
+        "route": "/analitika",
+        "target": null,
+        "title": "Valideyn panelinə xoş gəlmisiniz",
+        "text": "Qısa bir tur edək: uşağınızın inkişafını harada izləyəcəyinizi və nələri idarə edə biləcəyinizi göstərim."
+      },
+      {
+        "id": "radar",
+        "route": "/analitika",
+        "target": "analytics-radar",
+        "mobileTarget": "analytics-radar-chart",
+        "placement": "right",
+        "title": "Bacarıq xəritəsi",
+        "text": "Oyunlardan gələn nəticələr beş bacarıq üzrə göstərilir. Qırıq xətt əvvəlki dövrdür, belə ki, irəliləyişi görə bilərsiniz."
+      },
+      {
+        "id": "switcher",
+        "route": "/analitika",
+        "target": "child-switcher",
+        "mobileTarget": "bottomnav-more",
+        "requires": "multiChild",
+        "placement": "right",
+        "title": "Uşaq seçimi",
+        "text": "Bir neçə uşağınız var. Hansı uşağın məlumatlarına baxdığınızı menyudan seçin."
+      },
+      {
+        "id": "custom-habits",
+        "route": "/vərdişlər",
+        "target": "habits-new",
+        "requires": "backend",
+        "skipIfMissing": true,
+        "placement": "bottom",
+        "title": "Öz vərdişləriniz",
+        "text": "Ailəniz üçün 5-ə qədər fərdi vərdiş əlavə edin (hər biri 10 XP-yə qədər)."
+      },
+      {
+        "id": "child-pins",
+        "route": "/tənzimləmələr",
+        "target": "settings-child-pins",
+        "requires": "backend",
+        "skipIfMissing": true,
+        "placement": "top",
+        "title": "Uşaq PIN-ləri",
+        "text": "Hər uşağın öz PIN-ini buradan qoyun. Bu bölmədə mükafat təsdiqləri, profil sorğuları və siniflər də görünür."
+      },
+      {
+        "id": "master-pin",
+        "route": "/tənzimləmələr",
+        "target": "settings-master-pin",
+        "placement": "top",
+        "title": "Master PIN",
+        "text": "Valideyn panelinin PIN-ini buradan dəyişin. Uşaqlar bu PIN olmadan panelə girə bilməz."
+      },
+      {
+        "id": "family",
+        "route": "/ailə-üzvləri",
+        "target": "family-list",
+        "placement": "bottom",
+        "title": "Ailə üzvləri",
+        "text": "Uşaqlarınızın profillərinə baxın və yeni uşaq əlavə edin."
+      },
+      {
+        "id": "messages",
+        "route": "/usaq-mesajlari",
+        "target": null,
+        "title": "Uşaq mesajları",
+        "text": "Uşağınızın müəllimləri və sinif qrupları ilə yazışmalarını burada oxuya bilərsiniz. Siz yalnız oxuyursunuz, heç nə dəyişmir."
+      },
+      {
+        "id": "replay",
+        "route": "/analitika",
+        "target": "guide-replay",
+        "placement": "bottom",
+        "title": "Hamısı bu qədər",
+        "text": "Bələdçini istənilən vaxt bu düymə ilə yenidən aça bilərsiniz."
+      }
+    ]
+  }
+}

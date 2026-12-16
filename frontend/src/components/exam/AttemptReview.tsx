@@ -37,7 +37,7 @@ export default function AttemptReview({ result }: { result: AttemptResult }) {
             {q.type === 'open' ? (
               <>
                 <p className="whitespace-pre-wrap rounded-sm bg-surface-alt p-3 text-body-sm text-text-700">
-                  {q.textAnswer || <span className="italic text-text-400">Cavab yazılmayıb</span>}
+                  {q.textAnswer || <span className="italic text-text-500">Cavab yazılmayıb</span>}
                 </p>
                 {q.feedback && (
                   <p className="mt-2 text-body-sm text-text-700">

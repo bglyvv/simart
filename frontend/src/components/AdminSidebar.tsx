@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { ShieldCheck } from 'lucide-react';
 import LogoMark from './LogoMark';
+import MobileDrawer from './MobileDrawer';
 import { useAdminStore } from '../store/useAdminStore';
 import { Icon } from '../lib/icons';
 
@@ -17,9 +17,11 @@ const NAV_ITEMS = [
   { key: 'teachers', icon: 'teacher', label: 'Müəllimlər', path: '/admin/teachers' },
 ];
 
+// Same active treatment as the family Sidebar: white text and a clear icon
+// tile on the solid primary pill (navy on purple was about 2:1).
 const navItemBase =
-  'flex items-center gap-3 rounded-sm px-3 py-2.5 text-body font-medium text-text-700 transition-colors';
-const navItemActive = 'bg-nav-active text-text-900 font-semibold';
+  'focus-ring flex items-center gap-3 rounded-sm px-3 py-2.5 text-body font-medium text-text-700 transition-colors';
+const navItemActive = 'bg-nav-active text-white font-semibold';
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const admin = useAdminStore((s) => s.admin);
@@ -30,12 +32,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <LogoMark height={28} />
       </div>
 
-      <div className="mt-4 mb-6 flex items-center gap-2 px-3 text-caption font-bold tracking-[1.2px] text-text-400">
+      <div className="mt-4 mb-6 flex items-center gap-2 px-3 text-caption font-bold tracking-[1.2px] text-text-500">
         <ShieldCheck size={14} />
         İDARƏETMƏ
       </div>
 
-      <div className="scrollbar-thin flex-1 overflow-y-auto">
+      <div className="scrollbar-thin -m-1 flex-1 overflow-y-auto p-1">
         <nav className="flex flex-col gap-1">
           {NAV_ITEMS.map((item) => (
             <NavLink
@@ -45,10 +47,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               className={({ isActive }) => `${navItemBase} ${isActive ? navItemActive : 'hover:bg-surface-alt'}`}
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-surface-alt text-text-700">
-                <Icon name={item.icon} size={16} />
-              </span>
-              <span>{item.label}</span>
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={`flex size-8 shrink-0 items-center justify-center rounded-sm ${isActive ? 'bg-transparent text-white' : 'bg-surface-alt text-text-700'}`}
+                  >
+                    <Icon name={item.icon} size={16} />
+                  </span>
+                  <span>{item.label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -77,24 +85,9 @@ export default function AdminSidebar({ mobileOpen, onMobileClose }: { mobileOpen
         <SidebarContent />
       </aside>
 
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div className="fixed inset-0 z-40 md:hidden" initial="closed" animate="open" exit="closed">
-            <motion.div
-              className="absolute inset-0 bg-text-900/40"
-              variants={{ open: { opacity: 1 }, closed: { opacity: 0 } }}
-              onClick={onMobileClose}
-            />
-            <motion.div
-              className="absolute inset-y-0 left-0 w-[85%] max-w-72"
-              variants={{ open: { x: 0 }, closed: { x: '-100%' } }}
-              transition={{ type: 'spring', stiffness: 360, damping: 36 }}
-            >
-              <SidebarContent onNavigate={onMobileClose} />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <MobileDrawer open={mobileOpen} onClose={onMobileClose}>
+        <SidebarContent onNavigate={onMobileClose} />
+      </MobileDrawer>
     </>
   );
 }

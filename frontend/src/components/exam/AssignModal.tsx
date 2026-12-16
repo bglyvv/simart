@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
+import LoadingState from '../ui/LoadingState';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import {
@@ -114,7 +115,7 @@ export default function AssignModal({
         <div>
           <p className="mb-2 text-caption font-bold tracking-wide text-text-500">MÖVCUD TƏYİNATLAR</p>
           {assignments === null ? (
-            <p className="text-body-sm text-text-500">Yüklənir...</p>
+            <LoadingState inline />
           ) : assignments.length === 0 ? (
             <p className="text-body-sm text-text-500">Hələ təyin olunmayıb.</p>
           ) : (
@@ -130,8 +131,14 @@ export default function AssignModal({
                     </p>
                   </div>
                   {a.startedCount === 0 && (
-                    <button onClick={() => remove(a)} aria-label="Təyinatı sil" className="flex size-9 items-center justify-center rounded-sm text-error hover:bg-error-tint">
-                      <Trash2 size={15} />
+                    <button
+                      type="button"
+                      onClick={() => remove(a)}
+                      aria-label={`${label(a)} — təyinatı sil`}
+                      title="Təyinatı sil"
+                      className="press flex size-11 shrink-0 items-center justify-center rounded-sm text-error transition-colors hover:bg-error-tint"
+                    >
+                      <Trash2 size={15} aria-hidden />
                     </button>
                   )}
                 </li>
@@ -160,9 +167,31 @@ export default function AssignModal({
           ) : (
             <div className="flex items-center gap-3">
               <span className="text-body-sm text-text-700">Yaş:</span>
-              <Input type="number" min={3} max={18} value={minAge} onChange={(e) => setMinAge(e.target.value)} placeholder="ən az" className="w-24" />
-              <span className="text-text-400">–</span>
-              <Input type="number" min={3} max={18} value={maxAge} onChange={(e) => setMaxAge(e.target.value)} placeholder="ən çox" className="w-24" />
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={3}
+                max={18}
+                value={minAge}
+                onChange={(e) => setMinAge(e.target.value)}
+                placeholder="ən az"
+                aria-label="Ən az yaş"
+                fullWidth={false}
+                className="w-24 tabular-nums"
+              />
+              <span aria-hidden className="text-text-500">–</span>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={3}
+                max={18}
+                value={maxAge}
+                onChange={(e) => setMaxAge(e.target.value)}
+                placeholder="ən çox"
+                aria-label="Ən çox yaş"
+                fullWidth={false}
+                className="w-24 tabular-nums"
+              />
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
@@ -183,8 +212,8 @@ export default function AssignModal({
           {role === 'admin' && (
             <p className="text-caption text-text-500">Admin imtahanı bütün uşaqlara (seçilsə, yalnız bu yaşda olanlara) görünür.</p>
           )}
-          <Button type="submit" disabled={saving}>
-            {saving ? 'Təyin olunur...' : 'Təyin et'}
+          <Button type="submit" loading={saving}>
+            Təyin et
           </Button>
         </form>
       </div>

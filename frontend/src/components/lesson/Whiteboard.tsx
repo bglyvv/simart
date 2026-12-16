@@ -148,6 +148,7 @@ export default function Whiteboard({
           {TOOLS.map((t) => (
             <button
               key={t.tool}
+              type="button"
               onClick={() => setTool(t.tool)}
               title={t.label}
               aria-label={t.label}
@@ -163,10 +164,11 @@ export default function Whiteboard({
           {COLORS.map((c) => (
             <button
               key={c}
+              type="button"
               onClick={() => setColor(c)}
               aria-label={`Rəng ${c}`}
               aria-pressed={color === c}
-              className={`size-7 rounded-full border-2 transition-transform ${color === c ? 'scale-110 border-text-900' : 'border-white shadow'}`}
+              className={`size-7 rounded-full border-2 transition-transform duration-150 ease-out ${color === c ? 'scale-110 border-text-900' : 'border-white shadow'}`}
               style={{ backgroundColor: c }}
             />
           ))}
@@ -174,6 +176,7 @@ export default function Whiteboard({
           {SIZES.map((s) => (
             <button
               key={s}
+              type="button"
               onClick={() => setSize(s)}
               aria-label={`Qalınlıq ${s}`}
               aria-pressed={size === s}

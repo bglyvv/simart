@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { LogOut, Trash2, KeyRound, Check, X, Wallet, Lock, Unlock, Palette, UserCog, Clock } from 'lucide-react';
@@ -7,6 +7,10 @@ import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
+import Input from '../components/ui/Input';
+import Switch from '../components/ui/Switch';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import ErrorState from '../components/ui/ErrorState';
 import { useAppStore, useActiveChild, type ChildProfile } from '../store/useAppStore';
 import { useActivityStore } from '../store/useActivityStore';
 import {
@@ -46,6 +50,7 @@ export default function SettingsPage() {
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [changingPin, setChangingPin] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   // Backend-verified now (useAppStore.changePinAsync) — the current PIN is
   // always re-checked (server-side for a backend-synced family, locally
@@ -91,10 +96,9 @@ export default function SettingsPage() {
   }
 
   function handleReset() {
-    if (confirm('Bütün ailə məlumatını və tərəqqini silmək istədiyinizə əminsiniz?')) {
-      resetAll();
-      navigate('/qeydiyyat');
-    }
+    setConfirmReset(false);
+    resetAll();
+    navigate('/qeydiyyat');
   }
 
   return (
@@ -102,77 +106,74 @@ export default function SettingsPage() {
       <Topbar title="Tənzimləmələr" subtitle="Hesab və təhlükəsizlik" onMenuClick={openMenu} actions={<AvatarButton />} />
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
-        <div className="mx-auto flex max-w-2xl flex-col gap-6">
+        <div className="mx-auto flex max-w-2xl flex-col gap-10">
           {authedAsParent ? (
             <>
-              <Card padding="lg">
-                <h3 className="mb-4 font-display font-semibold text-text-900">Ailə Profili</h3>
-                <div className="flex flex-col gap-3 text-body-sm">
-                  <Row label="Valideyn" value={parent?.name ?? '—'} />
-                  <Row label="Əlaqə" value={parent?.email ?? '—'} />
-                  <Row label="Şəhər" value={child?.city ?? '—'} />
-                </div>
-              </Card>
+              <SettingsSection title="Hesab">
+                <Card padding="lg">
+                  <CardTitle>Ailə Profili</CardTitle>
+                  <div className="mt-4 flex flex-col gap-3 text-body-sm">
+                    <Row label="Valideyn" value={parent?.name ?? '—'} />
+                    <Row label="Əlaqə" value={parent?.email ?? '—'} />
+                    <Row label="Şəhər" value={child?.city ?? '—'} />
+                  </div>
+                </Card>
+              </SettingsSection>
 
-              {parent?.familyId && <ProfileChangeRequestsCard familyId={parent.familyId} token={parent.token} />}
+              {backendChildren.length > 0 && (
+                <SettingsSection title="Uşaqlar">
+                  {parent?.familyId && <ProfileChangeRequestsCard familyId={parent.familyId} token={parent.token} />}
 
-              {parent?.familyId && <RewardApprovalsCard familyId={parent.familyId} token={parent.token} />}
+                  {parent?.familyId && <RewardApprovalsCard familyId={parent.familyId} token={parent.token} />}
 
-              {WALLET_ENABLED && parent?.familyId && backendChildren.length > 0 && (
-                <AllowanceCard childOptions={backendChildren} token={parent.token} />
+                  {WALLET_ENABLED && parent?.familyId && (
+                    <AllowanceCard childOptions={backendChildren} token={parent.token} />
+                  )}
+
+                  {parent?.familyId && <ClassesCard childOptions={backendChildren} token={parent.token} />}
+
+                  <div data-tour="settings-child-pins">
+                    <ChildPinsCard childOptions={backendChildren} />
+                  </div>
+                </SettingsSection>
               )}
 
-              {parent?.familyId && backendChildren.length > 0 && (
-                <ClassesCard childOptions={backendChildren} token={parent.token} />
-              )}
+              <SettingsSection title="Təhlükəsizlik">
+                <Card padding="lg" data-tour="settings-master-pin">
+                  <CardTitle>Master PIN</CardTitle>
+                  <p className="mb-4 mt-1 text-body-sm text-text-500">
+                    Valideyn Keçid Qapısı üçün PIN-i dəyişin. Dəyişiklik üçün cari PIN-i bilmək tələb olunur.
+                  </p>
+                  <div className="flex flex-col gap-3">
+                    <PinInput value={currentPin} onChange={setCurrentPin} placeholder="Cari PIN" autoComplete="off" />
+                    <PinInput value={newPin} onChange={setNewPin} placeholder="Yeni PIN" />
+                    <PinInput value={confirmPin} onChange={setConfirmPin} placeholder="Yeni PIN-i təsdiqlə" />
+                    <Button variant="primary" size="sm" onClick={savePin} loading={changingPin}>
+                      <KeyRound size={15} /> Yadda Saxla
+                    </Button>
+                  </div>
+                </Card>
 
-              {backendChildren.length > 0 && <ChildPinsCard childOptions={backendChildren} />}
-
-              <Card padding="lg">
-                <h3 className="mb-1 font-display font-semibold text-text-900">Master PIN</h3>
-                <p className="mb-4 text-body-sm text-text-500">
-                  Valideyn Keçid Qapısı üçün PIN-i dəyişin. Dəyişiklik üçün cari PIN-i bilmək tələb olunur.
-                </p>
-                <div className="flex flex-col gap-3">
-                  <input
-                    value={currentPin}
-                    onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    type="password"
-                    inputMode="numeric"
-                    placeholder="Cari PIN"
-                    className="h-12 w-full rounded-xl border-2 border-border bg-surface px-4 text-body text-text-900 outline-none focus:border-primary"
-                  />
-                  <input
-                    value={newPin}
-                    onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    type="password"
-                    inputMode="numeric"
-                    placeholder="Yeni PIN"
-                    className="h-12 w-full rounded-xl border-2 border-border bg-surface px-4 text-body text-text-900 outline-none focus:border-primary"
-                  />
-                  <input
-                    value={confirmPin}
-                    onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    type="password"
-                    inputMode="numeric"
-                    placeholder="Yeni PIN-i təsdiqlə"
-                    className="h-12 w-full rounded-xl border-2 border-border bg-surface px-4 text-body text-text-900 outline-none focus:border-primary"
-                  />
-                  <Button variant="primary" size="sm" onClick={savePin} disabled={changingPin}>
-                    <KeyRound size={15} /> {changingPin ? 'Yenilənir...' : 'Yadda Saxla'}
+                <Card padding="lg" className="flex flex-col gap-3">
+                  <CardTitle>Çıxış və sıfırlama</CardTitle>
+                  <Button variant="outline" full onClick={handleLogout}>
+                    <LogOut size={16} /> Valideyn Panelindən Çıx
                   </Button>
-                </div>
-              </Card>
+                  <Button variant="danger" full onClick={() => setConfirmReset(true)}>
+                    <Trash2 size={16} /> Bütün Məlumatları Sıfırla
+                  </Button>
+                </Card>
+              </SettingsSection>
 
-              <Card padding="lg" className="flex flex-col gap-3">
-                <h3 className="font-display font-semibold text-text-900">Hesab</h3>
-                <Button variant="outline" full onClick={handleLogout}>
-                  <LogOut size={16} /> Valideyn Panelindən Çıx
-                </Button>
-                <Button variant="danger" full onClick={handleReset}>
-                  <Trash2 size={16} /> Bütün Məlumatları Sıfırla
-                </Button>
-              </Card>
+              <ConfirmDialog
+                open={confirmReset}
+                onClose={() => setConfirmReset(false)}
+                onConfirm={handleReset}
+                tone="danger"
+                title="Bütün məlumatlar sıfırlansın?"
+                text="Bütün ailə məlumatını və tərəqqini silmək istədiyinizə əminsiniz? Bu əməliyyat bu cihazdakı məlumatları silir və geri qaytarıla bilməz."
+                confirmLabel="Sıfırla"
+              />
             </>
           ) : (
             <ChildSettingsView />
@@ -183,11 +184,63 @@ export default function SettingsPage() {
   );
 }
 
+/** A group of related cards under one small heading ("Hesab", "Uşaqlar",
+ *  "Təhlükəsizlik"): gap-6 between its cards, gap-10 between groups. */
+function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-6" aria-label={title}>
+      <h2 className="-mb-2 px-1 font-display text-body-lg font-semibold text-text-500">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** One heading style for every settings card. */
+function CardTitle({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
+  return (
+    <h3 className="flex items-center gap-2 font-display text-h4 font-semibold text-text-900">
+      {icon}
+      {children}
+    </h3>
+  );
+}
+
+/** A 4-digit PIN field: digits only, numeric keypad, no autofill of an old
+ *  PIN (`new-password` for a PIN being set, `off` for the current one). */
+function PinInput({
+  value,
+  onChange,
+  placeholder,
+  size = 'md',
+  autoComplete = 'new-password',
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  size?: 'sm' | 'md';
+  autoComplete?: string;
+}) {
+  return (
+    <Input
+      variant="bold"
+      size={size}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))}
+      type="password"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      autoComplete={autoComplete}
+      placeholder={placeholder}
+      aria-label={placeholder}
+    />
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between border-b border-border-soft pb-2.5 last:border-0">
-      <span className="text-text-500">{label}</span>
-      <span className="font-semibold text-text-900">{value}</span>
+    <div className="flex items-baseline justify-between gap-4 border-b border-border-soft pb-2.5 last:border-0">
+      <span className="shrink-0 text-text-500">{label}</span>
+      <span className="min-w-0 break-words text-right font-semibold text-text-900 [overflow-wrap:anywhere]">{value}</span>
     </div>
   );
 }
@@ -249,12 +302,12 @@ function RewardApprovalsCard({ familyId, token }: { familyId: string; token: str
 
   return (
     <Card padding="lg">
-      <h3 className="mb-1 font-display font-semibold text-text-900">Mükafat Təsdiqləri</h3>
-      <p className="mb-4 text-body-sm text-text-500">
+      <CardTitle>Mükafat Təsdiqləri</CardTitle>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">
         Uşağınızın mükafat mağazasından etdiyi sorğular — təsdiqlədikdə xal geri qaytarılmır, ləğv etdikdə xal geri qaytarılır.
       </p>
 
-      {loadError && <p className="mb-3 text-body-sm text-error">Yüklənmədi — backend işə düşübmü?</p>}
+      {loadError && <ErrorState inline message="Sorğular yüklənmədi." onRetry={load} className="mb-3" />}
 
       {(pending ?? []).length > 0 && (
         <div className="flex flex-col gap-2">
@@ -262,13 +315,15 @@ function RewardApprovalsCard({ familyId, token }: { familyId: string; token: str
             <div key={r.id} className="flex items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body-sm font-bold text-text-900">{r.rewardTitle}</p>
-                <p className="truncate text-caption text-text-400">{r.childName} · {r.costXp} XP</p>
+                <p className="truncate text-caption text-text-500">{r.childName} · {r.costXp} XP</p>
               </div>
               <Button
                 size="sm"
                 variant="success"
                 disabled={resolvingId === r.id}
                 onClick={() => resolve(r.id, true)}
+                aria-label="Təsdiqlə"
+                title="Təsdiqlə"
               >
                 <Check size={14} />
               </Button>
@@ -277,6 +332,8 @@ function RewardApprovalsCard({ familyId, token }: { familyId: string; token: str
                 variant="outline"
                 disabled={resolvingId === r.id}
                 onClick={() => resolve(r.id, false)}
+                aria-label="Ləğv et"
+                title="Ləğv et"
               >
                 <X size={14} />
               </Button>
@@ -336,8 +393,8 @@ function AllowanceCard({ childOptions, token }: { childOptions: ChildProfile[]; 
 
   return (
     <Card padding="lg">
-      <h3 className="mb-1 font-display font-semibold text-text-900">Cib Pulu Göndər</h3>
-      <p className="mb-4 text-body-sm text-text-500">
+      <CardTitle>Cib Pulu Göndər</CardTitle>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">
         Uşağınızın real cüzdan balansına birbaşa cib pulu yükləyin.
       </p>
       <form onSubmit={handleGrant} className="flex flex-col gap-3">
@@ -352,17 +409,21 @@ function AllowanceCard({ childOptions, token }: { childOptions: ChildProfile[]; 
           </label>
         )}
         <div className="flex gap-3">
-          <input
+          <Input
+            variant="bold"
+            fullWidth={false}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             type="number"
+            inputMode="decimal"
             min={0.01}
             max={500}
             step="0.01"
-            className="h-12 w-32 rounded-xl border-2 border-border bg-surface px-4 text-body text-text-900 outline-none focus:border-primary"
+            aria-label="Məbləğ (AZN)"
+            className="w-32 tabular-nums"
           />
-          <Button type="submit" variant="primary" disabled={submitting}>
-            {submitting ? 'Göndərilir...' : <><Wallet size={15} /> AZN Göndər</>}
+          <Button type="submit" variant="primary" loading={submitting}>
+            <Wallet size={15} /> AZN Göndər
           </Button>
         </div>
       </form>
@@ -426,8 +487,8 @@ function ChildPinsCard({ childOptions }: { childOptions: ChildProfile[] }) {
 
   return (
     <Card padding="lg">
-      <h3 className="mb-1 font-display font-semibold text-text-900">Uşaq PIN-ləri</h3>
-      <p className="mb-4 text-body-sm text-text-500">
+      <CardTitle>Uşaq PIN-ləri</CardTitle>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">
         Hər uşağa öz PIN-ini təyin edin — qardaş-bacılar bir-birinin profilinə PIN olmadan keçə bilməyəcək.
       </p>
       <div className="flex flex-col gap-2">
@@ -439,8 +500,8 @@ function ChildPinsCard({ childOptions }: { childOptions: ChildProfile[] }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body-sm font-bold text-text-900">{c.name}</p>
-                <p className="flex items-center gap-1 text-caption text-text-400">
-                  {c.hasPin ? <><Lock size={11} /> PIN qoyulub</> : <><Unlock size={11} /> PIN yoxdur</>}
+                <p className="flex items-center gap-1 text-caption text-text-500">
+                  {c.hasPin ? <><Lock size={12} aria-hidden /> PIN qoyulub</> : <><Unlock size={12} aria-hidden /> PIN yoxdur</>}
                 </p>
               </div>
               {editingLocalId !== c.localId && (
@@ -469,25 +530,11 @@ function ChildPinsCard({ childOptions }: { childOptions: ChildProfile[] }) {
 
             {editingLocalId === c.localId && (
               <div className="mt-3 flex flex-col gap-2">
-                <input
-                  value={newPin}
-                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  type="password"
-                  inputMode="numeric"
-                  placeholder="Yeni PIN"
-                  className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-primary"
-                />
-                <input
-                  value={confirmPin}
-                  onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  type="password"
-                  inputMode="numeric"
-                  placeholder="Yeni PIN-i təsdiqlə"
-                  className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-primary"
-                />
+                <PinInput size="sm" value={newPin} onChange={setNewPin} placeholder="Yeni PIN" />
+                <PinInput size="sm" value={confirmPin} onChange={setConfirmPin} placeholder="Yeni PIN-i təsdiqlə" />
                 <div className="flex gap-2">
-                  <Button size="sm" variant="success" disabled={busyLocalId === c.localId} onClick={() => save(c)}>
-                    {busyLocalId === c.localId ? 'Yadda saxlanılır...' : 'Yadda Saxla'}
+                  <Button size="sm" variant="success" loading={busyLocalId === c.localId} onClick={() => save(c)}>
+                    Yadda Saxla
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditingLocalId(null)}>
                     Ləğv et
@@ -548,12 +595,12 @@ function ProfileChangeRequestsCard({ familyId, token }: { familyId: string; toke
 
   return (
     <Card padding="lg">
-      <h3 className="mb-1 font-display font-semibold text-text-900">Profil Dəyişiklik Sorğuları</h3>
-      <p className="mb-4 text-body-sm text-text-500">
+      <CardTitle>Profil Dəyişiklik Sorğuları</CardTitle>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">
         Uşağınızın təklif etdiyi ad/avatar dəyişiklikləri — təsdiqlədikdə profilə tətbiq olunur.
       </p>
 
-      {loadError && <p className="mb-3 text-body-sm text-error">Yüklənmədi — backend işə düşübmü?</p>}
+      {loadError && <ErrorState inline message="Sorğular yüklənmədi." onRetry={load} className="mb-3" />}
 
       {(pending ?? []).length > 0 && (
         <div className="flex flex-col gap-2">
@@ -566,13 +613,15 @@ function ProfileChangeRequestsCard({ familyId, token }: { familyId: string; toke
                 <p className="truncate text-body-sm font-bold text-text-900">
                   {r.currentName} → {r.newName}
                 </p>
-                <p className="truncate text-caption text-text-400">Yeni avatar: {r.newAvatarEmoji}</p>
+                <p className="truncate text-caption text-text-500">Yeni avatar: {r.newAvatarEmoji}</p>
               </div>
               <Button
                 size="sm"
                 variant="success"
                 disabled={resolvingId === r.id}
                 onClick={() => resolve(r.id, true)}
+                aria-label="Təsdiqlə"
+                title="Təsdiqlə"
               >
                 <Check size={14} />
               </Button>
@@ -581,6 +630,8 @@ function ProfileChangeRequestsCard({ familyId, token }: { familyId: string; toke
                 variant="outline"
                 disabled={resolvingId === r.id}
                 onClick={() => resolve(r.id, false)}
+                aria-label="Ləğv et"
+                title="Ləğv et"
               >
                 <X size={14} />
               </Button>
@@ -608,7 +659,7 @@ function ChildSettingsView() {
   if (!child) return null;
 
   return (
-    <>
+    <div className="flex flex-col gap-6">
       {child.childId && parent?.token && (
         <ProfileEditSection childId={child.childId} name={child.name} avatar={child.avatar} token={parent.token} />
       )}
@@ -618,12 +669,12 @@ function ChildSettingsView() {
       <ThemeSection />
 
       <Card padding="lg" className="flex flex-col gap-3">
-        <h3 className="font-display font-semibold text-text-900">Hesab</h3>
+        <CardTitle>Hesab</CardTitle>
         <Button variant="outline" full onClick={handleLogout}>
           <LogOut size={16} /> Çıxış
         </Button>
       </Card>
-    </>
+    </div>
   );
 }
 
@@ -670,35 +721,36 @@ function ProfileEditSection({ childId, name, avatar, token }: { childId: string;
 
   return (
     <Card padding="lg">
-      <h3 className="mb-1 flex items-center gap-2 font-display font-semibold text-text-900">
-        <UserCog size={18} /> Ad və Avatar
-      </h3>
-      <p className="mb-4 text-body-sm text-text-500">
+      <CardTitle icon={<UserCog size={18} aria-hidden />}>Ad və Avatar</CardTitle>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">
         Dəyişiklik birbaşa tətbiq olunmur — valideyninizin təsdiqini gözləyir.
       </p>
 
       {pending === undefined ? null : pending ? (
         <div className="flex items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
-          <Clock size={18} className="shrink-0 text-text-400" />
+          <Clock size={18} aria-hidden className="shrink-0 text-text-500" />
           <p className="text-body-sm text-text-700">
             <span className="font-bold">{pending.newName}</span> ({pending.newAvatarEmoji}) — valideyn təsdiqini gözləyir.
           </p>
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <input
+          <Input
+            variant="bold"
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             placeholder="Ad"
-            className="h-12 w-full rounded-xl border-2 border-border bg-surface px-4 text-body text-text-900 outline-none focus:border-primary"
+            aria-label="Ad"
+            autoComplete="off"
           />
-          <div className="grid grid-cols-6 gap-2">
+          <div className="grid grid-cols-6 gap-2" role="group" aria-label="Avatar">
             {AVATAR_OPTIONS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => setDraftAvatar(emoji)}
-                className={`flex aspect-square items-center justify-center rounded-xl border-2 text-xl transition-colors ${
+                aria-pressed={draftAvatar === emoji}
+                className={`press-deep flex aspect-square items-center justify-center rounded-xl border-2 text-xl transition-colors ${
                   draftAvatar === emoji ? 'border-primary bg-surface-alt' : 'border-transparent bg-surface-alt hover:bg-border-soft'
                 }`}
               >
@@ -706,8 +758,8 @@ function ProfileEditSection({ childId, name, avatar, token }: { childId: string;
               </button>
             ))}
           </div>
-          <Button type="submit" variant="primary" size="sm" disabled={submitting}>
-            {submitting ? 'Göndərilir...' : 'Təsdiq üçün Göndər'}
+          <Button type="submit" variant="primary" size="sm" loading={submitting}>
+            Təsdiq üçün Göndər
           </Button>
         </form>
       )}
@@ -750,33 +802,17 @@ function ChildOwnPinSection({ childId, hasPin }: { childId: string; hasPin: bool
 
   return (
     <Card padding="lg">
-      <h3 className="mb-1 flex items-center gap-2 font-display font-semibold text-text-900">
-        <KeyRound size={18} /> Mənim PIN-im
-      </h3>
-      <p className="mb-4 text-body-sm text-text-500">
+      <CardTitle icon={<KeyRound size={18} aria-hidden />}>Mənim PIN-im</CardTitle>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">
         {hasPin
           ? 'Bacı-qardaşlarınızın profilinizə keçməsinin qarşısını alan PIN-i dəyişin.'
           : 'Bacı-qardaşlarınızın profilinizə keçməsinin qarşısını almaq üçün bir PIN qoyun.'}
       </p>
       <div className="flex flex-col gap-3">
-        <input
-          value={newPin}
-          onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-          type="password"
-          inputMode="numeric"
-          placeholder="Yeni PIN"
-          className="h-12 w-full rounded-xl border-2 border-border bg-surface px-4 text-body text-text-900 outline-none focus:border-primary"
-        />
-        <input
-          value={confirmPin}
-          onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-          type="password"
-          inputMode="numeric"
-          placeholder="Yeni PIN-i təsdiqlə"
-          className="h-12 w-full rounded-xl border-2 border-border bg-surface px-4 text-body text-text-900 outline-none focus:border-primary"
-        />
-        <Button variant="primary" size="sm" onClick={save} disabled={saving}>
-          <KeyRound size={15} /> {saving ? 'Yenilənir...' : 'Yadda Saxla'}
+        <PinInput value={newPin} onChange={setNewPin} placeholder="Yeni PIN" />
+        <PinInput value={confirmPin} onChange={setConfirmPin} placeholder="Yeni PIN-i təsdiqlə" />
+        <Button variant="primary" size="sm" onClick={save} loading={saving}>
+          <KeyRound size={15} /> Yadda Saxla
         </Button>
       </div>
     </Card>
@@ -800,10 +836,8 @@ function ThemeSection() {
 
   return (
     <Card padding="lg">
-      <h3 className="mb-1 flex items-center gap-2 font-display font-semibold text-text-900">
-        <Palette size={18} /> Tema
-      </h3>
-      <p className="mb-4 text-body-sm text-text-500">Tətbiqin görünüşünü özünüzə uyğun seçin.</p>
+      <CardTitle icon={<Palette size={18} aria-hidden />}>Tema</CardTitle>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">Tətbiqin görünüşünü özünüzə uyğun seçin.</p>
 
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {THEME_OPTIONS.map((t) => {
@@ -811,8 +845,10 @@ function ThemeSection() {
           return (
             <button
               key={t.id}
+              type="button"
               onClick={() => setChildTheme(t.id)}
-              className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-colors ${
+              aria-pressed={selected}
+              className={`press flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-colors ${
                 selected ? 'border-primary bg-surface-alt' : 'border-border hover:bg-surface-alt'
               }`}
             >
@@ -835,15 +871,13 @@ function ThemeSection() {
         })}
       </div>
 
-      <label className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-surface-alt px-4 py-3">
-        <span className="text-body-sm font-semibold text-text-700">Üzən tema düyməsini göstər</span>
-        <input
-          type="checkbox"
+      <div className="mt-5 rounded-xl bg-surface-alt px-4 py-3">
+        <Switch
           checked={!hidden}
-          onChange={(e) => setThemeButtonHidden(!e.target.checked)}
-          className="size-5 accent-primary"
+          onChange={(shown) => setThemeButtonHidden(!shown)}
+          label="Üzən tema düyməsini göstər"
         />
-      </label>
+      </div>
     </Card>
   );
 }

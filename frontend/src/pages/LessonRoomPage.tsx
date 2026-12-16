@@ -19,6 +19,7 @@ import {
 } from '../lib/lessonService';
 import { StudentLink } from '../lib/lessonRtc';
 import { applyMessage, isValidOp, type BoardMessage, type BoardOp } from '../lib/whiteboard';
+import LoadingState from '../components/ui/LoadingState';
 
 const FALLBACK_ICE: IceServer[] = [{ urls: ['stun:stun.l.google.com:19302'] }];
 const RETRY_MS = 15000;
@@ -202,10 +203,10 @@ export default function LessonRoomPage() {
             </span>
             <p className="text-h4 font-bold text-text-900">Canlı dərs</p>
             <p className="text-body-sm text-text-500">Müəllimin səsini eşitmək üçün qulaqlıq taxmaq tövsiyə olunur.</p>
-            <button onClick={() => setJoined(true)} className="h-12 w-full rounded-sm bg-primary font-semibold text-white hover:brightness-95">
+            <button type="button" onClick={() => setJoined(true)} className="press h-12 w-full rounded-sm bg-primary font-semibold text-white hover:brightness-95">
               Dərsə qoşul
             </button>
-            <Link to="/dersler" className="text-body-sm font-semibold text-text-500">
+            <Link to="/dersler" className="flex min-h-11 items-center px-3 text-body-sm font-semibold text-text-500 hover:text-text-900">
               Geri
             </Link>
           </div>
@@ -215,7 +216,7 @@ export default function LessonRoomPage() {
   }
 
   if (error) return <p className="p-8 text-center text-body text-text-700">{error}</p>;
-  if (!state) return <p className="p-8 text-center text-body text-text-500">Dərsə qoşulur...</p>;
+  if (!state) return <LoadingState label="Dərsə qoşulur…" className="p-8" />;
 
   if (state.ended) {
     return (
@@ -225,7 +226,7 @@ export default function LessonRoomPage() {
           <div className="flex max-w-sm flex-col items-center gap-4 rounded-md border border-border bg-surface p-8 text-center shadow-soft">
             <p className="text-h4 font-bold text-text-900">Dərs bitdi</p>
             <p className="text-body-sm text-text-500">Lövhənin şəklinə “Dərslər” bölməsindəki dərs tarixçəsindən baxa bilərsən.</p>
-            <button onClick={() => navigate('/dersler')} className="h-12 w-full rounded-sm bg-primary font-semibold text-white">
+            <button type="button" onClick={() => navigate('/dersler')} className="press h-12 w-full rounded-sm bg-primary font-semibold text-white hover:brightness-95">
               Dərslərə qayıt
             </button>
           </div>
@@ -250,9 +251,10 @@ export default function LessonRoomPage() {
       <RoomHeader title={state.lesson.title} subtitle={`${state.lesson.teacherName} · ${state.lesson.className}`}>
         <Elapsed since={state.lesson.startedAt} />
         <button
+          type="button"
           onClick={toggleHand}
           aria-pressed={!!me?.hand}
-          className={`flex h-10 items-center gap-2 rounded-sm px-3 text-body-sm font-semibold ${
+          className={`press flex h-11 items-center gap-2 rounded-sm px-3 text-body-sm font-semibold ${
             me?.hand ? 'bg-[#d89e00] text-white' : 'border border-border bg-surface text-text-700 hover:bg-surface-alt'
           }`}
         >
@@ -260,8 +262,10 @@ export default function LessonRoomPage() {
         </button>
         {me?.mic && (
           <button
+            type="button"
+            aria-pressed={!selfMuted}
             onClick={() => setSelfMuted((m) => !m)}
-            className={`flex h-10 items-center gap-2 rounded-sm px-3 text-body-sm font-semibold ${
+            className={`press flex h-11 items-center gap-2 rounded-sm px-3 text-body-sm font-semibold ${
               selfMuted ? 'bg-surface-alt text-text-700' : 'bg-success text-white'
             }`}
           >
@@ -270,8 +274,9 @@ export default function LessonRoomPage() {
           </button>
         )}
         <button
+          type="button"
           onClick={() => navigate('/dersler')}
-          className="flex h-10 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-body-sm font-semibold text-text-700 hover:bg-surface-alt"
+          className="press flex h-11 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-body-sm font-semibold text-text-700 hover:bg-surface-alt"
         >
           <LogOut size={16} /> Çıx
         </button>

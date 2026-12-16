@@ -7,6 +7,10 @@ import LogoMark from '../components/LogoMark';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
+import Input from '../components/ui/Input';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
+import { FIELD_BASE, FIELD_VARIANT, INPUT_SIZE } from '../components/ui/fieldStyles';
 import BetaBanner from '../components/BetaBanner';
 import QrScanner from '../components/QrScanner';
 import { usePartnerStore } from '../store/usePartnerStore';
@@ -29,8 +33,8 @@ const ICON_OPTIONS = ['gift', 'books', 'ice-cream', 'ticket', 'star', 'trophy', 
 const PROPOSAL_STATUS_LABEL: Record<RewardProposal['status'], { label: string; tone: string }> = {
   pending_admin_review: { label: 'Admin Baxışını Gözləyir', tone: 'bg-amber-100 text-amber-text' },
   admin_edited_pending_partner: { label: 'Təsdiqinizi Gözləyir', tone: 'bg-blue-100 text-blue-700' },
-  rejected_by_partner: { label: 'Rədd Etdiniz · Admin Baxacaq', tone: 'bg-red-100 text-red-600' },
-  approved: { label: 'Təsdiqləndi · Yayımlandı', tone: 'bg-green-100 text-green-700' },
+  rejected_by_partner: { label: 'Rədd Etdiniz · Admin Baxacaq', tone: 'bg-error-tint text-error' },
+  approved: { label: 'Təsdiqləndi · Yayımlandı', tone: 'bg-success-tint text-success' },
   declined_by_admin: { label: 'Admin Rədd Etdi', tone: 'bg-surface-alt text-text-500' },
 };
 
@@ -125,14 +129,14 @@ export default function PartnerDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-alt">
+    <div className="min-h-dvh bg-surface-alt">
       <BetaBanner />
       <header className="flex items-center justify-between border-b border-border-soft bg-surface px-4 py-4 sm:px-8">
         <LogoMark height={28} />
         <div className="flex items-center gap-3">
           <span className="text-body-sm font-semibold text-text-700">{partner?.name}</span>
-          <Button variant="outline" size="sm" onClick={handleLogout}>
-            <LogOut size={14} /> Çıxış
+          <Button type="button" variant="outline" size="sm" onClick={handleLogout}>
+            <LogOut size={14} aria-hidden /> Çıxış
           </Button>
         </div>
       </header>
@@ -143,13 +147,13 @@ export default function PartnerDashboardPage() {
 
         <Card padding="lg" className="mt-6">
           {!scanning ? (
-            <Button variant="primary" full onClick={() => setScanning(true)}>
-              <ScanLine size={16} /> Kamera ilə Oxut
+            <Button type="button" variant="primary" full onClick={() => setScanning(true)}>
+              <ScanLine size={16} aria-hidden /> Kamera ilə Oxut
             </Button>
           ) : (
             <div className="flex flex-col gap-3">
               <QrScanner onScan={handleScan} />
-              <Button variant="outline" full onClick={() => setScanning(false)}>
+              <Button type="button" variant="outline" full onClick={() => setScanning(false)}>
                 Kamera Skanını Dayandır
               </Button>
             </div>
@@ -160,18 +164,28 @@ export default function PartnerDashboardPage() {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="Kodu əllə daxil et"
-              className="h-12 flex-1 rounded-xl border-2 border-border bg-surface px-4 font-display text-body font-bold uppercase tracking-widest text-text-900 outline-none focus:border-purple-600"
+              aria-label="Ödəniş kodu"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'voucher-error' : undefined}
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              className={`h-12 min-w-0 flex-1 px-4 font-display text-body font-bold uppercase tracking-widest placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal ${FIELD_VARIANT.bold} ${FIELD_BASE}`}
             />
-            <Button type="submit" variant="secondary" disabled={loading || !code.trim()}>
-              <Search size={16} /> Axtar
+            <Button type="submit" variant="secondary" loading={loading} disabled={!code.trim()} aria-label="Kodu axtar">
+              <Search size={16} aria-hidden /> <span className="hidden sm:inline">Axtar</span>
             </Button>
           </form>
 
           {error && (
             <motion.p
+              id="voucher-error"
+              role="alert"
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-3 rounded-xl bg-red-50 px-4 py-2.5 text-body-sm font-medium text-red-600"
+              className="mt-3 rounded-xl bg-error-tint px-4 py-2.5 text-body-sm font-medium text-error"
             >
               {error}
             </motion.p>
@@ -181,7 +195,7 @@ export default function PartnerDashboardPage() {
         {voucher && (
           <Card padding="lg" className="mt-6">
             <div className="flex items-start gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
+              <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-alt text-primary">
                 {voucher.sourceType === 'donation' ? <HeartHandshake size={20} /> : <Gift size={20} />}
               </span>
               <div className="min-w-0 flex-1">
@@ -189,36 +203,36 @@ export default function PartnerDashboardPage() {
                 <p className="text-body-sm text-text-500">{voucher.childName}</p>
               </div>
               {voucher.status === 'fulfilled' ? (
-                <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-green-100 px-3 py-1.5 text-caption font-bold text-green-700">
-                  <Check size={14} /> Təhvil verilib
+                <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-success-tint px-3 py-1.5 text-caption font-bold text-success">
+                  <Check size={14} aria-hidden /> Təhvil verilib
                 </span>
               ) : (
                 <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-caption font-bold text-amber-text">
-                  <Clock size={14} /> Gözləyir
+                  <Clock size={14} aria-hidden /> Gözləyir
                 </span>
               )}
             </div>
 
             <div className="mt-4 flex flex-col gap-1.5 border-t border-border-soft pt-4 text-body-sm">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-text-500">Kod</span>
-                <span className="font-bold tracking-widest text-text-900">{voucher.code}</span>
+                <span className="break-all text-right font-bold tracking-widest text-text-900">{voucher.code}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-text-500">Yaradılıb</span>
-                <span className="text-text-700">{new Date(voucher.createdAt).toLocaleString('az-AZ')}</span>
+                <span className="text-right text-text-700 tabular-nums">{new Date(voucher.createdAt).toLocaleString('az-AZ')}</span>
               </div>
               {voucher.fulfilledAt && (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-3">
                   <span className="text-text-500">Təhvil tarixi</span>
-                  <span className="text-text-700">{new Date(voucher.fulfilledAt).toLocaleString('az-AZ')}</span>
+                  <span className="text-right text-text-700 tabular-nums">{new Date(voucher.fulfilledAt).toLocaleString('az-AZ')}</span>
                 </div>
               )}
             </div>
 
             {voucher.status !== 'fulfilled' && (
-              <Button variant="success" full className="mt-4" onClick={handleFulfill} disabled={fulfilling}>
-                {fulfilling ? 'Təsdiqlənir...' : 'Təhvil Verildi'}
+              <Button type="button" variant="success" full className="mt-4" onClick={handleFulfill} loading={fulfilling} loadingLabel="Təsdiqlənir…">
+                Təhvil Verildi
               </Button>
             )}
           </Card>
@@ -307,7 +321,8 @@ function RewardProposalsSection({ token }: { token: string }) {
         Kataloqa XP ilə alına bilən yeni bir mükafat təklif edin — admin baxıb qəbul edə, dəyişə və ya rədd edə bilər.
       </p>
 
-      {loadError && <p className="mb-3 text-body-sm text-red-600">Yüklənmədi — backend işə düşübmü?</p>}
+      {loadError && <ErrorState inline className="mb-3" message="Təkliflər yüklənmədi." onRetry={load} />}
+      {proposals === null && !loadError && <LoadingState inline className="mb-3" />}
 
       {(proposals ?? []).length > 0 && (
         <div className="mb-4 flex flex-col gap-3">
@@ -319,27 +334,29 @@ function RewardProposalsSection({ token }: { token: string }) {
                 <div className="flex items-center gap-3 p-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body-sm font-bold text-text-900">{p.title}</p>
-                    <p className="text-caption text-text-400">{p.costXp} XP</p>
+                    <p className="text-caption text-text-500 tabular-nums">{p.costXp} XP</p>
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-caption font-bold ${status.tone}`}>{status.label}</span>
                 </div>
 
                 {p.status === 'admin_edited_pending_partner' && (
                   <div className="flex gap-2 border-t border-border-soft p-3">
-                    <Button size="sm" variant="success" disabled={respondingId === p.id} onClick={() => respond(p.id, true)}>
-                      <ThumbsUp size={14} /> Təsdiqlə
+                    <Button type="button" size="sm" variant="success" disabled={respondingId === p.id} onClick={() => respond(p.id, true)}>
+                      <ThumbsUp size={14} aria-hidden /> Təsdiqlə
                     </Button>
-                    <Button size="sm" variant="outline" disabled={respondingId === p.id} onClick={() => respond(p.id, false)}>
-                      <ThumbsDown size={14} /> Rədd Et
+                    <Button type="button" size="sm" variant="outline" disabled={respondingId === p.id} onClick={() => respond(p.id, false)}>
+                      <ThumbsDown size={14} aria-hidden /> Rədd Et
                     </Button>
                   </div>
                 )}
 
                 <button
+                  type="button"
                   onClick={() => setExpandedId(isExpanded ? null : p.id)}
-                  className="flex w-full items-center gap-2 border-t border-border-soft p-3 text-caption font-semibold text-text-500 hover:bg-surface-alt"
+                  aria-expanded={isExpanded}
+                  className="focus-ring-inset flex min-h-11 w-full items-center gap-2 border-t border-border-soft px-3 text-caption font-semibold text-text-500 transition-colors hover:bg-surface-alt hover:text-text-700"
                 >
-                  <History size={13} /> Tarixçə ({p.events.length})
+                  <History size={13} aria-hidden /> Tarixçə ({p.events.length})
                 </button>
                 {isExpanded && (
                   <div className="flex flex-col gap-2 border-t border-border-soft bg-surface-alt/60 p-3">
@@ -348,7 +365,7 @@ function RewardProposalsSection({ token }: { token: string }) {
                         <p className="font-semibold text-text-700">
                           {EVENT_TYPE_LABEL[e.eventType]} · {new Date(e.occurredAt).toLocaleString('az-AZ')}
                         </p>
-                        {e.note && <p className="text-text-400">{e.note}</p>}
+                        {e.note && <p className="text-text-500">{e.note}</p>}
                       </div>
                     ))}
                   </div>
@@ -360,8 +377,8 @@ function RewardProposalsSection({ token }: { token: string }) {
       )}
 
       {!open && (
-        <Button onClick={() => setOpen(true)} variant="secondary" size="sm">
-          <Plus size={15} /> Yeni Təklif
+        <Button type="button" onClick={() => setOpen(true)} variant="secondary" size="sm">
+          <Plus size={15} aria-hidden /> Yeni Təklif
         </Button>
       )}
 
@@ -369,21 +386,11 @@ function RewardProposalsSection({ token }: { token: string }) {
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <label>
             <span className="mb-1.5 block text-caption font-bold text-text-700">BAŞLIQ</span>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Mükafatın adı"
-              className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
-            />
+            <Input variant="bold" size="sm" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Mükafatın adı" autoComplete="off" />
           </label>
           <label>
             <span className="mb-1.5 block text-caption font-bold text-text-700">TƏSVİR (OPSİONAL)</span>
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Qısa təsvir"
-              className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
-            />
+            <Input variant="bold" size="sm" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Qısa təsvir" autoComplete="off" />
           </label>
           <div className="flex gap-3">
             <label className="flex-1">
@@ -392,9 +399,10 @@ function RewardProposalsSection({ token }: { token: string }) {
                 value={costXp}
                 onChange={(e) => setCostXp(e.target.value)}
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={5000}
-                className="h-11 w-full rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
+                className={`w-full tabular-nums ${FIELD_VARIANT.bold} ${INPUT_SIZE.sm} ${FIELD_BASE}`}
               />
             </label>
             <label className="flex-1">
@@ -403,8 +411,8 @@ function RewardProposalsSection({ token }: { token: string }) {
             </label>
           </div>
           <div className="flex gap-2">
-            <Button type="submit" size="sm" variant="success" disabled={submitting}>
-              {submitting ? 'Göndərilir...' : 'Göndər'}
+            <Button type="submit" size="sm" variant="success" loading={submitting}>
+              Göndər
             </Button>
             <Button type="button" onClick={() => setOpen(false)} variant="ghost" size="sm">
               Ləğv et

@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { toast } from 'sonner';
-import { Archive, GripVertical, ImagePlus, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { BookOpen, GripVertical, ImagePlus, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import Tabs from '../components/ui/Tabs';
+import LoadingState from '../components/ui/LoadingState';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
+import { FIELD_BASE, FIELD_VARIANT, INPUT_SIZE, TEXTAREA_SIZE } from '../components/ui/fieldStyles';
 import Select from '../components/ui/Select';
 import { useAdminStore } from '../store/useAdminStore';
 import {
@@ -38,10 +44,9 @@ const SCENES: { value: BookScene; label: string }[] = [
 
 const MAX_AUTHORS = 4;
 
-const inputClass =
-  'h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600';
-const textareaClass =
-  'w-full rounded-xl border-2 border-border bg-surface px-4 py-2.5 text-body-sm text-text-900 outline-none focus:border-purple-600';
+// The shared field look (focus ring, invalid state) — same as <Input>/<Textarea variant="bold" size="sm">.
+const inputClass = `w-full ${FIELD_VARIANT.bold} ${INPUT_SIZE.sm} ${FIELD_BASE}`;
+const textareaClass = `block w-full resize-y ${FIELD_VARIANT.bold} ${TEXTAREA_SIZE.sm} ${FIELD_BASE}`;
 
 function errorText(err: unknown): string {
   const message = err instanceof Error ? err.message : '';
@@ -173,31 +178,44 @@ export default function AdminBooksPage() {
         <div className="mx-auto max-w-4xl">
           <Card padding="lg">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex gap-1 rounded-xl bg-surface-alt p-1">
-                <TabButton active={tab === 'active'} onClick={() => selectTab('active')}>
-                  Kitablar {books && <span className="text-text-400">({books.length})</span>}
-                </TabButton>
-                <TabButton active={tab === 'deleted'} onClick={() => selectTab('deleted')}>
-                  <Archive size={14} /> Silinmiş
-                </TabButton>
-              </div>
+              <Tabs
+                ariaLabel="Kitablar"
+                idPrefix="books"
+                tabs={[
+                  { key: 'active', label: books ? `Kitablar (${books.length})` : 'Kitablar' },
+                  { key: 'deleted', label: 'Silinmiş' },
+                ]}
+                active={tab}
+                onChange={selectTab}
+              />
               {tab === 'active' && (
                 <Button size="sm" onClick={() => setFormTarget('new')}>
-                  <Plus size={16} /> Yeni kitab
+                  <Plus size={16} aria-hidden /> Yeni kitab
                 </Button>
               )}
             </div>
 
-            {loadError && <p className="text-body-sm text-red-600">Yüklənmədi — backend işə düşübmü?</p>}
-            {!loadError && list === null && <p className="text-body-sm text-text-400">Yüklənir...</p>}
+            {loadError && (
+              <ErrorState
+                message="Kitablar yüklənmədi."
+                onRetry={() => {
+                  setLoadError(false);
+                  if (tab === 'active') loadBooks();
+                  else loadDeleted();
+                }}
+              />
+            )}
+            {!loadError && list === null && <LoadingState />}
             {list?.length === 0 && (
-              <p className="text-body-sm text-text-400">
-                {tab === 'active' ? 'Hələ kitab yoxdur — ana səhifə standart kitabları göstərir.' : 'Silinmiş kitab yoxdur.'}
-              </p>
+              <EmptyState
+                icon={<BookOpen size={22} />}
+                title={tab === 'active' ? 'Hələ kitab yoxdur' : 'Silinmiş kitab yoxdur.'}
+                text={tab === 'active' ? 'Ana səhifə standart kitabları göstərir.' : undefined}
+              />
             )}
 
             {tab === 'active' && books && books.length > 1 && (
-              <p className="mb-2 text-caption text-text-400">Ana səhifədəki sıranı dəyişmək üçün kitabı tutub sürüşdürün. 1-ci kitab ortada görünür, 2-ci onun sağında, 3-cü solunda və s.</p>
+              <p className="mb-2 text-caption text-text-500">Ana səhifədəki sıranı dəyişmək üçün kitabı tutub sürüşdürün. 1-ci kitab ortada görünür, 2-ci onun sağında, 3-cü solunda və s.</p>
             )}
 
             {tab === 'active' && books ? (
@@ -221,8 +239,8 @@ export default function AdminBooksPage() {
                   deleted?.map((b) => (
                     <div key={b.id} className="flex items-center gap-3 rounded-xl border border-border px-3 py-2.5">
                       <BookSummary book={b} />
-                      <Button size="sm" variant="secondary" disabled={busyId === b.id} onClick={() => handleRestore(b)}>
-                        <RotateCcw size={14} /> {busyId === b.id ? 'Bərpa olunur...' : 'Bərpa et'}
+                      <Button size="sm" variant="secondary" loading={busyId === b.id} onClick={() => handleRestore(b)}>
+                        <RotateCcw size={14} aria-hidden /> Bərpa et
                       </Button>
                     </div>
                   ))}
@@ -245,21 +263,22 @@ export default function AdminBooksPage() {
         />
       )}
 
-      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Kitabı sil">
-        {deleteTarget && (
-          <div>
-            <p className="text-body text-text-700">
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        title="Kitabı sil"
+        tone="danger"
+        confirmLabel="Sil"
+        loading={!!deleteTarget && busyId === deleteTarget.id}
+        text={
+          deleteTarget && (
+            <>
               <b>{deleteTarget.title}</b> ana səhifədən götürüləcək. Onu sonra "Silinmiş" bölməsindən bərpa edə bilərsiniz.
-            </p>
-            <div className="mt-4 flex gap-3">
-              <Button variant="outline" full onClick={() => setDeleteTarget(null)}>Ləğv et</Button>
-              <Button variant="danger" full onClick={handleDelete} disabled={busyId === deleteTarget.id}>
-                {busyId === deleteTarget.id ? 'Silinir...' : 'Sil'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+            </>
+          )
+        }
+      />
     </AdminShell>
   );
 }
@@ -279,7 +298,7 @@ function BookSummary({ book }: { book: Book }) {
           {book.authors.map((a) => a.name).join(', ')} · {formatPrice(book.priceAzn)}
         </p>
         {book.deletedAt && (
-          <p className="text-caption text-text-400">Silinib: {new Date(book.deletedAt).toLocaleString('az-AZ')}</p>
+          <p className="text-caption text-text-500">Silinib: {new Date(book.deletedAt).toLocaleString('az-AZ')}</p>
         )}
       </div>
     </>
@@ -331,36 +350,23 @@ function SortableBookRow({
         onPointerDown={(e) => controls.start(e)}
         onKeyDown={handleKey}
         aria-label={`${book.title} — sıranı dəyiş (${position}/${total}). Ox düymələri ilə yuxarı/aşağı.`}
-        className="flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-text-400 hover:bg-surface-alt hover:text-text-700 active:cursor-grabbing"
+        className="flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-text-500 transition-colors hover:bg-surface-alt hover:text-text-700 active:cursor-grabbing"
       >
-        <GripVertical size={18} />
+        <GripVertical size={18} aria-hidden />
       </button>
       <BookSummary book={book} />
       <div className="flex shrink-0 gap-1">
         <Button size="sm" variant="secondary" onClick={onEdit} aria-label={`${book.title} — redaktə et`}>
-          <Pencil size={14} /> <span className="hidden sm:inline">Redaktə</span>
+          <Pencil size={14} aria-hidden /> <span className="hidden sm:inline">Redaktə</span>
         </Button>
         <Button size="sm" variant="ghost" onClick={onDelete} aria-label={`${book.title} — sil`}>
-          <Trash2 size={16} className="text-red-600" />
+          <Trash2 size={16} aria-hidden className="text-error" />
         </Button>
       </div>
     </Reorder.Item>
   );
 }
 
-function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body-sm font-bold transition-colors ${
-        active ? 'bg-white text-purple-700 shadow-sm' : 'text-text-500 hover:text-text-900'
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
 
 function emptyAuthor(): BookAuthor {
   return { name: '', bio: '', gender: 'female', photoImageId: null };
@@ -516,7 +522,7 @@ function BookFormModal({
         </Section>
 
         <Section title={form.authors.length > 1 ? 'Müəlliflər' : 'Müəllif'}>
-          <p className="text-caption text-text-400 sm:col-span-2">
+          <p className="text-caption text-text-500 sm:col-span-2">
             Hər müəllif kitabda öz səhifəsində göstərilir, burada olduğu sırada.
           </p>
           {form.authors.map((author, i) => (
@@ -531,12 +537,12 @@ function BookFormModal({
                     aria-label={`${i + 1}-ci müəllifi sil`}
                     onClick={() => set('authors', form.authors.filter((_, j) => j !== i))}
                   >
-                    <X size={16} /> Sil
+                    <X size={16} aria-hidden /> Sil
                   </Button>
                 </div>
               )}
               <Field label="Müəllifin adı *">
-                <input value={author.name} onChange={(e) => setAuthor(i, 'name', e.target.value)} placeholder="Ad Soyad" className={inputClass} maxLength={120} />
+                <input value={author.name} onChange={(e) => setAuthor(i, 'name', e.target.value)} placeholder="Ad Soyad" autoComplete="off" className={inputClass} maxLength={120} />
               </Field>
               <Field label="Cinsi">
                 <Select variant="bold"
@@ -572,7 +578,7 @@ function BookFormModal({
           {form.authors.length < MAX_AUTHORS && (
             <div className="sm:col-span-2">
               <Button type="button" size="sm" variant="outline" onClick={() => set('authors', [...form.authors, emptyAuthor()])}>
-                <Plus size={14} /> Müəllif əlavə et
+                <Plus size={14} aria-hidden /> Müəllif əlavə et
               </Button>
             </div>
           )}
@@ -581,7 +587,7 @@ function BookFormModal({
         <Section title="Satış yerləri">
           <div className="flex flex-col gap-2 sm:col-span-2">
             {form.storeLinks.length === 0 && (
-              <p className="text-caption text-text-400">Əlavə edilməsə, kitabda "Haradan əldə etmək olar?" səhifəsi göstərilmir.</p>
+              <p className="text-caption text-text-500">Əlavə edilməsə, kitabda "Haradan əldə etmək olar?" səhifəsi göstərilmir.</p>
             )}
             {form.storeLinks.map((link, i) => (
               <div key={i} className="flex gap-2">
@@ -590,6 +596,7 @@ function BookFormModal({
                   onChange={(e) => setLink(i, 'name', e.target.value)}
                   placeholder="Mağaza adı"
                   aria-label="Mağaza adı"
+                  autoComplete="off"
                   className={`${inputClass} max-w-[40%]`}
                   maxLength={80}
                 />
@@ -599,6 +606,9 @@ function BookFormModal({
                   placeholder="https://"
                   aria-label="Link"
                   type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
                   className={inputClass}
                   maxLength={500}
                 />
@@ -609,14 +619,14 @@ function BookFormModal({
                   aria-label="Satış yerini sil"
                   onClick={() => set('storeLinks', form.storeLinks.filter((_, j) => j !== i))}
                 >
-                  <X size={16} />
+                  <X size={16} aria-hidden />
                 </Button>
               </div>
             ))}
             {form.storeLinks.length < 8 && (
               <div>
                 <Button type="button" size="sm" variant="outline" onClick={() => set('storeLinks', [...form.storeLinks, { name: '', url: '' }])}>
-                  <Plus size={14} /> Satış yeri əlavə et
+                  <Plus size={14} aria-hidden /> Satış yeri əlavə et
                 </Button>
               </div>
             )}
@@ -624,8 +634,14 @@ function BookFormModal({
         </Section>
 
         <div className="flex gap-2">
-          <Button type="submit" variant="success" full disabled={busy}>
-            {submitting ? 'Yadda saxlanılır...' : uploading > 0 ? 'Şəkil yüklənir...' : 'Yadda saxla'}
+          <Button
+            type="submit"
+            variant="success"
+            full
+            loading={busy}
+            loadingLabel={submitting ? 'Yadda saxlanılır…' : 'Şəkil yüklənir…'}
+          >
+            Yadda saxla
           </Button>
           <Button type="button" variant="ghost" onClick={onClose}>Ləğv et</Button>
         </div>
@@ -651,8 +667,8 @@ function YesNo({ label, value, onChange }: { label: string; value: boolean; onCh
             role="radio"
             aria-checked={value === o.v}
             onClick={() => onChange(o.v)}
-            className={`rounded-md px-3 py-1 text-caption font-bold transition-colors ${
-              value === o.v ? 'bg-white text-purple-700 shadow-sm' : 'text-text-500 hover:text-text-900'
+            className={`focus-ring-inset h-9 rounded-md px-3 text-caption font-bold transition-colors ${
+              value === o.v ? 'bg-white text-primary shadow-sm' : 'text-text-500 hover:text-text-900'
             }`}
           >
             {o.text}
@@ -735,15 +751,22 @@ function ImageField({
           />
         ) : (
           !placeholder && (
-            <div className={`flex shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-border text-text-400 ${square ? 'size-16' : 'h-24 w-[4.5rem]'}`}>
-              <ImagePlus size={20} />
+            <div className={`flex shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-border text-text-500 ${square ? 'size-16' : 'h-24 w-[4.5rem]'}`}>
+              <ImagePlus size={20} aria-hidden />
             </div>
           )
         )}
         {!imageId && placeholder}
         <div className="flex flex-col gap-1.5">
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
-            {busy ? 'Yüklənir...' : imageId ? 'Dəyiş' : 'Şəkil seç'}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            loading={busy}
+            aria-label={`${label}: ${imageId ? 'dəyiş' : 'şəkil seç'}`}
+            onClick={() => inputRef.current?.click()}
+          >
+            {imageId ? 'Dəyiş' : 'Şəkil seç'}
           </Button>
           {imageId && !required && (
             <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
@@ -760,7 +783,7 @@ function ImageField({
         onChange={(e) => handleFile(e.target.files?.[0])}
       />
       {!imageId && emptyHint && <p className="mt-1 text-caption text-text-500">{emptyHint}</p>}
-      <p className="mt-1 text-caption text-text-400">JPEG, PNG və ya WebP, ən çox 5 MB.</p>
+      <p className="mt-1 text-caption text-text-500">JPEG, PNG və ya WebP, ən çox 5 MB.</p>
     </div>
   );
 }

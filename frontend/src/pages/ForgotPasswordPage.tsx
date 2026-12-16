@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, ArrowLeft, MailCheck } from 'lucide-react';
-import AuthLayout from '../components/AuthLayout';
+import AuthLayout, { AuthError } from '../components/AuthLayout';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import Input from '../components/ui/Input';
@@ -45,16 +44,16 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout eyebrow={copy.eyebrow} title={copy.title} description={copy.description} stats={copy.stats}>
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, delay: 0.1 }}>
+      <div>
         {sent ? (
-          <div className="text-center">
+          <div className="text-center" role="status">
             <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-tint text-success">
               <MailCheck size={28} />
             </div>
             <h2 className="mt-5 font-display text-h2 font-semibold text-text-900">Göndərildi!</h2>
             <p className="mt-3 text-text-500">{copy.form.successMessage}</p>
-            <Button full size="lg" className="mt-7" onClick={() => navigate('/giris')}>
-              <ArrowLeft size={16} /> Daxil Olmaya Qayıt
+            <Button type="button" full size="lg" className="mt-7" onClick={() => navigate('/giris')}>
+              <ArrowLeft size={16} aria-hidden /> Daxil Olmaya Qayıt
             </Button>
           </div>
         ) : (
@@ -68,23 +67,19 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   placeholder="E-poçt ünvanı"
                 />
               </Field>
             </div>
 
-            {error && (
-              <motion.p
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-4 rounded-sm bg-error-tint px-4 py-2.5 text-body-sm font-medium text-error"
-              >
-                {error}
-              </motion.p>
-            )}
+            <AuthError error={error} />
 
-            <Button type="submit" full size="lg" className="mt-6" disabled={submitting}>
-              {submitting ? 'Göndərilir...' : copy.form.cta} <ArrowRight size={18} />
+            <Button type="submit" full size="lg" className="mt-6" loading={submitting}>
+              {copy.form.cta} <ArrowRight size={18} aria-hidden />
             </Button>
 
             <button
@@ -96,7 +91,7 @@ export default function ForgotPasswordPage() {
             </button>
           </form>
         )}
-      </motion.div>
+      </div>
     </AuthLayout>
   );
 }

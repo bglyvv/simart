@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Eye, EyeOff, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ShieldCheck, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
-import AuthLayout from '../components/AuthLayout';
+import AuthLayout, { AuthError, PasswordToggle } from '../components/AuthLayout';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import Input from '../components/ui/Input';
@@ -95,12 +94,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout eyebrow={login.eyebrow} title={login.title} description={login.description} stats={login.stats}>
-      <motion.form
-        onSubmit={handleSubmit}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, delay: 0.1 }}
-      >
+      <form onSubmit={handleSubmit}>
         <h2 className="font-display text-h2 font-semibold text-text-900">{login.form.title}</h2>
         <p className="mt-2 text-text-500">{login.form.subtitle}</p>
 
@@ -110,27 +104,29 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
+              inputMode="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               placeholder="E-poçt ünvanı"
             />
           </Field>
 
           <Field label="ŞİFRƏ">
-            <div className="relative">
-              <Input
-                type={showPw ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••"
-                className="pr-12"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-text-400 hover:text-text-700"
-              >
-                {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
+            {(control) => (
+              <div className="relative">
+                <Input
+                  {...control}
+                  type={showPw ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  placeholder="••••••••••"
+                  className="pr-12"
+                />
+                <PasswordToggle shown={showPw} onToggle={() => setShowPw((v) => !v)} />
+              </div>
+            )}
           </Field>
 
           <button
@@ -142,18 +138,10 @@ export default function LoginPage() {
           </button>
         </div>
 
-        {error && (
-          <motion.p
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-4 rounded-sm bg-error-tint px-4 py-2.5 text-body-sm font-medium text-error"
-          >
-            {error}
-          </motion.p>
-        )}
+        <AuthError error={error} />
 
-        <Button type="submit" full size="lg" className="mt-6" disabled={submitting}>
-          {submitting ? 'Daxil olunur...' : login.form.cta.replace(' →', '')} <ArrowRight size={18} />
+        <Button type="submit" full size="lg" className="mt-6" loading={submitting}>
+          {login.form.cta.replace(' →', '')} <ArrowRight size={18} aria-hidden />
         </Button>
 
         <button
@@ -165,9 +153,9 @@ export default function LoginPage() {
         </button>
 
         <p className="mt-6 flex items-center justify-center gap-1.5 text-body-sm text-text-400">
-          <ShieldCheck size={14} /> Şifrəniz şifrələnmiş (hash) şəkildə saxlanılır.
+          <ShieldCheck size={14} aria-hidden /> {data.securityNote}
         </p>
-      </motion.form>
+      </form>
     </AuthLayout>
   );
 }

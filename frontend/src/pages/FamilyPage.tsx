@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
-import { Flame, Star, ChevronRight, UserPlus } from 'lucide-react';
+import { Flame, Star, ChevronRight, UserPlus, Users } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
+import EmptyState from '../components/ui/EmptyState';
 import { useAppStore } from '../store/useAppStore';
 
 /** The real multi-member roster (UI_UX_SPEC.md Screen 05 — Family): every
@@ -23,7 +24,7 @@ export default function FamilyPage() {
         <div className="mx-auto max-w-3xl">
           {parent && (
             <Card padding="lg" className="mb-6 flex items-center gap-4">
-              <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-surface-alt text-xl text-text-700">
+              <div aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-surface-alt text-xl text-text-700">
                 👤
               </div>
               <div className="min-w-0 flex-1">
@@ -33,46 +34,53 @@ export default function FamilyPage() {
             </Card>
           )}
 
+          <div data-tour="family-list">
           <div className="flex flex-col gap-4">
             {children.map((c) => (
-              <button key={c.localId} onClick={() => navigate(`/uşaq-profili/${c.localId}`)} className="text-left">
-                <Card interactive padding="lg" className="flex items-center gap-4">
-                  <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl">
-                    {c.avatar}
+              <Card
+                key={c.localId}
+                interactive
+                onClick={() => navigate(`/uşaq-profili/${c.localId}`)}
+                padding="lg"
+                className="flex items-center gap-4 text-left"
+              >
+                <div aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl">
+                  {c.avatar}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-text-900">{c.name}</p>
+                  <p className="text-body-sm text-text-500">{c.age} yaş · {c.city}</p>
+                  <div className="mt-2 flex items-center gap-4 text-body-sm">
+                    <span className="flex items-center gap-1.5 font-semibold text-text-700">
+                      <Star size={14} aria-hidden /> <span className="tabular-nums">{c.xp.toLocaleString('az-AZ')} XP</span>
+                    </span>
+                    <span className="flex items-center gap-1.5 font-semibold text-text-700">
+                      <Flame size={14} aria-hidden /> {c.streakDays} gün
+                    </span>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-text-900">{c.name}</p>
-                    <p className="text-body-sm text-text-500">{c.age} yaş · {c.city}</p>
-                    <div className="mt-2 flex items-center gap-4 text-body-sm">
-                      <span className="flex items-center gap-1.5 font-semibold text-text-700">
-                        <Star size={14} /> {c.xp.toLocaleString('az-AZ')} XP
-                      </span>
-                      <span className="flex items-center gap-1.5 font-semibold text-text-700">
-                        <Flame size={14} /> {c.streakDays} gün
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight size={18} className="shrink-0 text-text-400" />
-                </Card>
-              </button>
+                </div>
+                <ChevronRight size={18} aria-hidden className="shrink-0 text-text-500" />
+              </Card>
             ))}
 
             {children.length === 0 && (
-              <Card padding="lg">
-                <p className="text-body-sm text-text-500">Hələ heç bir uşaq profili yoxdur.</p>
+              <Card padding="md">
+                <EmptyState compact icon={<Users size={22} />} title="Hələ heç bir uşaq profili yoxdur." />
               </Card>
             )}
           </div>
 
           <button
+            type="button"
             onClick={() => navigate('/usaq-elave-et')}
-            className="mt-4 flex w-full items-center gap-4 rounded-md border border-dashed border-border bg-surface px-6 py-5 text-left transition-colors hover:bg-surface-alt"
+            className="press mt-4 flex w-full items-center gap-4 rounded-md border border-dashed border-border bg-surface px-6 py-5 text-left transition-colors hover:bg-surface-alt"
           >
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text-700">
+            <div aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text-700">
               <UserPlus size={18} />
             </div>
             <p className="font-bold text-text-900">Yeni Ailə Üzvü Əlavə Et</p>
           </button>
+          </div>
         </div>
       </main>
     </AppShell>

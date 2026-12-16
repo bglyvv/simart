@@ -127,15 +127,33 @@
   --font-heading: 'Inter', -apple-system, 'SF Pro Display', 'Segoe UI', sans-serif;
   --font-body: 'Inter', -apple-system, 'SF Pro Text', 'Segoe UI', sans-serif;
 
-  --font-size-display: clamp(32px, 4.2vw, 48px);
-  --font-size-h1: clamp(26px, 3.2vw, 32px);
-  --font-size-h2: clamp(20px, 2.4vw, 24px);
-  --font-size-h3: clamp(18px, 2vw, 20px);
-  --font-size-h4: 17px;
-  --font-size-body-lg: 16px;
-  --font-size-body: 15px;
-  --font-size-body-sm: 13px;
-  --font-size-caption: 12px;
+  /* Font sizes MUST be --text-* for Tailwind v4 to generate text-body-sm
+     etc. They were --font-size-* until 2026-12-16, which Tailwind ignores,
+     so every text-h2/text-body-sm/text-caption silently rendered at 16px.
+     body-sm 13→14 and caption 12→13 at the same time (decision D1): a
+     children's app shouldn't read at 12–13px. Each size carries its own
+     line-height; a leading-* class still overrides it. */
+  --text-display: clamp(32px, 4.2vw, 48px);
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.02em;
+  --text-h1: clamp(26px, 3.2vw, 32px);
+  --text-h1--line-height: 1.2;
+  --text-h1--letter-spacing: -0.01em;
+  --text-h2: clamp(20px, 2.4vw, 24px);
+  --text-h2--line-height: 1.25;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: clamp(18px, 2vw, 20px);
+  --text-h3--line-height: 1.3;
+  --text-h4: 17px;
+  --text-h4--line-height: 1.35;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 1.55;
+  --text-body: 15px;
+  --text-body--line-height: 1.55;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 1.5;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.4;
 
   /* ---- Spacing: the spec's 4px scale (xs 4 / sm 8 / md 12 / lg 16 / xl 24 /
      2xl 32 / 3xl 48 / 4xl 64) is already exactly Tailwind's own default
@@ -159,6 +177,11 @@
   /* ---- Shadow: restrained, neutral, thin borders do most of the work ---- */
   --shadow-soft: 0 1px 2px rgba(23, 23, 23, 0.04), 0 1px 3px rgba(23, 23, 23, 0.06);
   --shadow-float: 0 12px 32px -8px rgba(23, 23, 23, 0.14);
+
+  /* ---- Motion curves (dashboard polish A2): one curve per job ---- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* enter, press, UI */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* on-screen travel */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* drawers, sheets */
 }
 
 @utility bg-grad-primary-soft {
@@ -203,12 +226,74 @@
   color: #c23a5e;
 }
 
+/* Press feedback for anything tappable: a quick scale on :active, CSS only
+   (runs off the main thread, unlike framer's whileTap). Disabled controls
+   don't move. Reduced motion keeps the colour change, drops the scale. */
+@utility press {
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity, filter;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+/* The same, a little deeper, for big keys (PinPad) and icon-only tiles. */
+@utility press-deep {
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.95);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+/* Keyboard focus ring. Never animated. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Same ring drawn inside the element, for things flush with a screen edge
+   (bottom nav, full-width rows) where an outer ring would be clipped. */
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+}
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 }
 
 :root {
+  /* ---- Motion tokens (theme-neutral: no [data-theme] overrides them) ----
+     Easings live in @theme above (--ease-out/-in-out/-drawer, also usable as
+     ease-out/ease-in-out/ease-drawer classes). Framer equivalents are in
+     components/ui/motion.ts. */
+  --dur-press: 160ms;
+  --dur-hover: 150ms;
+  --dur-pop: 200ms;
+  --dur-modal: 220ms;
+  --dur-exit: 150ms;
+  /* Soft 3px focus ring for fields (borders carry the rest). */
+  --ring: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  --ring-error: 0 0 0 3px color-mix(in srgb, var(--color-error) 22%, transparent);
+
   --sidebar-w: 272px;
   --topbar-h: 76px;
   /* Height of the logged-in app's "Beta versiya" strip (BetaBanner.tsx).
@@ -462,6 +547,44 @@ html,
 body,
 #root {
   min-height: 100%;
+}
+
+/* ---- Touch and keyboard basics (dashboard polish A3) ---- */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  button,
+  a,
+  [role='button'],
+  [role='tab'],
+  [role='switch'] {
+    touch-action: manipulation;
+  }
+  button,
+  [role='button'] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Every control gets a visible keyboard ring, even hand-made ones.
+     Components with their own ring (focus-ring, inset rings) override it. */
+  :where(button, a, [role='button'], [role='tab'], [role='switch'], summary):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Unlayered on purpose, so it beats text-body-sm and friends: iOS Safari
+   zooms the page into any focused field under 16px. Touch screens only;
+   desktop sizes don't change. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 body {

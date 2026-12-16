@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
 import { Brain, Target, Flame, Zap, Sparkles, TrendingDown, TrendingUp, Dumbbell, CheckCircle2, Timer } from 'lucide-react';
 import { toast } from 'sonner';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
@@ -300,26 +299,28 @@ export default function GamesPage() {
         title={gamesData.topbar.title}
         subtitle={`${child?.name ?? 'Uşaq'} üçün ${gamesData.topbar.subtitle}`}
         onMenuClick={openMenu}
-        actions={<XpPill>🎮 {xp.toLocaleString('az-AZ')} XP</XpPill>}
+        actions={<XpPill><span className="tabular-nums">🎮 {xp.toLocaleString('az-AZ')} XP</span></XpPill>}
       />
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-6xl">
           <p className="mb-6 flex items-center gap-2 text-body-sm font-semibold text-text-500">
             <InfoTip label="Oyunlar necə işləyir?">{gamesData.infoBanner}</InfoTip>
-            Bugünkü tapmacalar · {todayLabel} · {playedCount}/{GAME_CATALOG.length} oynanıldı. Hər oyun gündə bir dəfə, sabah yeniləri gələcək.
+            <span>
+              Bugünkü tapmacalar · {todayLabel} · <span className="tabular-nums">{playedCount}/{GAME_CATALOG.length}</span> oynanıldı
+            </span>
           </p>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {GAME_CATALOG.map((g, i) => {
+            {GAME_CATALOG.map((g) => {
               const lv = levelOf(g.id);
               const isFeatured = g.id === featured.id;
               const today = todaysPlay(g.id);
               const open = today ? null : openOf(g.id);
               const todayTime = today ? playSeconds(today) : null;
               return (
-                <motion.div key={g.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                  <Card interactive padding="lg" className={`relative flex h-full flex-col ${isFeatured ? 'ring-2 ring-primary' : ''}`}>
+                <div key={g.id} data-tour={isFeatured ? 'games-featured' : undefined}>
+                  <Card padding="lg" className={`relative flex h-full flex-col ${isFeatured ? 'ring-2 ring-primary' : ''}`}>
                     {isFeatured && (
                       <span className="absolute -top-3 left-5 flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-caption font-bold text-white shadow-soft">
                         <Sparkles size={12} /> Günün oyunu
@@ -333,7 +334,7 @@ export default function GamesPage() {
                     </div>
                     <h3 className="mt-3 font-display font-semibold text-text-900">{g.title}</h3>
                     <p className="mt-1 flex-1 text-body-sm text-text-500">{g.description}</p>
-                    <p className="mt-3 flex flex-wrap items-center gap-x-1 text-caption text-text-400">
+                    <p className="mt-3 flex flex-wrap items-center gap-x-1 text-caption tabular-nums text-text-500">
                       {today ? (
                         <>
                           Bugünkü nəticə: {today.score}%{todayTime !== null && ` · ⏱ ${formatTime(todayTime)}`} · sabah yeni tapşırıq
@@ -351,12 +352,21 @@ export default function GamesPage() {
                         <CheckCircle2 size={16} /> Bu gün oynanıldı
                       </p>
                     ) : (
-                      <Button variant="primary" size="sm" full className="mt-3" disabled={opening !== null} onClick={() => openGame(g.id)}>
-                        {opening === g.id ? 'Açılır…' : open ? 'Davam et ▶' : 'Oynamağa Başla ▶'}
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        full
+                        className="mt-3"
+                        loading={opening === g.id}
+                        disabled={opening !== null && opening !== g.id}
+                        onClick={() => openGame(g.id)}
+                      >
+                        {open ? 'Davam et ▶' : 'Oynamağa Başla ▶'}
                       </Button>
                     )}
                   </Card>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -384,9 +394,16 @@ export default function GamesPage() {
                     </p>
                   </div>
                   {playedToday(practice.game.id) ? (
-                    <span className="text-caption font-semibold text-text-400">Sabah yenidən</span>
+                    <span className="text-caption font-semibold text-text-500">Sabah yenidən</span>
                   ) : (
-                    <Button variant="outline" size="sm" disabled={opening !== null} onClick={() => openGame(practice.game.id)}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      loading={opening === practice.game.id}
+                      disabled={opening !== null && opening !== practice.game.id}
+                      onClick={() => openGame(practice.game.id)}
+                    >
                       {openOf(practice.game.id) ? 'Davam et ▶' : 'Oyna ▶'}
                     </Button>
                   )}
@@ -404,7 +421,7 @@ export default function GamesPage() {
               <div className="mt-2">
                 <RadarChart axes={stats.skills} previous={stats.lastWeekSkills} size={300} />
               </div>
-              {stats.plays === 0 && <p className="text-center text-caption text-text-400">Bir oyun oyna, xəritən dolmağa başlasın!</p>}
+              {stats.plays === 0 && <p className="text-center text-caption text-text-500">Bir oyun oyna, xəritən dolmağa başlasın!</p>}
             </Card>
           </div>
         </div>
@@ -430,7 +447,7 @@ export default function GamesPage() {
         {result !== null && activeGame && (
           <div className="flex flex-col items-center py-4 text-center">
             <p className="text-5xl">{result.change === 'up' ? '🚀' : result.score >= 80 ? '🏆' : result.score >= 50 ? '🎉' : '💪'}</p>
-            <p className="mt-3 font-display text-h3 font-semibold text-text-900">Nəticə: {result.score}%</p>
+            <p className="mt-3 font-display text-h3 font-semibold tabular-nums text-text-900">Nəticə: {result.score}%</p>
             <p className="mt-1 text-body-sm font-semibold text-primary">+{result.xp} XP</p>
             <p className="mt-1 flex items-center gap-1 text-body-sm text-text-500">
               <Timer size={14} /> Vaxt: {formatTime(result.seconds)}
@@ -448,7 +465,7 @@ export default function GamesPage() {
                 {result.change === 'up' ? `Yeni səviyyə: ${LEVEL_LABEL[result.level]}` : `Səviyyə: ${LEVEL_LABEL[result.level]}`}
               </p>
             )}
-            <p className="mt-4 text-caption text-text-400">Bu oyunu bu gün oynadın. Sabah yeni tapşırıq gələcək.</p>
+            <p className="mt-4 text-caption text-text-500">Bu oyunu bu gün oynadın. Sabah yeni tapşırıq gələcək.</p>
             <div className="mt-4 flex w-full gap-3">
               <Button variant="primary" full onClick={closeModal}>Bağla</Button>
             </div>
@@ -486,7 +503,7 @@ function StatCard({ icon, tint, value, label }: { icon: ReactNode; tint: 'purple
   return (
     <Card padding="lg" className="flex flex-col items-center text-center sm:items-start sm:text-left">
       <span className={`flex size-10 items-center justify-center rounded-xl ${tintClass}`}>{icon}</span>
-      <p className="mt-3 font-display text-h4 font-semibold text-text-900">{value}</p>
+      <p className="mt-3 font-display text-h4 font-semibold tabular-nums text-text-900">{value}</p>
       <p className="text-caption text-text-500">{label}</p>
     </Card>
   );

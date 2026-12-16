@@ -8,6 +8,7 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
+import LoadingState from '../components/ui/LoadingState';
 import { LessonHistory } from '../components/lesson/LessonParts';
 import { useOpenMobileMenu } from '../components/AdminShell';
 import { useTeacherStore } from '../store/useTeacherStore';
@@ -68,7 +69,7 @@ export default function TeacherLessonsPage() {
         {live ? (
           <Card padding="lg" className="flex flex-wrap items-center gap-4 border-2 border-error">
             <span className="flex items-center gap-1.5 rounded-full bg-error px-3 py-1 text-caption font-bold text-white">
-              <Radio size={14} /> CANLI
+              <Radio size={14} aria-hidden /> CANLI
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-body font-bold text-text-900">{live.title}</p>
@@ -81,7 +82,7 @@ export default function TeacherLessonsPage() {
             <form onSubmit={start} className="flex flex-col gap-4">
               <div className="flex items-center gap-3">
                 <span className="flex size-11 items-center justify-center rounded-sm bg-surface-alt text-primary">
-                  <Presentation size={20} />
+                  <Presentation size={20} aria-hidden />
                 </span>
                 <div>
                   <p className="text-body font-bold text-text-900">Canlı dərs başlat</p>
@@ -105,10 +106,10 @@ export default function TeacherLessonsPage() {
                   </label>
                   <label className="flex flex-col gap-1.5">
                     <span className="text-body-sm font-semibold text-text-900">Mövzu</span>
-                    <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="Dərsin mövzusu" />
+                    <Input autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="Dərsin mövzusu" />
                   </label>
-                  <Button type="submit" disabled={busy || !chosen || !title.trim()}>
-                    {busy ? 'Başlayır...' : 'Dərsi başlat'}
+                  <Button type="submit" loading={busy} disabled={!chosen || !title.trim()}>
+                    Dərsi başlat
                   </Button>
                 </div>
               )}
@@ -118,7 +119,7 @@ export default function TeacherLessonsPage() {
 
         <section className="flex flex-col gap-3">
           <h2 className="text-h4 font-bold text-text-900">Keçirilmiş dərslər</h2>
-          {viewer && lessons ? <LessonHistory viewer={viewer} lessons={lessons} /> : <p className="text-body-sm text-text-500">Yüklənir...</p>}
+          {viewer && lessons ? <LessonHistory viewer={viewer} lessons={lessons} /> : <LoadingState />}
         </section>
       </div>
     </TeacherShell>

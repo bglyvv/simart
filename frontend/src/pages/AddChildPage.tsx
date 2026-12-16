@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
-import AuthLayout from '../components/AuthLayout';
+import AuthLayout, { AuthError } from '../components/AuthLayout';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import Input from '../components/ui/Input';
@@ -64,8 +63,9 @@ export default function AddChildPage() {
           parent.token,
         );
         childId = result.childId;
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Uşaq profili yaradıla bilmədi.');
+      } catch {
+        // The backend's add-child errors are English; never show them here.
+        setError('Uşaq profili yaradıla bilmədi. Yenidən cəhd edin.');
         setSubmitting(false);
         return;
       }
@@ -79,18 +79,13 @@ export default function AddChildPage() {
 
   return (
     <AuthLayout eyebrow="Ailə Profili" title={addChild.title} description={addChild.description}>
-      <motion.form
-        onSubmit={handleSubmit}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, delay: 0.1 }}
-      >
+      <form onSubmit={handleSubmit}>
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mb-5 flex items-center gap-2 text-body-sm font-semibold text-text-500 hover:text-text-900"
+          className="-ml-2 mb-3 flex min-h-11 items-center gap-2 rounded-sm px-2 text-body-sm font-semibold text-text-500 transition-colors hover:text-text-900"
         >
-          <ArrowLeft size={16} /> Geri
+          <ArrowLeft size={16} aria-hidden /> Geri
         </button>
 
         <h2 className="font-display text-h2 font-semibold text-text-900">{addChild.form.title}</h2>
@@ -98,32 +93,42 @@ export default function AddChildPage() {
 
         <div className="mb-7 grid grid-cols-4 gap-3 sm:grid-cols-6">
           {addChild.form.avatarOptions.map((emoji) => (
-            <motion.button
+            <button
               type="button"
               key={emoji}
-              whileTap={{ scale: 0.92 }}
               onClick={() => setAvatar(emoji)}
-              className={`flex aspect-square items-center justify-center rounded-sm border-2 text-2xl sm:text-3xl ${
+              aria-label={`Avatar ${emoji}`}
+              aria-pressed={avatar === emoji}
+              className={`press-deep flex aspect-square items-center justify-center rounded-sm border-2 text-2xl transition-colors sm:text-3xl ${
                 avatar === emoji ? 'border-primary bg-surface-alt' : 'border-transparent bg-surface-alt hover:bg-border-soft'
               }`}
             >
               {emoji}
-            </motion.button>
+            </button>
           ))}
         </div>
 
         <div className="flex flex-col gap-4">
           <Field label="UŞAĞIN ADI">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Uşağın adı" />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="words"
+              placeholder="Uşağın adı"
+            />
           </Field>
 
-          <div>
-            <span className="mb-1.5 block text-body-sm font-semibold text-text-700">CİNS</span>
+          <div role="group" aria-labelledby="add-child-gender-label">
+            <span id="add-child-gender-label" className="mb-1.5 block text-body-sm font-semibold text-text-700">
+              CİNS
+            </span>
             <div className="flex gap-3">
               <button
                 type="button"
                 onClick={() => setGender('boy')}
-                className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-sm font-semibold transition-colors ${
+                aria-pressed={gender === 'boy'}
+                className={`press flex h-12 flex-1 items-center justify-center gap-2 rounded-sm font-semibold transition-colors ${
                   gender === 'boy' ? 'bg-primary text-white' : 'border border-border text-text-700'
                 }`}
               >
@@ -132,7 +137,8 @@ export default function AddChildPage() {
               <button
                 type="button"
                 onClick={() => setGender('girl')}
-                className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-sm font-semibold transition-colors ${
+                aria-pressed={gender === 'girl'}
+                className={`press flex h-12 flex-1 items-center justify-center gap-2 rounded-sm font-semibold transition-colors ${
                   gender === 'girl' ? 'bg-primary text-white' : 'border border-border text-text-700'
                 }`}
               >
@@ -141,8 +147,10 @@ export default function AddChildPage() {
             </div>
           </div>
 
-          <div>
-            <span className="mb-1.5 block text-body-sm font-semibold text-text-700">DOĞUM TARİXİ</span>
+          <div role="group" aria-labelledby="add-child-dob-label">
+            <span id="add-child-dob-label" className="mb-1.5 block text-body-sm font-semibold text-text-700">
+              DOĞUM TARİXİ
+            </span>
             <div className="grid grid-cols-3 gap-3">
               <DobSelect value={dobDay} onChange={setDobDay} options={DAYS} label="Gün" />
               <DobSelect value={dobMonth} onChange={setDobMonth} options={MONTHS_AZ} label="Ay" />
@@ -151,26 +159,30 @@ export default function AddChildPage() {
           </div>
 
           <Field label="ŞƏHƏR / REGİON">
-            <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Şəhər adı" />
+            <Input
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              autoComplete="address-level2"
+              placeholder="Şəhər adı"
+            />
           </Field>
         </div>
 
-        {error && <p className="mt-4 rounded-sm bg-error-tint px-4 py-2.5 text-body-sm font-medium text-error">{error}</p>}
+        <AuthError error={error} />
         {!parent && (
           <p className="mt-4 rounded-sm bg-sand-tint px-4 py-2.5 text-body-sm font-medium text-sand-text">
             Qeyd: valideyn hesabı yaradılmayıb, amma davam edə bilərsən.
           </p>
         )}
 
-        <Button type="submit" variant="success" full size="lg" className="mt-6" disabled={submitting}>
-          {submitting
-            ? 'Yaradılır...'
-            : name.trim()
-              ? `${name.trim()} Üçün Profili Yarat`
-              : addChild.form.cta.replace(' ✨', '')}{' '}
-          <Sparkles size={18} />
+        {/* No sample name: a generic label until the parent types the child's name. */}
+        <Button type="submit" variant="success" full size="lg" className="mt-6" loading={submitting}>
+          <span className="min-w-0 truncate">
+            {name.trim() ? addChild.form.ctaNamed.replace('{name}', name.trim()) : addChild.form.cta.replace(' ✨', '')}
+          </span>
+          <Sparkles size={18} aria-hidden className="shrink-0" />
         </Button>
-      </motion.form>
+      </form>
     </AuthLayout>
   );
 }

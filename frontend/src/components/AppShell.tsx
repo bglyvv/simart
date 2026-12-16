@@ -8,6 +8,7 @@ import { fetchChildXp } from '../lib/habitsService';
 import { useActiveThemeId } from '../lib/useActiveTheme';
 import LiveLessonBanner from './lesson/LiveLessonBanner';
 import BetaBanner from './BetaBanner';
+import { GuideSlotContext } from './guide/tourData';
 
 /** Applies the active child's own chosen color theme (see src/lib/themes.ts
  * and index.css's [data-theme] blocks) to the whole document — every page
@@ -69,17 +70,19 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useApplyChildTheme();
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-bg md:h-screen md:overflow-hidden">
-      <BetaBanner />
-      <div className="flex w-full flex-1 md:min-h-0">
-        <Sidebar mobileOpen={mobileOpen} onMobileClose={closeMobileMenu} />
-        <div className="flex min-w-0 flex-1 flex-col bg-bg pb-16 md:overflow-y-auto md:pb-0">
-          <LiveLessonBanner />
-          {children}
+    <GuideSlotContext.Provider value={true}>
+      <div className="flex min-h-dvh w-full flex-col bg-bg md:h-dvh md:overflow-hidden">
+        <BetaBanner />
+        <div className="flex w-full flex-1 md:min-h-0">
+          <Sidebar mobileOpen={mobileOpen} onMobileClose={closeMobileMenu} />
+          <div className="flex min-w-0 flex-1 flex-col bg-bg pb-[calc(4rem+env(safe-area-inset-bottom)+var(--live-banner-space,0px))] md:overflow-y-auto md:pb-[var(--live-banner-space-md,0px)]">
+            <LiveLessonBanner />
+            {children}
+          </div>
         </div>
+        <BottomNav />
+        <ThemeFab />
       </div>
-      <BottomNav />
-      <ThemeFab />
-    </div>
+    </GuideSlotContext.Provider>
   );
 }

@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Copy, EyeOff, Lock, Megaphone, Pencil, Play, Plus, Send, SkipForward, Trash2, Users } from 'lucide-react';
+import { BarChart3, Copy, EyeOff, FileText, Lock, Megaphone, Pencil, Play, Plus, Send, SkipForward, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import Button from '../ui/Button';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
-import Modal from '../ui/Modal';
+import ConfirmDialog from '../ui/ConfirmDialog';
+import LoadingState from '../ui/LoadingState';
+import EmptyState from '../ui/EmptyState';
+import ErrorState from '../ui/ErrorState';
+import { isOffline } from '../../lib/net';
 import ExamEditor from './ExamEditor';
 import AssignModal from './AssignModal';
 import ResultsModal from './ResultsModal';
 import {
   copyExam,
   deleteExam,
+  errorStatus,
   formatDateTime,
   getExam,
   listExams,
@@ -22,6 +27,18 @@ import {
   type ExamSummary,
 } from '../../lib/examService';
 import { createSession, pastSessions, type PastSession } from '../../lib/quizService';
+
+/** Text for a failed list load: only a real network failure blames the
+ *  internet; an expired or refused session says so; anything else is generic. */
+function loadErrorMessage(err: unknown, fallback: string): string {
+  if (isOffline(err) || err instanceof TypeError) return 'İnternet bağlantısı yoxdur. Bağlantı bərpa olunanda yenidən cəhd edin.';
+  const status = errorStatus(err);
+  const text = err instanceof Error ? err.message : '';
+  if (status === 401 || status === 403 || /\b40[13]\b|unauthori[sz]ed|forbidden/i.test(text)) {
+    return 'Sessiyanın vaxtı bitib, yenidən daxil olun.';
+  }
+  return fallback;
+}
 
 /** The exam or quiz list for one author (admin or teacher) with every action:
  *  create/edit, publish, assign, results, copy, delete, and for quizzes
@@ -49,13 +66,15 @@ export default function ExamsManager({
   const [busy, setBusy] = useState('');
   const isQuiz = kind === 'quiz';
 
+  const [loadError, setLoadError] = useState('');
+
   const load = useCallback(() => {
     listExams(token, kind)
-      .then(setExams)
-      .catch((err) => {
-        setExams([]);
-        toast.error(err.message);
-      });
+      .then((list) => {
+        setExams(list);
+        setLoadError('');
+      })
+      .catch((err) => setLoadError(loadErrorMessage(err, isQuiz ? 'Viktorinalar yüklənmədi.' : 'İmtahanlar yüklənmədi.')));
     if (isQuiz) pastSessions(token).then(setPast).catch(() => setPast([]));
   }, [token, kind, isQuiz]);
 
@@ -106,16 +125,28 @@ export default function ExamsManager({
               : 'İmtahanı dərc edin, sonra bütün uşaqlara (istəsəniz yaş aralığı ilə) təyin edin.'}
         </p>
         <Button onClick={() => setEditing('new')}>
-          <Plus size={16} /> Yeni {noun}
+          <Plus size={16} aria-hidden /> Yeni {noun}
         </Button>
       </div>
 
-      {exams === null ? (
-        <p className="text-body-sm text-text-500">Yüklənir...</p>
+      {loadError ? (
+        <ErrorState
+          message={loadError}
+          onRetry={() => {
+            setLoadError('');
+            load();
+          }}
+        />
+      ) : exams === null ? (
+        <LoadingState />
       ) : exams.length === 0 ? (
-        <Card padding="lg" className="text-center">
-          <p className="text-body text-text-700">Hələ {noun} yoxdur.</p>
-          <p className="mt-1 text-body-sm text-text-500">"Yeni {noun}" düyməsi ilə ilkini yaradın.</p>
+        <Card padding="lg">
+          <EmptyState
+            compact
+            icon={<FileText size={22} />}
+            title={`Hələ ${noun} yoxdur.`}
+            text={`"Yeni ${noun}" düyməsi ilə ilkini yaradın.`}
+          />
         </Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -135,30 +166,30 @@ export default function ExamsManager({
               {e.description && <p className="line-clamp-2 text-body-sm text-text-700">{e.description}</p>}
               {e.locked && (
                 <p className="flex items-center gap-1.5 text-caption text-text-500">
-                  <Lock size={12} /> Başlanılıb — suallar kilidlidir
+                  <Lock size={12} aria-hidden /> Başlanılıb — suallar kilidlidir
                 </p>
               )}
               {!isQuiz && !e.showResultsImmediately && (
                 <p className="flex items-center gap-1.5 text-caption text-text-500">
                   {e.resultsReleasedAt ? (
                     <>
-                      <Megaphone size={12} /> Nəticələr elan olunub ({formatDateTime(e.resultsReleasedAt)})
+                      <Megaphone size={12} aria-hidden /> Nəticələr elan olunub ({formatDateTime(e.resultsReleasedAt)})
                     </>
                   ) : (
                     <>
-                      <EyeOff size={12} /> Nəticələr uşaqlardan gizlidir
+                      <EyeOff size={12} aria-hidden /> Nəticələr uşaqlardan gizlidir
                     </>
                   )}
                 </p>
               )}
               {isQuiz && e.quizAutoAdvance && (
                 <p className="flex items-center gap-1.5 text-caption text-text-500">
-                  <SkipForward size={12} /> Vaxt bitəndə avtomatik növbəti suala keçir
+                  <SkipForward size={12} aria-hidden /> Vaxt bitəndə avtomatik növbəti suala keçir
                 </p>
               )}
               {isQuiz && (!e.quizRevealEach || !e.quizRevealEnd) && (
                 <p className="flex items-center gap-1.5 text-caption text-text-500">
-                  <EyeOff size={12} />
+                  <EyeOff size={12} aria-hidden />
                   {!e.quizRevealEach && !e.quizRevealEnd
                     ? 'Cavablar oyun boyu və sonda gizli (siz elan edirsiniz)'
                     : !e.quizRevealEach
@@ -168,38 +199,45 @@ export default function ExamsManager({
               )}
               <div className="mt-auto flex flex-wrap gap-2">
                 {isQuiz && (
-                  <Button size="sm" onClick={() => startLive(e)} disabled={busy === `live-${e.id}`}>
-                    <Play size={14} /> Canlı başlat
+                  <Button size="sm" onClick={() => startLive(e)} loading={busy === `live-${e.id}`}>
+                    <Play size={14} aria-hidden /> Canlı başlat
                   </Button>
                 )}
                 {!isQuiz && e.status === 'draft' && (
-                  <Button size="sm" onClick={() => run(`pub-${e.id}`, () => publishExam(e.id, token), 'Dərc olundu.')} disabled={busy === `pub-${e.id}`}>
-                    <Send size={14} /> Dərc et
+                  <Button size="sm" onClick={() => run(`pub-${e.id}`, () => publishExam(e.id, token), 'Dərc olundu.')} loading={busy === `pub-${e.id}`}>
+                    <Send size={14} aria-hidden /> Dərc et
                   </Button>
                 )}
                 {!isQuiz && e.status === 'published' && (
                   <Button size="sm" variant="secondary" onClick={() => setAssigning(e)}>
-                    <Users size={14} /> Təyin et{e.assignmentCount ? ` (${e.assignmentCount})` : ''}
+                    <Users size={14} aria-hidden /> Təyin et{e.assignmentCount ? ` (${e.assignmentCount})` : ''}
                   </Button>
                 )}
                 {!isQuiz && e.status === 'published' && (
                   <Button size="sm" variant="secondary" onClick={() => setResults(e)}>
-                    <BarChart3 size={14} /> Nəticələr
+                    <BarChart3 size={14} aria-hidden /> Nəticələr
                   </Button>
                 )}
                 {!isQuiz && e.status === 'published' && !e.showResultsImmediately && !e.resultsReleasedAt && (
-                  <Button size="sm" onClick={() => setReleasing(e)}>
-                    <Megaphone size={14} /> Nəticələri elan et
+                  <Button size="sm" onClick={() => setReleasing(e)} loading={busy === `rel-${e.id}`}>
+                    <Megaphone size={14} aria-hidden /> Nəticələri elan et
                   </Button>
                 )}
                 <Button size="sm" variant="outline" onClick={() => edit(e)}>
-                  <Pencil size={14} /> Redaktə
+                  <Pencil size={14} aria-hidden /> Redaktə
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => run(`copy-${e.id}`, () => copyExam(e.id, token), 'Nüsxə yaradıldı.')} disabled={busy === `copy-${e.id}`}>
-                  <Copy size={14} /> Kopyala
+                <Button size="sm" variant="ghost" onClick={() => run(`copy-${e.id}`, () => copyExam(e.id, token), 'Nüsxə yaradıldı.')} loading={busy === `copy-${e.id}`}>
+                  <Copy size={14} aria-hidden /> Kopyala
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setDeleting(e)} aria-label="Sil">
-                  <Trash2 size={14} className="text-error" />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setDeleting(e)}
+                  loading={busy === `del-${e.id}`}
+                  aria-label={`${e.title} — sil`}
+                  title="Sil"
+                >
+                  <Trash2 size={14} aria-hidden className="text-error" />
                 </Button>
               </div>
             </Card>
@@ -240,46 +278,31 @@ export default function ExamsManager({
       )}
       {assigning && <AssignModal exam={assigning} role={role} token={token} onClose={() => setAssigning(null)} onChanged={load} />}
       {results && <ResultsModal exam={results} token={token} onClose={() => setResults(null)} />}
-      <Modal open={!!releasing} onClose={() => setReleasing(null)} title="Nəticələri elan etmək?">
-        <p className="text-body text-text-700">
-          "{releasing?.title}" üzrə uşaqlar ballarını, düzgün cavabları və rəyləri görəcək, qazandıqları XP hesablarına yazılacaq.
-          Hələ yoxlanılmamış açıq cavablar yoxlananda dərhal görünəcək. Bunu geri qaytarmaq olmur.
-        </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="outline" onClick={() => setReleasing(null)}>
-            Ləğv et
-          </Button>
-          <Button
-            onClick={() => {
-              const r = releasing;
-              setReleasing(null);
-              if (r) run(`rel-${r.id}`, () => releaseResults(r.id, token), 'Nəticələr elan olundu.');
-            }}
-          >
-            Elan et
-          </Button>
-        </div>
-      </Modal>
-      <Modal open={!!deleting} onClose={() => setDeleting(null)} title={`${isQuiz ? 'Viktorinanı' : 'İmtahanı'} silmək?`}>
-        <p className="text-body text-text-700">
-          "{deleting?.title}" siyahıdan və uşaqların ekranından yığışdırılacaq. Artıq verilmiş cavablar və nəticələr saxlanılır.
-        </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="outline" onClick={() => setDeleting(null)}>
-            Ləğv et
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              const d = deleting;
-              setDeleting(null);
-              if (d) run(`del-${d.id}`, () => deleteExam(d.id, token), 'Silindi.');
-            }}
-          >
-            Sil
-          </Button>
-        </div>
-      </Modal>
+      <ConfirmDialog
+        open={!!releasing}
+        onClose={() => setReleasing(null)}
+        title="Nəticələri elan etmək?"
+        confirmLabel="Elan et"
+        text={`"${releasing?.title ?? ''}" üzrə uşaqlar ballarını, düzgün cavabları və rəyləri görəcək, qazandıqları XP hesablarına yazılacaq. Hələ yoxlanılmamış açıq cavablar yoxlananda dərhal görünəcək. Bunu geri qaytarmaq olmur.`}
+        onConfirm={() => {
+          const r = releasing;
+          setReleasing(null);
+          if (r) run(`rel-${r.id}`, () => releaseResults(r.id, token), 'Nəticələr elan olundu.');
+        }}
+      />
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title={`${isQuiz ? 'Viktorinanı' : 'İmtahanı'} silmək?`}
+        tone="danger"
+        confirmLabel="Sil"
+        text={`"${deleting?.title ?? ''}" siyahıdan və uşaqların ekranından yığışdırılacaq. Artıq verilmiş cavablar və nəticələr saxlanılır.`}
+        onConfirm={() => {
+          const d = deleting;
+          setDeleting(null);
+          if (d) run(`del-${d.id}`, () => deleteExam(d.id, token), 'Silindi.');
+        }}
+      />
     </div>
   );
 }

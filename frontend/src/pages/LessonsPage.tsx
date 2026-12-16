@@ -5,6 +5,9 @@ import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
+import { isOffline } from '../lib/net';
 import { LessonHistory } from '../components/lesson/LessonParts';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { listLessons, type Lesson, type Viewer } from '../lib/lessonService';
@@ -28,8 +31,12 @@ export default function LessonsPage() {
     let cancelled = false;
     const load = () =>
       listLessons(viewer)
-        .then((l) => !cancelled && setLessons(l))
-        .catch((e) => !cancelled && setError(e.message));
+        .then((l) => {
+          if (cancelled) return;
+          setLessons(l);
+          setError('');
+        })
+        .catch((e) => !cancelled && setError(isOffline(e) ? e.message : 'Dərslər yüklənmədi.'));
     load();
     const t = setInterval(load, 30000);
     return () => {
@@ -49,7 +56,7 @@ export default function LessonsPage() {
             Dərslər qeydiyyatdan keçmiş uşaq profili üçündür. Valideyn hesabı ilə daxil olun.
           </Card>
         ) : error ? (
-          <Card padding="lg" className="text-center text-body text-text-700">{error}</Card>
+          <Card padding="lg"><ErrorState message={error} /></Card>
         ) : (
           <>
             {live.map((l) => (
@@ -63,7 +70,7 @@ export default function LessonsPage() {
                     {l.teacherName} · {l.className}
                   </p>
                 </div>
-                <Button onClick={() => navigate(`/ders/${l.id}`)}>Qoşul</Button>
+                <Button type="button" onClick={() => navigate(`/ders/${l.id}`)}>Qoşul</Button>
               </Card>
             ))}
             {lessons && live.length === 0 && (
@@ -73,7 +80,7 @@ export default function LessonsPage() {
             )}
             <section className="flex flex-col gap-3">
               <h2 className="text-h4 font-bold text-text-900">Keçirilmiş dərslər</h2>
-              {lessons ? <LessonHistory viewer={viewer} lessons={lessons} /> : <p className="text-body-sm text-text-500">Yüklənir...</p>}
+              {lessons ? <LessonHistory viewer={viewer} lessons={lessons} /> : <LoadingState inline />}
             </section>
           </>
         )}

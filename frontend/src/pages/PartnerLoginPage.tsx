@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Store, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Store, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import LogoMark from '../components/LogoMark';
+import { AuthError, PasswordToggle } from '../components/AuthLayout';
+import { EASE_OUT } from '../components/ui/motion';
 import Button from '../components/ui/Button';
 import { usePartnerStore } from '../store/usePartnerStore';
 import { loginPartner } from '../lib/partnerService';
@@ -50,7 +52,7 @@ export default function PartnerLoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-grad-focus px-4 py-12 sm:px-8">
+    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-grad-focus px-4 py-12 sm:px-8">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -62,6 +64,7 @@ export default function PartnerLoginPage() {
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: EASE_OUT }}
         className="relative z-10 w-full max-w-md rounded-2xl border border-white/12 bg-white/6 p-6 text-center backdrop-blur-md sm:p-8"
       >
         <div className="mb-6 flex items-center justify-center gap-3">
@@ -83,8 +86,12 @@ export default function PartnerLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
-              placeholder="toyworld@partners.simart.az"
-              className="h-13 w-full rounded-xl border border-white/15 bg-white/8 px-5 text-body text-white outline-none placeholder:text-white/40 focus:border-purple-400"
+              inputMode="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="E-poçt ünvanı"
+              className="h-13 w-full rounded-xl border border-white/15 bg-white/8 px-5 text-body text-white outline-none placeholder:text-white/40 transition-[border-color,box-shadow] duration-150 focus:border-purple-400 focus:ring-3 focus:ring-purple-400/25"
             />
           </label>
 
@@ -97,31 +104,18 @@ export default function PartnerLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPw ? 'text' : 'password'}
+                autoComplete="current-password"
                 placeholder="••••••••••"
-                className="h-13 w-full rounded-xl border border-white/15 bg-white/8 px-5 pr-12 text-body text-white outline-none placeholder:text-white/40 focus:border-purple-400"
+                className="h-13 w-full rounded-xl border border-white/15 bg-white/8 px-5 pr-12 text-body text-white outline-none placeholder:text-white/40 transition-[border-color,box-shadow] duration-150 focus:border-purple-400 focus:ring-3 focus:ring-purple-400/25"
               />
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/80"
-              >
-                {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+              <PasswordToggle tone="dark" shown={showPw} onToggle={() => setShowPw((v) => !v)} />
             </div>
           </label>
 
-          {error && (
-            <motion.p
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl bg-red-500/15 px-4 py-2.5 text-body-sm font-medium text-red-300"
-            >
-              {error}
-            </motion.p>
-          )}
+          <AuthError tone="dark" error={error} />
 
-          <Button type="submit" full size="lg" className="mt-2" disabled={submitting}>
-            {submitting ? 'Daxil olunur...' : login.cta} <ArrowRight size={18} />
+          <Button type="submit" full size="lg" className="mt-2" loading={submitting}>
+            {login.cta} <ArrowRight size={18} aria-hidden />
           </Button>
         </form>
       </motion.div>

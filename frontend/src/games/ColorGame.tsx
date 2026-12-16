@@ -105,7 +105,7 @@ export default function ColorGame({ onFinish, difficulty, seed }: GameProps) {
           🔄 Tərs rejim: rəngləri sondan əvvələ doğru bas
         </p>
       )}
-      <p className="mt-3 text-body-sm text-text-400">Maksimum səviyyə: {level.maxLevel}</p>
+      <p className="mt-3 text-body-sm text-text-500">Maksimum səviyyə: {level.maxLevel}</p>
     </div>
   );
 }

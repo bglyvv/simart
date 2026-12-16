@@ -18,6 +18,7 @@ export default function AdminExamsPage() {
       <Topbar title="İmtahanlar" subtitle="İmtahanlar və canlı viktorinalar" onMenuClick={openMenu} />
       <div className="flex flex-col gap-5 p-4 sm:p-8">
         <Tabs
+          ariaLabel="İmtahanlar və viktorinalar"
           tabs={[
             { key: 'exam', label: 'İmtahanlar' },
             { key: 'quiz', label: 'Viktorinalar' },

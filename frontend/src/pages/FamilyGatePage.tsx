@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import LogoMark from '../components/LogoMark';
 import PinPad from '../components/ui/PinPad';
+import { DUR, EASE_OUT } from '../components/ui/motion';
 import { useAppStore } from '../store/useAppStore';
 
 export default function FamilyGatePage() {
@@ -86,15 +87,25 @@ export default function FamilyGatePage() {
     }
   }
 
+  // On a phone the PIN panel opens under the member list, often below the
+  // fold: bring it into view so the keypad is where the parent looks next.
+  const gateRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!selected || !gateRef.current) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    gateRef.current.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [selected]);
+
   const gateOpen = selected !== null;
   const selectedChild = selected?.kind === 'child' ? children.find((c) => c.localId === selected.localId) : undefined;
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-bg px-4 py-12 sm:px-8">
+    <div className="flex min-h-dvh w-full items-center justify-center bg-bg px-4 py-12 sm:px-8">
       <div className="flex w-full max-w-5xl flex-col items-center">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: EASE_OUT }}
           className="mb-10 flex flex-col items-center text-center"
         >
           <div className="mb-6 flex items-center justify-center gap-3">
@@ -106,28 +117,34 @@ export default function FamilyGatePage() {
 
         <div className={gateOpen ? 'grid w-full gap-6 lg:grid-cols-[1fr_1.1fr]' : 'w-full max-w-xl'}>
           {/* Member list */}
-          <motion.div initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
+          <motion.div
+            initial={{ opacity: 0, x: -14 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.25, delay: 0.05, ease: EASE_OUT }}
+          >
             {children.map((c) => {
               const isSelected = selected?.kind === 'child' && selected.localId === c.localId;
               return (
                 <button
+                  type="button"
                   key={c.localId}
                   onClick={() => handleChildCardClick(c.localId)}
-                  className={`mb-4 flex w-full items-center gap-4 rounded-md border px-6 py-5 text-left transition-colors ${
+                  aria-pressed={c.childId && c.hasPin ? isSelected : undefined}
+                  className={`press mb-4 flex w-full items-center gap-4 rounded-md border px-6 py-5 text-left transition-colors ${
                     isSelected ? 'border-primary bg-surface-alt' : 'border-border bg-surface hover:bg-surface-alt'
                   }`}
                 >
-                  <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl">
+                  <div aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl">
                     {c.avatar}
                   </div>
-                  <div className="flex-1">
-                    <p className="text-body-lg font-bold text-text-900">{c.name} (Uşaq Profili)</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-lg font-bold break-words text-text-900">{c.name} (Uşaq Profili)</p>
                     <p className="mt-0.5 text-body-sm text-text-500">{c.age} yaş · Balaca Kəşfiyyatçı</p>
                   </div>
                   {c.childId && c.hasPin ? (
-                    <Lock size={16} className="text-text-400" />
+                    <Lock size={16} aria-label="PIN tələb olunur" className="shrink-0 text-text-400" />
                   ) : (
-                    <ArrowRight size={18} className="text-text-400" />
+                    <ArrowRight size={18} aria-hidden className="shrink-0 text-text-400" />
                   )}
                 </button>
               );
@@ -135,19 +152,21 @@ export default function FamilyGatePage() {
 
             {parent && (
               <button
+                type="button"
                 onClick={() => setSelected({ kind: 'parent' })}
-                className={`flex w-full items-center gap-4 rounded-md border px-6 py-5 text-left transition-colors ${
+                aria-pressed={selected?.kind === 'parent'}
+                className={`press flex w-full items-center gap-4 rounded-md border px-6 py-5 text-left transition-colors ${
                   selected?.kind === 'parent' ? 'border-primary bg-surface-alt' : 'border-border bg-surface hover:bg-surface-alt'
                 }`}
               >
                 <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-surface-alt text-xl text-text-700">
                   👤
                 </div>
-                <div className="flex-1">
-                  <p className="text-body-lg font-bold text-text-900">{parent.name} (Valideyn)</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-body-lg font-bold break-words text-text-900">{parent.name} (Valideyn)</p>
                   <p className="mt-0.5 text-body-sm text-text-500">İdarəetmə və Analitika Paneli</p>
                 </div>
-                <Lock size={16} className="text-text-400" />
+                <Lock size={16} aria-label="PIN tələb olunur" className="shrink-0 text-text-400" />
               </button>
             )}
           </motion.div>
@@ -155,9 +174,10 @@ export default function FamilyGatePage() {
           {/* Parental gate — only once the parent profile above is selected */}
           {selected?.kind === 'parent' && (
             <motion.div
+              ref={gateRef}
               initial={{ opacity: 0, x: 14 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.18 }}
+              transition={{ duration: DUR.pop, ease: EASE_OUT }}
               className="rounded-md border border-border bg-surface p-6 text-center sm:p-8"
             >
               <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-primary text-2xl">
@@ -177,10 +197,11 @@ export default function FamilyGatePage() {
               another's account from this screen. */}
           {selected?.kind === 'child' && selectedChild?.childId && (
             <motion.div
+              ref={gateRef}
               key={selectedChild.localId}
               initial={{ opacity: 0, x: 14 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.18 }}
+              transition={{ duration: DUR.pop, ease: EASE_OUT }}
               className="rounded-md border border-border bg-surface p-6 text-center sm:p-8"
             >
               <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-primary text-2xl">

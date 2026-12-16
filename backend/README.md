@@ -35,7 +35,7 @@ below). In production all eight run in one process (`cmd/all`, see
 | Service | Owns (tables) | Routes |
 |---|---|---|
 | **gateway** | — | everything; routes by prefix (optional `LEGACY_URL` fallback, unused now) |
-| **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
+| **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers`, `guide_progress` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
 | **site** — the public website (index page) | `books`, `book_authors`, `book_store_links`, `book_images`, `contact_messages` | `/api/books*`, `POST /api/contact/messages`, `/api/admin/contact-messages*` |
 | **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `game_sessions`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
@@ -207,7 +207,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 
 `internal/platform/migrate` applies a service's SQL files at start-up. Each
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
-`0001_teachers.sql`, `exam` has `0001_exam.sql` and
+`0001_teachers.sql` and `0002_guide_progress.sql` (the guide tour's "already seen" state), `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
 `0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
@@ -215,6 +215,38 @@ in one transaction under an advisory lock, and are recorded in
 processes start together. To change the schema, add the next numbered file
 (`0002_...sql`) to the owning service; never edit an applied one. The tables
 from the .NET era aren't managed here (they already exist).
+
+## Guide tour progress (identity)
+
+The robot guide tour in the family app remembers, on the account, whether
+the parent and each child have already finished or skipped it. Table
+`guide_progress` (identity migration `0002`): one row per person, keyed by
+`(subject, subject_id)` where `subject` is `parent` or `child` and
+`subject_id` is the `parents.id` or `children.id` (so no foreign key), plus
+`family_id`, `version` (1..1000), `status` (`completed`/`skipped`) and
+`updated_at`. A PUT overwrites the row (latest write wins, even a lower
+version). The frontend shows the tour when the stored version is missing or
+lower than the tour's current version.
+
+Both routes take a family token, with the same ownership check as
+`/api/identity/families/{familyId}/children`:
+
+- `GET /api/identity/families/{familyId}/guide` → 200
+  `{"parent": {"version", "status", "updatedAt"} | null, "children": [{"childId", "version", "status", "updatedAt"}]}`.
+  Only existing entries are listed; soft-deleted (deactivated) children and
+  parents are left out.
+- `PUT /api/identity/families/{familyId}/guide` with
+  `{"subject": "parent", "version": 2, "status": "completed"}` or
+  `{"subject": "child", "childId": "<uuid>", "version": 1, "status": "skipped"}`
+  → 204. `"parent"` means the family's active parent.
+
+Errors: 401 no or invalid token; 403 a token for another family (or not a
+family token); 404 a malformed family id, a family that doesn't exist or is
+deactivated, or a child that isn't an active child of this family; 400 bad
+JSON (a non-integer version included), a subject other than
+`parent`/`child`, a missing or malformed `childId` for `child`, a version
+outside 1..1000 or a status other than `completed`/`skipped` (English
+messages; the frontend maps errors itself).
 
 ## Exam module
 
@@ -445,7 +477,7 @@ go test ./...
 ```
 
 Unit tests cover routing, CORS, tokens, password-hash compatibility (including
-a hash produced by .NET), book and contact validation, price rounding, the
+a hash produced by .NET), book and contact validation, price rounding, the guide tour's validation and route auth, the
 rate limiter, social handles (.NET byte order), game XP and the adaptive game levels, the streak bonus,
 the weekly streak, video durations (ISO 8601 and display format), the
 reward-proposal validation and change note, the migration runner's file

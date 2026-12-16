@@ -4,6 +4,7 @@ import { CheckCircle2, Gift, XCircle, Wallet, Settings as SettingsIcon, Bell } f
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton, IconButton, XpPill } from '../components/Topbar';
 import Card from '../components/ui/Card';
+import EmptyState from '../components/ui/EmptyState';
 import ThemeArt from '../components/illustrations/ThemeArt';
 import { useIsIllustratedTheme } from '../lib/useActiveTheme';
 import { useActiveChild } from '../store/useAppStore';
@@ -53,9 +54,9 @@ export default function NotificationsPage() {
         onMenuClick={openMenu}
         actions={
           <>
-            <XpPill>⭐ {xp.toLocaleString('az-AZ')} XP</XpPill>
-            <IconButton onClick={() => navigate('/bildirişlər')}><Bell size={17} /></IconButton>
-            <IconButton onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
+            <XpPill><span className="tabular-nums">⭐ {xp.toLocaleString('az-AZ')} XP</span></XpPill>
+            <IconButton label="Bildirişlər" onClick={() => navigate('/bildirişlər')}><Bell size={17} /></IconButton>
+            <IconButton label="Tənzimləmələr" onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
             <AvatarButton />
           </>
         }
@@ -81,7 +82,7 @@ export default function NotificationsPage() {
 
           {entries.length === 0 ? (
             <Card padding="lg">
-              <p className="text-body-sm text-text-500">Hələ heç bir fəaliyyət yoxdur.</p>
+              <EmptyState compact icon={<Bell size={22} />} title="Hələ heç bir fəaliyyət yoxdur." />
             </Card>
           ) : (
             <div className="flex flex-col gap-3">
@@ -91,7 +92,7 @@ export default function NotificationsPage() {
             </div>
           )}
 
-          <p className="mt-6 text-center text-caption text-text-400">
+          <p className="mt-6 text-center text-caption text-text-500">
             Bu siyahı yalnız bu cihazda saxlanılır — digər cihazlarla sinxronlaşmır.
           </p>
         </div>
@@ -111,11 +112,11 @@ function NotificationRow({ entry, unread }: { entry: ActivityEntry; unread: bool
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-body-sm font-semibold text-text-900">{entry.text}</p>
-          <p className="text-caption text-text-400">
+          <p className="text-caption text-text-500">
             {formatAzDate(date)}, {formatAzTime(date)}
           </p>
         </div>
-        {unread && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Oxunmamış" />}
+        {unread && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" role="img" aria-label="Oxunmamış" />}
       </div>
     </Card>
   );

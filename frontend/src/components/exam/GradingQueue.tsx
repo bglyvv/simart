@@ -3,6 +3,8 @@ import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
+import LoadingState from '../ui/LoadingState';
+import { FIELD_BASE, FIELD_VARIANT, TEXTAREA_SIZE } from '../ui/fieldStyles';
 import { formatDateTime, formatScore, gradeAttempt, gradingQueue, type GradingItem } from '../../lib/examService';
 
 type Draft = Record<string, { points: string; feedback: string }>;
@@ -62,11 +64,11 @@ export default function GradingQueue({ token }: { token: string }) {
     }
   }
 
-  if (items === null) return <p className="text-body-sm text-text-500">Yüklənir...</p>;
+  if (items === null) return <LoadingState />;
   if (items.length === 0)
     return (
       <Card padding="lg" className="flex flex-col items-center gap-2 text-center">
-        <CheckCircle2 size={32} className="text-success" />
+        <CheckCircle2 size={32} aria-hidden className="text-success" />
         <p className="text-body text-text-700">Yoxlanılacaq cavab yoxdur.</p>
         <p className="text-body-sm text-text-500">Açıq suallı imtahan təhvil veriləndə burada görünəcək.</p>
       </Card>
@@ -100,12 +102,13 @@ export default function GradingQueue({ token }: { token: string }) {
                     Bal
                     <input
                       type="number"
+                      inputMode="decimal"
                       min={0}
                       max={a.maxPoints}
                       step={0.5}
                       value={drafts[item.attemptId]?.[a.questionId]?.points ?? ''}
                       onChange={(e) => setField(item.attemptId, a.questionId, 'points', e.target.value)}
-                      className="h-11 w-24 rounded-sm border border-border bg-surface px-3 text-body outline-none focus:border-primary"
+                      className={`h-11 w-24 px-3 text-body tabular-nums ${FIELD_VARIANT.default} ${FIELD_BASE}`}
                     />
                     <span className="text-text-500">/ {a.maxPoints}</span>
                   </label>
@@ -113,16 +116,17 @@ export default function GradingQueue({ token }: { token: string }) {
                     value={drafts[item.attemptId]?.[a.questionId]?.feedback ?? ''}
                     onChange={(e) => setField(item.attemptId, a.questionId, 'feedback', e.target.value)}
                     placeholder="Rəy (istəyə bağlı, uşaq görəcək)"
+                    aria-label="Rəy"
                     rows={2}
-                    className="w-full flex-1 rounded-sm border border-border bg-surface px-3 py-2 text-body-sm outline-none focus:border-primary"
+                    className={`block w-full flex-1 resize-y ${FIELD_VARIANT.default} ${TEXTAREA_SIZE.sm} ${FIELD_BASE}`}
                   />
                 </div>
               )}
             </div>
           ))}
           <div className="flex justify-end">
-            <Button onClick={() => submit(item)} disabled={saving === item.attemptId}>
-              {saving === item.attemptId ? 'Saxlanılır...' : 'Qiymətləndir'}
+            <Button onClick={() => submit(item)} loading={saving === item.attemptId}>
+              Qiymətləndir
             </Button>
           </div>
         </Card>

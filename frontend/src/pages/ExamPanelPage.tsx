@@ -3,6 +3,9 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { CalendarClock, ChevronRight, Clock, Hourglass, LogOut, Maximize, Trophy, Users } from 'lucide-react';
 import ExamPanelShell from '../components/ExamPanelShell';
 import ThemeAvatar from '../components/illustrations/ThemeAvatar';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
+import { isOffline } from '../lib/net';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
@@ -121,7 +124,7 @@ export default function ExamPanelPage() {
                     return ok;
                   }}
                 />
-                <button onClick={() => setPinFor(null)} className="text-body-sm font-semibold text-text-500 hover:underline">
+                <button type="button" onClick={() => setPinFor(null)} className="press min-h-11 px-3 text-body-sm font-semibold text-text-500 hover:underline">
                   Geri
                 </button>
               </div>
@@ -130,8 +133,9 @@ export default function ExamPanelPage() {
                 {backendChildren.map((c) => (
                   <button
                     key={c.localId}
+                    type="button"
                     onClick={() => pick(c)}
-                    className="flex items-center gap-3 rounded-md border-2 border-border p-4 text-left transition-colors hover:border-primary"
+                    className="press flex items-center gap-3 rounded-md border-2 border-border p-4 text-left transition-colors hover:border-primary"
                   >
                     <span className="flex size-12 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-2xl">
                       <ThemeAvatar emoji={c.avatar} />
@@ -166,7 +170,7 @@ function ExamList({ child, token, onOpen }: { child: ChildProfile; token: string
         setExams(list);
         setReceivedAt(Date.now());
       })
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : 'Yüklənmədi.'));
+      .catch((err) => !cancelled && setError(isOffline(err) ? (err as Error).message : 'İmtahanlar yüklənmədi.'));
     return () => {
       cancelled = true;
     };
@@ -182,11 +186,17 @@ function ExamList({ child, token, onOpen }: { child: ChildProfile; token: string
         </span>
       </div>
       {error ? (
-        <Card padding="lg" className="text-center text-text-700">
-          {error}
+        <Card padding="lg">
+          <ErrorState
+            message={error}
+            onRetry={() => {
+              setError('');
+              setReload((n) => n + 1);
+            }}
+          />
         </Card>
       ) : exams === null ? (
-        <p className="text-body-sm text-text-500">Yüklənir...</p>
+        <LoadingState />
       ) : exams.length === 0 ? (
         <Card padding="lg" className="text-center">
           <p className="font-display text-body-lg font-semibold text-text-900">Hələ imtahan yoxdur</p>
@@ -204,9 +214,10 @@ function ExamList({ child, token, onOpen }: { child: ChildProfile; token: string
                 return (
                   <button
                     key={e.assignmentId}
+                    type="button"
                     onClick={() => !locked && onOpen(e.assignmentId)}
                     disabled={locked}
-                    className={`text-left disabled:cursor-not-allowed ${e.status === 'expired' ? 'disabled:opacity-60' : ''}`}
+                    className={`press rounded-md text-left disabled:cursor-not-allowed ${e.status === 'expired' ? 'disabled:opacity-60' : ''}`}
                   >
                     <Card padding="md" className="flex items-center gap-4 transition-shadow hover:shadow-float">
                       <div className="min-w-0 flex-1">
@@ -238,7 +249,7 @@ function ExamList({ child, token, onOpen }: { child: ChildProfile; token: string
                           )}
                           {e.status === 'graded' && e.resultsVisible && (
                             <span className="flex items-center gap-1 font-semibold text-text-900">
-                              <Trophy size={12} /> {formatScore(e.score)} / {e.maxScore} · +{e.xpAwarded} XP
+                              <Trophy size={12} /> <span className="tabular-nums">{formatScore(e.score)} / {e.maxScore} · +{e.xpAwarded} XP</span>
                             </span>
                           )}
                           {(e.status === 'pending_review' || (e.status === 'graded' && !e.resultsVisible)) && (

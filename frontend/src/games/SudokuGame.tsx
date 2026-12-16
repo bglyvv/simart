@@ -83,13 +83,14 @@ export default function SudokuGame({ onFinish, difficulty, seed }: GameProps) {
       </div>
 
       <p className="mt-4 text-body-sm text-text-500">
-        {filledCount} / {blank.size} dolduruldu
+        <span className="tabular-nums">{filledCount} / {blank.size}</span> dolduruldu
       </p>
 
       <button
         onClick={checkAnswer}
         disabled={filledCount < blank.size || !!result}
-        className="mt-4 flex h-12 items-center gap-2 rounded-xl bg-green-600 px-6 font-semibold text-white disabled:opacity-40"
+        type="button"
+        className="press mt-4 flex h-12 items-center gap-2 rounded-xl bg-green-600 px-6 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Check size={16} /> Yoxla
       </button>

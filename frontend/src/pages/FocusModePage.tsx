@@ -7,6 +7,7 @@ import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
+import { initialsOf } from '../components/ui/initials';
 import { Icon } from '../lib/icons';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { celebrate } from '../lib/confetti';
@@ -73,6 +74,9 @@ export default function FocusModePage() {
   const secs = remainingSec % 60;
   const unlocked = focusLockUntil !== null && remainingMs <= 0;
 
+  // The active child's first name, never a sample name.
+  const firstName = (child?.name ?? '').trim().split(/\s+/)[0] || 'dostum';
+
   function markSuggestion(i: number, xpLabel: string | null) {
     if (doneSuggestions[i]) return;
     setDoneSuggestions((d) => ({ ...d, [i]: true }));
@@ -97,7 +101,7 @@ export default function FocusModePage() {
         actions={
           <>
             <Badge tone={unlocked ? 'green' : 'red'}>{unlocked ? '🔓 AÇIQDIR' : data.topbar.badge}</Badge>
-            <AvatarButton initials={child?.name?.slice(0, 2).toUpperCase() ?? 'KB'} />
+            <AvatarButton initials={child ? initialsOf(child.name) : undefined} />
           </>
         }
       />
@@ -110,7 +114,7 @@ export default function FocusModePage() {
             className={`flex size-48 items-center justify-center rounded-full border-4 sm:size-56 ${unlocked ? 'border-success bg-success-tint' : 'border-primary bg-surface'}`}
           >
             <div className="flex size-40 flex-col items-center justify-center gap-1 rounded-full bg-surface sm:size-48">
-              <p className="font-display text-[clamp(28px,5vw,40px)] font-semibold text-text-900">
+              <p className="font-display text-[clamp(28px,5vw,40px)] font-semibold tabular-nums text-text-900">
                 {unlocked ? '✓' : `${mins}:${String(secs).padStart(2, '0')}`}
               </p>
               <p className="text-body-sm text-text-500">{data.panel.countdownLabel}</p>
@@ -118,7 +122,7 @@ export default function FocusModePage() {
           </motion.div>
 
           <p className="text-center font-display text-[clamp(22px,3.5vw,30px)] font-semibold text-text-900">
-            {unlocked ? 'Əla! Gözlərin istirahət etdi 🎉' : data.panel.title}
+            {unlocked ? 'Əla! Gözlərin istirahət etdi 🎉' : data.panel.title.replace('{name}', firstName)}
           </p>
           <p className="max-w-md text-center text-base text-text-500">{data.panel.description}</p>
 
@@ -127,11 +131,12 @@ export default function FocusModePage() {
             {data.panel.suggestions.map((s, i) => {
               const done = !!doneSuggestions[i];
               return (
-                <motion.button
+                <button
                   key={s.text}
-                  whileTap={{ scale: 0.98 }}
+                  type="button"
+                  aria-pressed={done}
                   onClick={() => markSuggestion(i, s.xp)}
-                  className={`flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors ${
+                  className={`press flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors ${
                     done ? 'border-success/40 bg-success-tint' : 'border-border bg-surface hover:bg-border-soft'
                   }`}
                 >
@@ -140,18 +145,18 @@ export default function FocusModePage() {
                   </span>
                   <span className="flex-1 text-body font-bold text-text-900">{s.text}</span>
                   {s.xp && <span className="text-body-sm font-bold text-success">{s.xp}</span>}
-                </motion.button>
+                </button>
               );
             })}
           </div>
 
           {unlocked ? (
-            <Button variant="success" full size="lg" onClick={goWatch}>
+            <Button type="button" variant="success" full size="lg" onClick={goWatch}>
               <Unlock size={18} /> Animasiyaya Qayıt
             </Button>
           ) : (
             <div className="flex h-15 w-full items-center justify-center gap-2 rounded-xl border border-border text-text-500">
-              <Lock size={16} /> Video Pleyer Kilidlidir ({mins}:{String(secs).padStart(2, '0')})
+              <Lock size={16} /> <span className="tabular-nums">Video Pleyer Kilidlidir ({mins}:{String(secs).padStart(2, '0')})</span>
             </div>
           )}
         </div>

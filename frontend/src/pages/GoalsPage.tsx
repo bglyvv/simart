@@ -4,6 +4,8 @@ import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
 import ProgressBar from '../components/ui/ProgressBar';
+import ErrorState from '../components/ui/ErrorState';
+import { initialsOf } from '../components/ui/initials';
 import { Icon } from '../lib/icons';
 import { useAppStore, useActiveChild, LEAGUE_TIERS } from '../store/useAppStore';
 import { fetchHabitStreak, type HabitStreak } from '../lib/habitsService';
@@ -69,7 +71,7 @@ export default function GoalsPage() {
         title="Məqsədlər"
         subtitle={`${child?.name ?? 'Uşaq'} üçün nailiyyətlər`}
         onMenuClick={openMenu}
-        actions={<AvatarButton initials={child?.name?.slice(0, 2).toUpperCase() ?? 'KB'} />}
+        actions={<AvatarButton initials={child ? initialsOf(child.name) : undefined} />}
       />
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
@@ -77,12 +79,12 @@ export default function GoalsPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <Card padding="lg" className="flex flex-col items-center text-center">
               <Flame size={22} className="text-sand-text" />
-              <p className="mt-2 font-display text-h3 font-semibold text-text-900">{streakDays}</p>
+              <p className="mt-2 font-display text-h3 font-semibold tabular-nums text-text-900">{streakDays}</p>
               <p className="text-caption text-text-500">Ardıcıl Gün</p>
             </Card>
             <Card padding="lg" className="flex flex-col items-center text-center">
               <Star size={22} className="text-sand-text" />
-              <p className="mt-2 font-display text-h3 font-semibold text-text-900">{xp.toLocaleString('az-AZ')}</p>
+              <p className="mt-2 font-display text-h3 font-semibold tabular-nums text-text-900">{xp.toLocaleString('az-AZ')}</p>
               <p className="text-caption text-text-500">Ümumi XP</p>
             </Card>
             <Card padding="lg" className="flex flex-col items-center text-center">
@@ -109,7 +111,7 @@ export default function GoalsPage() {
                     >
                       {d.state === 'done' && <Check size={13} />}
                     </div>
-                    <span className="text-[11px] text-text-400">{AZ_DAY_LABELS[i]}</span>
+                    <span className="text-caption text-text-500">{AZ_DAY_LABELS[i]}</span>
                   </div>
                 ))}
               </div>
@@ -119,7 +121,7 @@ export default function GoalsPage() {
           <Card padding="lg">
             <div className="mb-1 flex items-center justify-between">
               <h3 className="font-display font-semibold text-text-900">Liqa Tərəqqisi</h3>
-              <span className="text-body-sm font-bold text-sand-text">{Math.round(tierProgress)}%</span>
+              <span className="text-body-sm font-bold tabular-nums text-sand-text">{Math.round(tierProgress)}%</span>
             </div>
             <p className="mb-4 text-body-sm text-text-500">
               Növbəti: {nextTier.label.split('·')[0].trim()} liqası — {nextTier.threshold.toLocaleString('az-AZ')} XP
@@ -129,7 +131,7 @@ export default function GoalsPage() {
 
           {loadError && (
             <Card padding="lg">
-              <p className="text-body-sm text-error">Nailiyyətlər yüklənmədi — backend işə düşübmü?</p>
+              <ErrorState inline message="Nailiyyətlər yüklənmədi." />
             </Card>
           )}
 
@@ -151,7 +153,7 @@ export default function GoalsPage() {
 
               {pendingRewards.length > 0 && (
                 <div className="mt-4 flex flex-col gap-2">
-                  <p className="text-caption font-bold tracking-wide text-text-400">TƏSDİQ GÖZLƏNİLİR</p>
+                  <p className="text-caption font-bold tracking-wide text-text-500">TƏSDİQ GÖZLƏNİLİR</p>
                   {pendingRewards.map((r) => (
                     <div key={r.id} className="flex items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
                       <Clock size={16} className="shrink-0 text-text-500" />

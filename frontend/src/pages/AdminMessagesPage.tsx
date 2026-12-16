@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Mail } from 'lucide-react';
+import { Check, Inbox, Mail } from 'lucide-react';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import LoadingState from '../components/ui/LoadingState';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
 import { useAdminStore } from '../store/useAdminStore';
 import { fetchContactMessages, markContactMessageRead, topicLabel, type ContactMessage } from '../lib/contactService';
 
@@ -17,11 +20,16 @@ export default function AdminMessagesPage() {
   const [loadError, setLoadError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const [reloadKey, setReloadKey] = useState(0);
+
   useEffect(() => {
     fetchContactMessages(token)
-      .then(setMessages)
+      .then((rows) => {
+        setMessages(rows);
+        setLoadError(false);
+      })
       .catch(() => setLoadError(true));
-  }, [token]);
+  }, [token, reloadKey]);
 
   async function markRead(m: ContactMessage) {
     setBusyId(m.id);
@@ -48,9 +56,9 @@ export default function AdminMessagesPage() {
               {messages && (unread > 0 ? `${unread} oxunmamış · cəmi ${messages.length}` : `Cəmi ${messages.length}`)}
             </p>
 
-            {loadError && <p className="text-body-sm text-red-600">Yüklənmədi — backend işə düşübmü?</p>}
-            {!loadError && messages === null && <p className="text-body-sm text-text-400">Yüklənir...</p>}
-            {messages?.length === 0 && <p className="text-body-sm text-text-400">Hələ mesaj yoxdur.</p>}
+            {loadError && <ErrorState message="Mesajlar yüklənmədi." onRetry={() => setReloadKey((k) => k + 1)} />}
+            {!loadError && messages === null && <LoadingState />}
+            {messages?.length === 0 && <EmptyState icon={<Inbox size={22} />} title="Hələ mesaj yoxdur." />}
 
             <div className="flex flex-col gap-3">
               {messages?.map((m) => (
@@ -70,19 +78,19 @@ export default function AdminMessagesPage() {
                       </p>
                       {m.organization && <p className="text-body-sm font-semibold text-text-700">{m.organization}</p>}
                       <a href={`mailto:${m.email}`} className="inline-flex items-center gap-1 text-body-sm text-primary hover:underline">
-                        <Mail size={14} /> {m.email}
+                        <Mail size={14} aria-hidden /> {m.email}
                       </a>
                     </div>
                     <div className="text-right">
                       <p className="text-caption font-semibold text-text-700">{topicLabel(m.topic)}</p>
-                      <p className="text-caption text-text-400">{new Date(m.createdAt).toLocaleString('az-AZ')}</p>
+                      <p className="text-caption text-text-500">{new Date(m.createdAt).toLocaleString('az-AZ')}</p>
                     </div>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-body-sm text-text-700">{m.message}</p>
                   {!m.readAt && (
                     <div className="mt-3">
-                      <Button size="sm" variant="secondary" disabled={busyId === m.id} onClick={() => markRead(m)}>
-                        <Check size={14} /> {busyId === m.id ? 'Yadda saxlanılır...' : 'Oxundu'}
+                      <Button size="sm" variant="secondary" loading={busyId === m.id} onClick={() => markRead(m)}>
+                        <Check size={14} aria-hidden /> Oxundu
                       </Button>
                     </div>
                   )}

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { toast } from 'sonner';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
@@ -70,6 +69,8 @@ export default function WalletPage() {
   const [backendBalance, setBackendBalance] = useState(0);
   const [backendTransactions, setBackendTransactions] = useState<BackendWalletTx[]>([]);
   const [voucher, setVoucher] = useState<{ code: string; title: string } | null>(null);
+  // One donation at a time: a double tap must never spend XP twice.
+  const [donatingId, setDonatingId] = useState<string | null>(null);
   function loadBackendWallet() {
     if (!child?.childId || !parent) return;
     Promise.all([fetchWalletBalance(child.childId, parent.token), fetchWalletTransactions(child.childId, parent.token)])
@@ -100,6 +101,8 @@ export default function WalletPage() {
 
   async function handleDonate(campaign: DonationCampaign) {
     if (useBackend && child?.childId && parent) {
+      if (donatingId) return;
+      setDonatingId(campaign.id);
       try {
         const result = await donateRequest(child.childId, campaign.id, parent.token);
         setBackendBalance(result.newBalanceAzn);
@@ -113,6 +116,8 @@ export default function WalletPage() {
         if (result.voucherCode) setVoucher({ code: result.voucherCode, title: result.campaignTitle });
       } catch (err) {
         toast.error(azerbaijaniDonateError(err));
+      } finally {
+        setDonatingId(null);
       }
       return;
     }
@@ -150,8 +155,8 @@ export default function WalletPage() {
                 </div>
               )}
               <p className="text-body-sm font-bold uppercase tracking-wide text-white/70">{data.balanceHero.label}</p>
-              <p className="mt-2 font-display text-[clamp(32px,5vw,44px)] font-semibold">{balance.toFixed(2)} AZN</p>
-              <span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-body-sm font-bold">
+              <p className="mt-2 font-display text-[clamp(32px,5vw,44px)] font-semibold tabular-nums">{balance.toFixed(2)} AZN</p>
+              <span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-body-sm font-bold tabular-nums">
                 ⭐ {xp.toLocaleString('az-AZ')} XP
               </span>
             </Card>
@@ -159,7 +164,7 @@ export default function WalletPage() {
             <Card padding="lg">
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="font-display font-semibold text-text-900">💰 Valideyn Şərti Cib Pulu</h3>
-                <span className="text-body-sm font-bold text-sand-text">{Math.round(progressToDiamond)}%</span>
+                <span className="text-body-sm font-bold tabular-nums text-sand-text">{Math.round(progressToDiamond)}%</span>
               </div>
               <p className="mb-3 text-body-sm text-text-500">"Almaz liqasına keçsən → 10 AZN cüzdana yüklənəcək"</p>
               <ProgressBar percent={progressToDiamond} />
@@ -171,15 +176,18 @@ export default function WalletPage() {
                   <IconTile icon={<Icon name={c.icon} size={22} />} tint={i % 2 === 0 ? 'green-100' : 'blue-100'} size="lg" rounded="md" />
                   <div className="flex-1">
                     <h4 className="font-bold text-text-900">{c.title}</h4>
-                    <p className="text-caption text-text-400">{c.sponsor}</p>
+                    <p className="text-caption text-text-500">{c.sponsor}</p>
                   </div>
                   {/* The label is long, so it wraps (two lines) instead of the
                       Button's default single line, which overflowed the card
                       on phones. Full width on phones, capped beside the text
                       on wider screens. */}
                   <Button
+                    type="button"
                     variant={i % 2 === 0 ? 'success' : 'outline'}
                     size="sm"
+                    disabled={donatingId !== null}
+                    aria-busy={donatingId === c.id || undefined}
                     onClick={() => handleDonate(c)}
                     className="h-auto! min-h-11 w-full flex-col gap-0! py-2 text-center whitespace-normal! sm:w-auto sm:max-w-60 sm:shrink-0"
                   >
@@ -198,12 +206,7 @@ export default function WalletPage() {
               <h3 className="mb-4 font-display font-semibold text-text-900">Əməliyyat Tarixçəsi</h3>
               <div className="scrollbar-thin flex max-h-96 flex-col gap-3 overflow-y-auto">
                 {transactions.map((t) => (
-                  <motion.div
-                    key={t.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="flex items-center gap-3"
-                  >
+                  <div key={t.id} className="flex items-center gap-3">
                     <span
                       className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
                         t.direction === 'in' ? 'bg-success-tint text-success' : 'bg-error-tint text-error'
@@ -213,15 +216,15 @@ export default function WalletPage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-body-sm font-bold text-text-900">{t.title}</p>
-                      <p className="text-caption text-text-400">
+                      <p className="text-caption text-text-500">
                         {useBackend ? new Date(t.when).toLocaleString('az-AZ') : t.when}
                       </p>
                     </div>
-                    <span className={`shrink-0 text-body-sm font-bold ${t.direction === 'in' ? 'text-success' : 'text-error'}`}>
+                    <span className={`shrink-0 text-body-sm font-bold tabular-nums ${t.direction === 'in' ? 'text-success' : 'text-error'}`}>
                       {t.direction === 'in' ? '+' : '−'}
                       {t.amount.toFixed(2)} AZN
                     </span>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </Card>
@@ -230,11 +233,11 @@ export default function WalletPage() {
               <h3 className="mb-3 font-display font-semibold text-text-900">Bu Ayın Xülasəsi</h3>
               <div className="flex items-center justify-between py-1">
                 <span className="text-body-sm text-text-500">Daxil olan</span>
-                <span className="font-bold text-success">+{monthly.income.toFixed(2)} AZN</span>
+                <span className="font-bold tabular-nums text-success">+{monthly.income.toFixed(2)} AZN</span>
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-body-sm text-text-500">İanə edilən</span>
-                <span className="font-bold text-error">−{monthly.donated.toFixed(2)} AZN</span>
+                <span className="font-bold tabular-nums text-error">−{monthly.donated.toFixed(2)} AZN</span>
               </div>
             </Card>
           </div>

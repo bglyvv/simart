@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ChevronDown, ChevronUp, Copy, Plus, RefreshCw, Trash2, UserMinus } from 'lucide-react';
+import { ChevronDown, Copy, Plus, RefreshCw, School, Trash2, UserMinus } from 'lucide-react';
 import { toast } from 'sonner';
 import TeacherShell from '../components/TeacherShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
-import Modal from '../components/ui/Modal';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import LoadingState from '../components/ui/LoadingState';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
+import { isOffline } from '../lib/net';
 import { useOpenMobileMenu } from '../components/AdminShell';
 import { useTeacherStore } from '../store/useTeacherStore';
 import {
   createClass,
+  errorStatus,
   deleteClass,
   formatDateTime,
   getClass,
@@ -19,6 +24,18 @@ import {
   removeClassMember,
   type ClassSummary,
 } from '../lib/examService';
+
+/** Text for a failed list load: only a real network failure blames the
+ *  internet; an expired or refused session says so; anything else is generic. */
+function loadErrorMessage(err: unknown, fallback: string): string {
+  if (isOffline(err) || err instanceof TypeError) return 'İnternet bağlantısı yoxdur. Bağlantı bərpa olunanda yenidən cəhd edin.';
+  const status = errorStatus(err);
+  const text = err instanceof Error ? err.message : '';
+  if (status === 401 || status === 403 || /\b40[13]\b|unauthori[sz]ed|forbidden/i.test(text)) {
+    return 'Sessiyanın vaxtı bitib, yenidən daxil olun.';
+  }
+  return fallback;
+}
 
 /** /muellim/sinifler — classes with their join codes and rosters. A parent
  *  types the code in Settings to put their child in the class. */
@@ -29,20 +46,24 @@ export default function TeacherClassesPage() {
   const [open, setOpen] = useState<ClassSummary | null>(null);
   const [name, setName] = useState('');
   const [deleting, setDeleting] = useState<ClassSummary | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const [loadError, setLoadError] = useState('');
 
   const load = useCallback(() => {
     listClasses(token)
-      .then(setClasses)
-      .catch((err) => {
-        setClasses([]);
-        toast.error(err.message);
-      });
+      .then((list) => {
+        setClasses(list);
+        setLoadError('');
+      })
+      .catch((err) => setLoadError(loadErrorMessage(err, 'Siniflər yüklənmədi.')));
   }, [token]);
   useEffect(load, [load]);
 
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
+    setCreating(true);
     try {
       const c = await createClass(name.trim(), token);
       setName('');
@@ -50,6 +71,8 @@ export default function TeacherClassesPage() {
       load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Yaratmaq alınmadı.');
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -92,17 +115,36 @@ export default function TeacherClassesPage() {
       <div className="flex flex-col gap-5 p-4 sm:p-8">
         <Card padding="lg">
           <form onSubmit={add} className="flex flex-col gap-3 sm:flex-row">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Sinfin adı" maxLength={80} />
-            <Button type="submit" className="shrink-0">
-              <Plus size={16} /> Sinif yarat
+            <Input
+              aria-label="Sinfin adı"
+              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Sinfin adı"
+              maxLength={80}
+            />
+            <Button type="submit" className="shrink-0" loading={creating}>
+              <Plus size={16} aria-hidden /> Sinif yarat
             </Button>
           </form>
         </Card>
 
-        {classes === null ? (
-          <p className="text-body-sm text-text-500">Yüklənir...</p>
+        {loadError ? (
+          <ErrorState
+            message={loadError}
+            onRetry={() => {
+              setLoadError('');
+              load();
+            }}
+          />
+        ) : classes === null ? (
+          <LoadingState />
         ) : classes.length === 0 ? (
-          <p className="text-body-sm text-text-500">Hələ sinif yoxdur.</p>
+          <EmptyState
+            icon={<School size={22} />}
+            title="Hələ sinif yoxdur."
+            text="Yuxarıda sinfin adını yazıb yaradın, sonra kodu valideynlərə göndərin."
+          />
         ) : (
           classes.map((c) => (
             <Card key={c.id} padding="lg">
@@ -111,23 +153,48 @@ export default function TeacherClassesPage() {
                   <h3 className="font-display text-body-lg font-semibold text-text-900">{c.name}</h3>
                   <p className="text-body-sm text-text-500">{c.memberCount} şagird</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-sm bg-surface-alt px-4 py-2 font-mono text-xl font-bold tracking-[0.25em] text-text-900">{c.joinCode}</span>
+                <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+                  <span className="mr-1 rounded-sm bg-surface-alt px-4 py-2 font-mono text-xl font-bold tracking-[0.25em] text-text-900">{c.joinCode}</span>
                   <button
+                    type="button"
                     onClick={() => navigator.clipboard?.writeText(c.joinCode).then(() => toast.success('Kod kopyalandı.'))}
                     aria-label="Kodu kopyala"
-                    className="flex size-10 items-center justify-center rounded-sm text-text-500 hover:bg-surface-alt"
+                    title="Kodu kopyala"
+                    className="press flex size-11 items-center justify-center rounded-sm text-text-500 transition-colors hover:bg-surface-alt hover:text-text-900"
                   >
-                    <Copy size={16} />
+                    <Copy size={16} aria-hidden />
                   </button>
-                  <button onClick={() => newCode(c)} aria-label="Yeni kod" title="Yeni kod yarat" className="flex size-10 items-center justify-center rounded-sm text-text-500 hover:bg-surface-alt">
-                    <RefreshCw size={16} />
+                  <button
+                    type="button"
+                    onClick={() => newCode(c)}
+                    aria-label="Yeni kod yarat"
+                    title="Yeni kod yarat"
+                    className="press flex size-11 items-center justify-center rounded-sm text-text-500 transition-colors hover:bg-surface-alt hover:text-text-900"
+                  >
+                    <RefreshCw size={16} aria-hidden />
                   </button>
-                  <button onClick={() => setDeleting(c)} aria-label="Sinfi sil" className="flex size-10 items-center justify-center rounded-sm text-error hover:bg-error-tint">
-                    <Trash2 size={16} />
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(c)}
+                    aria-label="Sinfi sil"
+                    title="Sinfi sil"
+                    className="press flex size-11 items-center justify-center rounded-sm text-error transition-colors hover:bg-error-tint"
+                  >
+                    <Trash2 size={16} aria-hidden />
                   </button>
-                  <button onClick={() => toggle(c)} aria-label="Şagirdlər" className="flex size-10 items-center justify-center rounded-sm text-text-700 hover:bg-surface-alt">
-                    {open?.id === c.id ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                  <button
+                    type="button"
+                    onClick={() => toggle(c)}
+                    aria-label="Şagirdlər"
+                    aria-expanded={open?.id === c.id}
+                    title="Şagirdlər"
+                    className="press flex size-11 items-center justify-center rounded-sm text-text-700 transition-colors hover:bg-surface-alt"
+                  >
+                    <ChevronDown
+                      size={18}
+                      aria-hidden
+                      className={`transition-transform duration-200 ease-out ${open?.id === c.id ? 'rotate-180' : ''}`}
+                    />
                   </button>
                 </div>
               </div>
@@ -141,9 +208,15 @@ export default function TeacherClassesPage() {
                         <li key={m.childId} className="flex items-center gap-3 py-2.5 text-body-sm">
                           <span className="font-semibold text-text-900">{m.name}</span>
                           <span className="text-text-500">{m.age != null ? `${m.age} yaş` : ''}</span>
-                          <span className="ml-auto text-caption text-text-400">qoşulub {formatDateTime(m.joinedAt)}</span>
-                          <button onClick={() => removeMember(c, m.childId)} aria-label="Sinifdən çıxar" className="flex size-9 items-center justify-center rounded-sm text-text-400 hover:bg-surface-alt hover:text-error">
-                            <UserMinus size={15} />
+                          <span className="ml-auto text-caption text-text-500">qoşulub {formatDateTime(m.joinedAt)}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeMember(c, m.childId)}
+                            aria-label={`${m.name} — sinifdən çıxar`}
+                            title="Sinifdən çıxar"
+                            className="press flex size-11 shrink-0 items-center justify-center rounded-sm text-text-500 transition-colors hover:bg-surface-alt hover:text-error"
+                          >
+                            <UserMinus size={15} aria-hidden />
                           </button>
                         </li>
                       ))}
@@ -156,33 +229,26 @@ export default function TeacherClassesPage() {
         )}
       </div>
 
-      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Sinfi silmək?">
-        <p className="text-body text-text-700">
-          "{deleting?.name}" silinəcək və kodu işləməyəcək. Başlanmamış təyinatlar uşaqlardan gizlənəcək; artıq verilmiş cavablar və nəticələr qalır.
-        </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="outline" onClick={() => setDeleting(null)}>
-            Ləğv et
-          </Button>
-          <Button
-            variant="danger"
-            onClick={async () => {
-              const d = deleting;
-              setDeleting(null);
-              if (!d) return;
-              try {
-                await deleteClass(d.id, token);
-                toast.success('Sinif silindi.');
-                load();
-              } catch (err) {
-                toast.error(err instanceof Error ? err.message : 'Alınmadı.');
-              }
-            }}
-          >
-            Sil
-          </Button>
-        </div>
-      </Modal>
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title="Sinfi silmək?"
+        tone="danger"
+        confirmLabel="Sil"
+        text={`"${deleting?.name ?? ''}" silinəcək və kodu işləməyəcək. Başlanmamış təyinatlar uşaqlardan gizlənəcək; artıq verilmiş cavablar və nəticələr qalır.`}
+        onConfirm={async () => {
+          const d = deleting;
+          setDeleting(null);
+          if (!d) return;
+          try {
+            await deleteClass(d.id, token);
+            toast.success('Sinif silindi.');
+            load();
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Alınmadı.');
+          }
+        }}
+      />
     </TeacherShell>
   );
 }

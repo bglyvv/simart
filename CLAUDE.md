@@ -2760,6 +2760,135 @@ match the site's design.
   - the partner icon picker shows English slugs;
   - the add-child button shows the sample name "Farid".
 
+## Dashboard polish with taste-skill and Emil Kowalski's skills (2026-12-16)
+
+Requested explicitly: apply two installed skill sets across the logged-in
+app.
+- **The skills:** `~/.claude/skills/taste-skill` and Emil Kowalski's 22
+  skills in `~/.claude/skills/*`.
+- **Decided by the user:**
+  - keep the purple brand and every child theme (taste-skill's "no violet"
+    rule is ignored);
+  - scope: child pages, parent pages, admin/teacher/partner and auth pages;
+    not the public site;
+  - polish only, no redesign;
+  - bigger small text (D1);
+  - keep ALL CAPS but fix "İ" (D2);
+  - an optimistic habit toggle (D3);
+  - the live-lesson banner as a fixed pill (D4).
+- **Plan and per-area notes:** in the leader's side-session notes
+  (`dashboard-polish-plan.md`), not in the repo.
+
+**taste-skill caution:** its `SKILL.md` declares a Stop hook that runs its
+`gate.mjs` browser checker while the skill is in use. The agents read its
+files directly and never ran its scripts.
+
+- **Foundation:**
+  - `index.html`: `lang="az"`, so CSS caps give "İ". Also
+    `viewport-fit=cover` and `theme-color`; the unused Fredoka/Poppins fonts
+    were dropped.
+  - **The type scale works now.** `index.css` defined the sizes as
+    `--font-size-*`, which Tailwind v4 ignores, so every `text-h2`,
+    `text-body-sm` and `text-caption` rendered at 16px. They are `--text-*`
+    with line heights now: body-sm 14px, caption 13px, h2 20–24px.
+  - `index.css` has motion and focus tokens (`--dur-*`, `--ring`, `press`,
+    `focus-ring`), a global `:focus-visible` outline and 16px inputs on touch
+    screens.
+  - New `ui/` pieces: `ConfirmDialog`, `Switch`, `LoadingState`,
+    `EmptyState`, `ErrorState`, `Skeleton`, `Textarea`, `MobileDrawer`,
+    `useOverlay`, `motion.ts`, `initials.ts` (`initialsOf`).
+  - `Button` has `loading`. `Input` and `Field` have `variant="bold"`.
+    `Modal`/drawers are real dialogs (Escape, focus trap and return, scroll
+    lock). `Tabs` is a real tablist. `PinPad` takes the keyboard.
+  - The admin and teacher sidebars' active item has white text.
+- **Child pages:**
+  - the habit toggle is optimistic, rolling back with a toast on failure;
+  - the sample names ("Farid", "KB") are gone;
+  - the page-load staggers were removed;
+  - `tabular-nums` on timers and scores;
+  - shared loading, error and empty states.
+- **Parent pages:**
+  - Settings is grouped into "Hesab", "Uşaqlar" and "Təhlükəsizlik", and
+    its last card is now "Çıxış və sıfırlama";
+  - reset uses a ConfirmDialog instead of `confirm()`;
+  - `/analitika` shows skeletons, and its 3-column grid starts at `xl`.
+- **Staff panels:**
+  - ConfirmDialogs everywhere;
+  - underline Tabs;
+  - state components and 375px overflow fixes;
+  - the small "2× xal" gold is darker (`#a86f00`) so its white text reads;
+  - `BombIntro` respects reduced motion.
+- **Auth pages:**
+  - `autoComplete` on every field;
+  - labelled show-password toggles;
+  - generic placeholders;
+  - "Profili Yarat" until a name is typed;
+  - the brand panel stays compact on phones.
+- **Verified** by `simart-test` with a disposable family (deleted, 0 left):
+  - signup, add-child and both PIN gates;
+  - the real habit toggle, plus simulated failure and rollback;
+  - Settings PIN and the ConfirmDialog;
+  - a game play and `/analitika`;
+  - every page at 375px with no sideways scroll;
+  - three themes, keyboard and dialog behaviour, and the public pages.
+- **Not verified:**
+  - real admin, teacher and partner data, since there is no admin password
+    (layout was checked with fake tokens);
+  - reduced motion;
+  - real phones;
+  - the real live-lesson banner (a mocked request was used).
+- **Left for later:**
+  - chat, teacher, lesson and exam services can still toast the backend's
+    English error text;
+  - `QrScanner`'s camera UI is English (html5-qrcode);
+  - HomePage's habit count and streak use local sample data for a backend
+    child;
+  - FamilyPage shows "7 gün" for every child.
+
+## Robot guide tour ("Bələdçi") — 2026-12-16
+
+Requested explicitly: a virtual robot guide that walks a parent and a child
+through the site step by step on first entry. Everything outside the
+highlighted part is dimmed black. Decided with the user:
+- build now with a stand-in robot, to be swapped when they send their
+  model;
+- auto-start on each person's first visit, with a replay button;
+- walk across pages, showing only the important parts;
+- remember "seen" on the account.
+
+- **Backend (identity):** migration `identity/0002_guide_progress.sql`
+  creates `guide_progress (subject parent|child, subject_id, family_id,
+  version, status completed|skipped, updated_at)`. Endpoints:
+  `GET`/`PUT /api/identity/families/{familyId}/guide`, with the family token
+  and the same ownership check as the children endpoints. Details are in
+  "Guide tour progress (identity)" in `backend/README.md`. **The production
+  backend on Render must be deployed together with the frontend**, or the
+  tour can't save its state.
+- **Frontend:**
+  - Steps live in `src/data/guideTour.json`: a child tour of 12 steps and a
+    parent tour of up to 9. Each tour has a `version`; raising it shows a
+    changed tour again.
+  - Targets are `data-tour="…"` attributes on the pages and the shell.
+  - The engine is `components/guide/GuideTour.tsx`, mounted once in
+    `App.tsx`. It dims the page with a rounded cut-out, makes the page
+    behind it `inert`, and shows the robot with a speech bubble (a
+    bottom/top sheet on phones). Keys: arrows, Enter, Escape (skip).
+  - **The robot image is one file:** `components/guide/RobotArt.tsx`,
+    currently `assets/reading-robot.webp`. Swap it there.
+  - The replay button is `GuideButton` in the Topbar.
+  - State goes through `lib/guideService.ts`; local-only people use
+    localStorage (`simart-guide:*`).
+  - It never auto-starts on public, auth or gate pages, on the staff panels,
+    over a modal or drawer, or when the state can't be loaded.
+- **Verified** by `simart-test`: both tours end to end at desktop and 375px,
+  under default and illustrated, with a disposable two-child family
+  (deleted).
+  - Saved state outlives a cleared browser.
+  - Replay, the missing-target fallback and a failed load were tested.
+  - Every API status code was checked, and `go test` passes.
+- **Not verified:** a collision with the live-lesson banner, real phones,
+  screen readers, and real-time animation smoothness.
+
 ## SİMART LLM — fine-tuned Qwen, data drafted by an open model (in progress)
 
 Started 2026-12-14. Everything lives in `llm/` (owner: `simart-llm`); start

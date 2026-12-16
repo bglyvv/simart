@@ -1,11 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
+import Input from '../components/ui/Input';
+import LoadingState from '../components/ui/LoadingState';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
 import IconTile from '../components/ui/IconTile';
 import { Icon } from '../lib/icons';
 import { useAdminStore } from '../store/useAdminStore';
@@ -35,18 +39,19 @@ export default function AdminHabitsPage() {
     <AdminShell>
       <Topbar title="Vərdişlər Kataloqu" subtitle="Kateqoriyalar və tapşırıqlar" onMenuClick={openMenu} />
 
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
+      <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8">
         <NewCategoryCard onCreated={loadCategories} />
 
-        {!categories && !loadError && <p className="mt-6 text-body-sm text-text-400">Yüklənir...</p>}
-        {loadError && (
-          <p className="mt-6 text-body-sm text-red-600">Kateqoriyalar yüklənmədi — backend işə düşübmü?</p>
-        )}
+        {!categories && !loadError && <LoadingState className="mt-6" />}
+        {loadError && <ErrorState className="mt-6" message="Kateqoriyalar yüklənmədi." onRetry={loadCategories} />}
 
         {categories && categories.length === 0 && (
-          <p className="mt-6 text-body-sm text-text-400">
-            Hələ heç bir kateqoriya yoxdur — yuxarıdan birini yaradın.
-          </p>
+          <EmptyState
+            className="mt-6"
+            icon={<ListChecks size={22} />}
+            title="Hələ heç bir kateqoriya yoxdur"
+            text="Yuxarıdan birini yaradın."
+          />
         )}
 
         <div className="mt-6 flex flex-col gap-5">
@@ -92,7 +97,7 @@ function NewCategoryCard({ onCreated }: { onCreated: () => void }) {
   if (!open) {
     return (
       <Button onClick={() => setOpen(true)} variant="secondary" size="sm">
-        <Plus size={15} /> Yeni Kateqoriya
+        <Plus size={15} aria-hidden /> Yeni Kateqoriya
       </Button>
     );
   }
@@ -103,20 +108,27 @@ function NewCategoryCard({ onCreated }: { onCreated: () => void }) {
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="flex-1">
           <span className="mb-1.5 block text-caption font-bold text-text-700">AÇAR</span>
-          <input
+          <Input
+            variant="bold"
+            size="sm"
             value={key}
             onChange={(e) => setKey(e.target.value)}
             placeholder="physical"
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoFocus
           />
         </label>
         <label className="flex-1">
           <span className="mb-1.5 block text-caption font-bold text-text-700">BAŞLIQ</span>
-          <input
+          <Input
+            variant="bold"
+            size="sm"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Fiziki Sağlamlıq"
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-purple-600"
+            autoComplete="off"
           />
         </label>
         <label>
@@ -125,13 +137,13 @@ function NewCategoryCard({ onCreated }: { onCreated: () => void }) {
             value={icon}
             onChange={setIcon}
             fullWidth={false}
-            className="w-44"
+            className="w-full sm:w-44"
             options={ICON_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
           />
         </label>
         <div className="flex gap-2">
-          <Button type="submit" disabled={submitting} size="sm">
-            {submitting ? 'Yaradılır...' : 'Yarat'}
+          <Button type="submit" loading={submitting} size="sm">
+            Yarat
           </Button>
           <Button type="button" onClick={() => setOpen(false)} variant="ghost" size="sm">
             Ləğv et
@@ -149,7 +161,7 @@ function CategoryCard({ category, onTaskAdded }: { category: HabitCategory; onTa
         <IconTile icon={<Icon name={category.icon} size={18} />} tint="purple-100" />
         <div className="min-w-0 flex-1">
           <p className="font-display font-semibold text-text-900">{category.title}</p>
-          <p className="text-caption text-text-400">{category.key} · {category.tasks.length} tapşırıq</p>
+          <p className="text-caption text-text-500">{category.key} · {category.tasks.length} tapşırıq</p>
         </div>
       </div>
 
@@ -159,7 +171,7 @@ function CategoryCard({ category, onTaskAdded }: { category: HabitCategory; onTa
             <div key={task.id} className="flex items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body-sm font-bold text-text-900">{task.title}</p>
-                {task.note && <p className="truncate text-caption text-text-400">{task.note}</p>}
+                {task.note && <p className="truncate text-caption text-text-500">{task.note}</p>}
               </div>
               <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-caption font-bold text-amber-text">
                 +{task.xpValue} XP
@@ -210,28 +222,43 @@ function AddTaskForm({ categoryId, onAdded }: { categoryId: string; onAdded: () 
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2 border-t border-border-soft pt-4 sm:flex-row">
-      <input
+      <Input
+        variant="bold"
+        size="sm"
+        fullWidth={false}
+        className="flex-1"
+        aria-label="Tapşırığın başlığı"
+        autoComplete="off"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Yeni tapşırıq başlığı"
-        className="h-10 flex-1 rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
       />
-      <input
+      <Input
+        variant="bold"
+        size="sm"
+        fullWidth={false}
+        className="flex-1"
+        aria-label="Qeyd"
+        autoComplete="off"
         value={note}
         onChange={(e) => setNote(e.target.value)}
         placeholder="Qeyd (opsional)"
-        className="h-10 flex-1 rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
       />
-      <input
+      <Input
+        variant="bold"
+        size="sm"
+        fullWidth={false}
+        className="w-full tabular-nums sm:w-20"
+        aria-label="XP"
         value={xpValue}
         onChange={(e) => setXpValue(e.target.value)}
         type="number"
+        inputMode="numeric"
         min={1}
         placeholder="XP"
-        className="h-10 w-20 rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-purple-600"
       />
-      <Button type="submit" disabled={submitting} size="sm" variant="success">
-        <Plus size={14} /> Əlavə Et
+      <Button type="submit" loading={submitting} size="sm" variant="success">
+        <Plus size={14} aria-hidden /> Əlavə Et
       </Button>
     </form>
   );

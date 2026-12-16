@@ -82,12 +82,12 @@ export default function WordGame({ onFinish, difficulty, seed }: GameProps) {
         ))}
       </div>
 
-      <button onClick={removeLast} className="flex items-center gap-1.5 text-body-sm font-semibold text-text-500 hover:text-text-900">
+      <button type="button" onClick={removeLast} className="press flex min-h-11 items-center gap-1.5 px-3 text-body-sm font-semibold text-text-500 hover:text-text-900">
         <Delete size={14} /> Sil
       </button>
 
       <p className="mt-4 text-body-sm font-bold text-text-500">
-        Düzgün: {correctCount} / {round + (feedback ? 1 : 0)}
+        Düzgün: <span className="tabular-nums">{correctCount} / {round + (feedback ? 1 : 0)}</span>
       </p>
     </div>
   );

@@ -54,6 +54,10 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("POST /api/identity/families/{familyId}/children", need(s.addChild))
 	mux.HandleFunc("GET /api/identity/families/{familyId}/children", need(s.getChildren))
 
+	// robot guide tour: "already seen" per parent and per child
+	mux.HandleFunc("GET /api/identity/families/{familyId}/guide", need(s.getGuide))
+	mux.HandleFunc("PUT /api/identity/families/{familyId}/guide", need(s.putGuide))
+
 	// PINs
 	mux.HandleFunc("POST /api/identity/verify-pin", need(s.verifyPin))
 	mux.HandleFunc("POST /api/identity/change-pin", need(s.changePin))

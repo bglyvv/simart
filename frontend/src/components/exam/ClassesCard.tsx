@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
+import Input from '../ui/Input';
+import LoadingState from '../ui/LoadingState';
 import { useActiveChild, type ChildProfile } from '../../store/useAppStore';
 import {
   childClasses,
@@ -80,8 +82,8 @@ export default function ClassesCard({ childOptions, token }: { childOptions: Chi
 
   return (
     <Card padding="lg">
-      <h3 className="mb-1 font-display font-semibold text-text-900">Siniflər və imtahanlar</h3>
-      <p className="mb-4 text-body-sm text-text-500">
+      <h3 className="font-display text-h4 font-semibold text-text-900">Siniflər və imtahanlar</h3>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">
         Müəllimin verdiyi sinif kodunu daxil edin — sinfin imtahanları uşağın "İmtahanlar" bölməsində görünəcək.
       </p>
       {childOptions.length > 1 && (
@@ -94,19 +96,27 @@ export default function ClassesCard({ childOptions, token }: { childOptions: Chi
           />
         </label>
       )}
-      <form onSubmit={join} className="flex gap-3">
-        <input
+      <form onSubmit={join} className="flex items-center gap-3">
+        <Input
+          variant="bold"
+          fullWidth={false}
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder="Sinif kodu"
           maxLength={8}
           aria-label="Sinif kodu"
-          className="h-12 w-40 rounded-xl border-2 border-border bg-surface px-4 font-mono text-body font-bold tracking-[0.2em] text-text-900 outline-none focus:border-primary"
+          autoCapitalize="characters"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          className="w-40 font-mono font-bold tracking-[0.2em] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal"
         />
-        <Button type="submit" disabled={busy || code.trim().length < 6}>
+        <Button type="submit" loading={busy} disabled={code.trim().length < 6}>
           <GraduationCap size={15} /> Qoşul
         </Button>
       </form>
+
+      {classes === null && <LoadingState inline className="mt-4" />}
 
       {classes && classes.length > 0 && (
         <ul className="mt-4 flex flex-col divide-y divide-border-soft">
@@ -114,8 +124,13 @@ export default function ClassesCard({ childOptions, token }: { childOptions: Chi
             <li key={c.id} className="flex items-center gap-3 py-2.5 text-body-sm">
               <span className="font-semibold text-text-900">{c.name}</span>
               {c.teacherName && <span className="text-text-500">· {c.teacherName}</span>}
-              <button onClick={() => leave(c)} className="ml-auto flex items-center gap-1 text-caption font-semibold text-text-500 hover:text-error">
-                <LogOut size={13} /> Çıx
+              <button
+                type="button"
+                onClick={() => leave(c)}
+                aria-label={`"${c.name}" sinfindən çıx`}
+                className="press -my-2 -mr-2 ml-auto flex min-h-11 items-center gap-1 rounded-sm px-2 text-caption font-semibold text-text-500 transition-colors hover:text-error"
+              >
+                <LogOut size={13} aria-hidden /> Çıx
               </button>
             </li>
           ))}
@@ -129,7 +144,7 @@ export default function ClassesCard({ childOptions, token }: { childOptions: Chi
             {exams.map((e) => (
               <li key={e.assignmentId} className="flex items-center gap-3 text-body-sm">
                 <span className="min-w-0 flex-1 truncate text-text-900">{e.title}</span>
-                <span className="shrink-0 text-text-700">
+                <span className="shrink-0 tabular-nums text-text-700">
                   {e.status === 'graded' && e.resultsVisible
                     ? `${formatScore(e.score)} / ${e.maxScore} · +${e.xpAwarded} XP`
                     : e.status === 'graded'

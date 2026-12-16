@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, Lock, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
+import Switch from '../ui/Switch';
+import { FIELD_BASE, FIELD_VARIANT, TEXTAREA_SIZE } from '../ui/fieldStyles';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import {
@@ -15,10 +17,9 @@ import {
   type QuestionType,
 } from '../../lib/examService';
 
-const textareaClass =
-  'w-full rounded-sm border border-border bg-surface px-4 py-3 text-body text-text-900 outline-none placeholder:text-text-400 focus:border-primary';
-const selectClass =
-  'h-11 rounded-sm border border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-primary';
+// The shared field look (visible focus ring, invalid state), as in <Input>/<Textarea>.
+const textareaClass = `block w-full resize-y ${FIELD_VARIANT.default} ${TEXTAREA_SIZE.md} ${FIELD_BASE}`;
+const selectClass = `h-11 px-3 text-body-sm ${FIELD_VARIANT.default} ${FIELD_BASE}`;
 
 const TYPE_LABEL: Record<QuestionType, string> = {
   single: 'Tək düzgün cavab',
@@ -163,7 +164,7 @@ export default function ExamEditor({
       <div className="flex flex-col gap-4">
         {locked && (
           <div className="flex items-start gap-3 rounded-md bg-sand-tint p-4 text-body-sm text-sand-text">
-            <Lock size={16} className="mt-0.5 shrink-0" />
+            <Lock size={16} aria-hidden className="mt-0.5 shrink-0" />
             <span>
               Bu imtahana artıq başlanılıb, ona görə suallar dəyişdirilə bilməz — yalnız başlıq və təsvir. Sualları dəyişmək
               üçün siyahıda "Kopyala" ilə yeni nüsxə yaradın.
@@ -172,7 +173,7 @@ export default function ExamEditor({
         )}
         <label className="block">
           <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Başlıq</span>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Başlıq" maxLength={150} />
+          <Input autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Başlıq" maxLength={150} />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-body-sm font-semibold text-text-700">Təsvir (istəyə bağlı)</span>
@@ -191,6 +192,7 @@ export default function ExamEditor({
               value={timeLimit}
               onChange={(e) => setTimeLimit(e.target.value)}
               type="number"
+              inputMode="numeric"
               min={1}
               max={300}
               placeholder="Limitsiz"
@@ -203,6 +205,7 @@ export default function ExamEditor({
           <p className="text-body-sm font-semibold text-text-900">Nəticələr</p>
           {kind === 'exam' ? (
             <Switch
+                tone="success"
               checked={showResults}
               onChange={setShowResults}
               label="Təhvildən dərhal sonra nəticəni göstər"
@@ -215,12 +218,14 @@ export default function ExamEditor({
           ) : (
             <>
               <Switch
+                tone="success"
                 checked={revealEach}
                 onChange={setRevealEach}
                 label="Hər sualdan sonra düzgün cavabı və xalları göstər"
                 hint={revealEach ? 'Kahoot kimi: hər sualdan sonra düzgün cavab və liderlər.' : 'Oyun boyu nə düzgün cavab, nə xal, nə də sıra görünür.'}
               />
               <Switch
+                tone="success"
                 checked={autoAdvance}
                 onChange={setAutoAdvance}
                 label="Vaxt bitəndə avtomatik növbəti suala keç"
@@ -231,6 +236,7 @@ export default function ExamEditor({
                 }
               />
               <Switch
+                tone="success"
                 checked={revealEnd}
                 onChange={setRevealEnd}
                 label="Sonda nəticələri və bütün cavabları avtomatik göstər"
@@ -268,11 +274,12 @@ export default function ExamEditor({
                     Bal
                     <input
                       type="number"
+                      inputMode="numeric"
                       min={1}
                       max={100}
                       value={q.points}
                       onChange={(e) => setQ(i, { points: Number(e.target.value) })}
-                      className={`${selectClass} w-20`}
+                      className={`${selectClass} w-20 tabular-nums`}
                     />
                   </label>
                 ) : (
@@ -293,28 +300,43 @@ export default function ExamEditor({
                     onClick={() => setQ(i, { doublePoints: !q.doublePoints })}
                     aria-pressed={!!q.doublePoints}
                     title="Düzgün cavab iki qat xal qazandırır"
-                    className={`h-11 rounded-sm border px-3 text-body-sm font-bold transition-colors ${
-                      q.doublePoints ? 'border-[#d89e00] bg-[#d89e00] text-white' : 'border-border bg-surface text-text-500 hover:text-text-900'
+                    className={`press h-11 rounded-sm border px-3 text-body-sm font-bold transition-colors ${
+                      q.doublePoints ? 'border-[#a86f00] bg-[#a86f00] text-white' : 'border-border bg-surface text-text-500 hover:text-text-900'
                     }`}
                   >
                     2× xal
                   </button>
                 )}
                 <div className="ml-auto flex gap-1">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Yuxarı" className="flex size-9 items-center justify-center rounded-sm text-text-500 hover:bg-surface disabled:opacity-30">
-                    <ArrowUp size={16} />
+                  <button
+                    type="button"
+                    onClick={() => move(i, -1)}
+                    disabled={i === 0}
+                    aria-label={`${i + 1}-ci sualı yuxarı apar`}
+                    title="Yuxarı"
+                    className="press flex size-10 items-center justify-center rounded-sm text-text-500 transition-colors hover:bg-surface hover:text-text-900 disabled:opacity-30"
+                  >
+                    <ArrowUp size={16} aria-hidden />
                   </button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === questions.length - 1} aria-label="Aşağı" className="flex size-9 items-center justify-center rounded-sm text-text-500 hover:bg-surface disabled:opacity-30">
-                    <ArrowDown size={16} />
+                  <button
+                    type="button"
+                    onClick={() => move(i, 1)}
+                    disabled={i === questions.length - 1}
+                    aria-label={`${i + 1}-ci sualı aşağı apar`}
+                    title="Aşağı"
+                    className="press flex size-10 items-center justify-center rounded-sm text-text-500 transition-colors hover:bg-surface hover:text-text-900 disabled:opacity-30"
+                  >
+                    <ArrowDown size={16} aria-hidden />
                   </button>
                   <button
                     type="button"
                     onClick={() => setQuestions((qs) => qs.filter((_, j) => j !== i))}
                     disabled={questions.length === 1}
-                    aria-label="Sualı sil"
-                    className="flex size-9 items-center justify-center rounded-sm text-error hover:bg-error-tint disabled:opacity-30"
+                    aria-label={`${i + 1}-ci sualı sil`}
+                    title="Sualı sil"
+                    className="press flex size-10 items-center justify-center rounded-sm text-error transition-colors hover:bg-error-tint disabled:opacity-30"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={16} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -323,6 +345,7 @@ export default function ExamEditor({
                 value={q.text}
                 onChange={(e) => setQ(i, { text: e.target.value })}
                 placeholder="Sualın mətni"
+                aria-label={`${i + 1}-ci sualın mətni`}
                 rows={2}
                 className={textareaClass}
               />
@@ -332,6 +355,7 @@ export default function ExamEditor({
                   value={q.modelAnswer ?? ''}
                   onChange={(e) => setQ(i, { modelAnswer: e.target.value })}
                   placeholder="Nümunə cavab (yalnız yoxlayan görür, istəyə bağlı)"
+                  aria-label="Nümunə cavab"
                   rows={2}
                   className={`${textareaClass} mt-3`}
                 />
@@ -347,8 +371,8 @@ export default function ExamEditor({
                         name={`correct-${i}`}
                         checked={!!o.isCorrect}
                         onChange={() => toggleCorrect(i, j)}
-                        aria-label="Düzgün cavab"
-                        className="size-5 shrink-0 accent-success"
+                        aria-label={`Variant ${j + 1} düzgündür`}
+                        className="size-5 shrink-0 cursor-pointer accent-success"
                       />
                       <Input
                         value={o.text}
@@ -356,16 +380,19 @@ export default function ExamEditor({
                           setQ(i, { options: q.options.map((x, k) => (k === j ? { ...x, text: e.target.value } : x)) })
                         }
                         placeholder={`Variant ${j + 1}`}
-                        className="h-11"
+                        aria-label={`Variant ${j + 1}`}
+                        size="sm"
+                        autoComplete="off"
                       />
                       <button
                         type="button"
                         onClick={() => setQ(i, { options: q.options.filter((_, k) => k !== j) })}
                         disabled={q.options.length <= 2}
-                        aria-label="Variantı sil"
-                        className="flex size-9 shrink-0 items-center justify-center rounded-sm text-text-400 hover:bg-surface disabled:opacity-30"
+                        aria-label={`Variant ${j + 1} — sil`}
+                        title="Variantı sil"
+                        className="press flex size-10 shrink-0 items-center justify-center rounded-sm text-text-500 transition-colors hover:bg-surface hover:text-error disabled:opacity-30"
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={15} aria-hidden />
                       </button>
                     </div>
                   ))}
@@ -373,7 +400,7 @@ export default function ExamEditor({
                     <button
                       type="button"
                       onClick={() => setQ(i, { options: [...q.options, { text: '', isCorrect: false }] })}
-                      className="self-start text-body-sm font-semibold text-text-700 hover:underline"
+                      className="-ml-2 h-10 self-start rounded-sm px-2 text-body-sm font-semibold text-text-700 transition-colors hover:bg-surface hover:text-text-900"
                     >
                       + Variant əlavə et
                     </button>
@@ -384,17 +411,17 @@ export default function ExamEditor({
           ))}
           {questions.length < 100 && (
             <Button type="button" variant="secondary" onClick={() => setQuestions((qs) => [...qs, blankQuestion(kind)])}>
-              <Plus size={16} /> Sual əlavə et
+              <Plus size={16} aria-hidden /> Sual əlavə et
             </Button>
           )}
         </fieldset>
 
-        <div className="mt-2 flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose}>
+        <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Ləğv et
           </Button>
-          <Button onClick={save} disabled={saving}>
-            {saving ? 'Saxlanılır...' : 'Yadda saxla'}
+          <Button type="button" onClick={save} loading={saving}>
+            Yadda saxla
           </Button>
         </div>
       </div>
@@ -402,23 +429,3 @@ export default function ExamEditor({
   );
 }
 
-/** A labelled on/off switch with a one-line explanation. */
-function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-success' : 'bg-border'}`}
-      >
-        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
-      </button>
-      <span className="flex flex-col">
-        <span className="text-body-sm font-medium text-text-900">{label}</span>
-        <span className="text-caption text-text-500">{hint}</span>
-      </span>
-    </label>
-  );
-}

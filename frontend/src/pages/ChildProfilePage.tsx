@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Star, Flame, Trophy, Gamepad2, ArrowLeft } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
+import { initialsOf } from '../components/ui/initials';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import ProgressBar from '../components/ui/ProgressBar';
@@ -69,7 +70,7 @@ export default function ChildProfilePage() {
         title={child.name}
         subtitle={`${child.age} yaş · ${child.city}`}
         onMenuClick={openMenu}
-        actions={<AvatarButton initials={child.name.slice(0, 2).toUpperCase()} />}
+        actions={<AvatarButton initials={initialsOf(child.name)} />}
       />
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
@@ -83,7 +84,7 @@ export default function ChildProfilePage() {
               <p className="text-body-sm text-text-500">{child.gender === 'boy' ? 'Oğlan' : 'Qız'} · {child.age} yaş</p>
             </div>
             {!isActive && (
-              <Button variant="secondary" size="sm" onClick={() => setActiveChildId(child.localId)}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setActiveChildId(child.localId)}>
                 Bu Profilə Keç
               </Button>
             )}
@@ -115,9 +116,9 @@ export default function ChildProfilePage() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-body-sm font-bold text-text-900">{g.gameTitle}</p>
-                        <p className="text-caption text-text-400">{formatAzTime(new Date(g.playedAt))}</p>
+                        <p className="text-caption text-text-500">{formatAzTime(new Date(g.playedAt))}</p>
                       </div>
-                      <span className="text-body-sm font-bold text-success">{g.score}%</span>
+                      <span className="text-body-sm font-bold tabular-nums text-success">{g.score}%</span>
                     </div>
                   ))}
                 </div>
@@ -159,7 +160,7 @@ function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; va
   return (
     <Card padding="lg" className="flex flex-col items-center text-center sm:items-start sm:text-left">
       <span className="flex size-10 items-center justify-center rounded-sm bg-surface-alt text-text-700">{icon}</span>
-      <p className="mt-3 font-display text-h4 font-semibold text-text-900">{value}</p>
+      <p className="mt-3 font-display text-h4 font-semibold tabular-nums text-text-900">{value}</p>
       <p className="text-caption text-text-500">{label}</p>
     </Card>
   );

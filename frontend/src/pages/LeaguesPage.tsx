@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
 import { Lock, Check, Clock, Info, Settings as SettingsIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
@@ -174,9 +175,9 @@ export default function LeaguesPage() {
         onMenuClick={openMenu}
         actions={
           <>
-            <XpPill>⭐ {xp.toLocaleString('az-AZ')} XP</XpPill>
+            <XpPill><span className="tabular-nums">⭐ {xp.toLocaleString('az-AZ')} XP</span></XpPill>
             <NotificationBell />
-            <IconButton onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
+            <IconButton label="Tənzimləmələr" onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
             <AvatarButton />
           </>
         }
@@ -184,7 +185,7 @@ export default function LeaguesPage() {
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-6xl">
-          <Card className="th-dark-card th-league-hero relative overflow-hidden bg-primary text-white" padding="lg">
+          <Card className="th-dark-card th-league-hero relative overflow-hidden bg-primary text-white" padding="lg" data-tour="leagues-status">
             {illustrated ? (
               <ThemeArt name="trophy" className="pointer-events-none absolute bottom-4 right-4 hidden h-40 w-auto lg:block" />
             ) : (
@@ -231,7 +232,7 @@ export default function LeaguesPage() {
             <Tooltip label={data.note}>
               <button
                 type="button"
-                className="flex size-6 items-center justify-center rounded-full text-text-400 hover:bg-surface-alt hover:text-text-700"
+                className="-m-2.5 flex size-11 items-center justify-center rounded-full text-text-500 hover:bg-surface-alt hover:text-text-700"
                 aria-label="Mükafat mağazası haqqında"
               >
                 <Info size={16} />
@@ -239,15 +240,11 @@ export default function LeaguesPage() {
             </Tooltip>
           </p>
 
-          {useBackend && !backendRewards && !loadError && (
-            <p className="mb-4 text-body-sm text-text-400">Yüklənir...</p>
-          )}
-          {loadError && (
-            <p className="mb-4 text-body-sm text-error">Mükafatlar yüklənmədi — backend işə düşübmü?</p>
-          )}
+          {useBackend && !backendRewards && !loadError && <LoadingState inline className="mb-4" />}
+          {loadError && <ErrorState inline className="mb-4" message="Mükafatlar yüklənmədi." onRetry={load} />}
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {rows.map((reward, i) => {
+            {rows.map((reward, rewardIndex) => {
               const redeemed = useBackend
                 ? reward.redemptionStatus === 'pending' || reward.redemptionStatus === 'approved'
                 : !!redeemedRewards[reward.title];
@@ -260,6 +257,7 @@ export default function LeaguesPage() {
               const parentLocked = authedAsParent && !redeemed;
               const redeemButton = (
                 <Button
+                  type="button"
                   variant={pending ? 'outline' : redeemed ? 'outline' : affordable ? 'success' : 'outline'}
                   size="sm"
                   full
@@ -275,8 +273,8 @@ export default function LeaguesPage() {
               );
               const RewardIllustration = REWARD_ILLUSTRATIONS[reward.icon];
               return (
-                <motion.div key={reward.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                  <Card interactive padding="lg" className="flex h-full flex-col">
+                <div key={reward.id} data-tour={rewardIndex === 0 ? 'leagues-first-reward' : undefined}>
+                  <Card padding="lg" className="flex h-full flex-col">
                     {illustrated && REWARD_ART[reward.icon] ? (
                       <div
                         className="-mx-2 -mt-2 flex h-32 items-center justify-center rounded-xl sm:-mx-4 sm:-mt-4"
@@ -293,7 +291,7 @@ export default function LeaguesPage() {
                     )}
                     <h3 className="mt-3 font-display font-semibold text-text-900">{reward.title}</h3>
                     <p className="mt-1 flex-1 text-body-sm text-text-500">{reward.description}</p>
-                    <p className="mt-3 text-body-sm font-bold text-sand-text">⭐ {reward.costXp} XP</p>
+                    <p className="mt-3 text-body-sm font-bold tabular-nums text-sand-text">⭐ {reward.costXp} XP</p>
                     {parentLocked ? (
                       <p className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-sm bg-surface-alt text-body-sm font-semibold text-text-500">
                         <Lock size={14} /> Yalnız Uşaq Üçün
@@ -302,7 +300,7 @@ export default function LeaguesPage() {
                       redeemButton
                     )}
                   </Card>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -316,9 +314,9 @@ export default function LeaguesPage() {
               <b>{pendingReward.title}</b> üçün {pendingReward.costXp} XP xərclənəcək. Davam edilsin?
             </p>
             <div className="mt-5 flex gap-3">
-              <Button variant="outline" full onClick={() => setPendingReward(null)}>Ləğv et</Button>
-              <Button variant="success" full onClick={confirmRedeem} disabled={redeeming}>
-                {redeeming ? 'Göndərilir...' : 'Təsdiqlə'}
+              <Button type="button" variant="outline" full disabled={redeeming} onClick={() => setPendingReward(null)}>Ləğv et</Button>
+              <Button type="button" variant="success" full onClick={confirmRedeem} loading={redeeming}>
+                Təsdiqlə
               </Button>
             </div>
           </div>

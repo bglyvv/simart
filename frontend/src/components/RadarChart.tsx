@@ -73,7 +73,7 @@ export default function RadarChart({ axes, previous, size = 320 }: { axes: Axis[
                   {line}
                 </tspan>
               ))}
-              <tspan x={p.x} dy="1.3em" className={`text-[11px] font-bold ${a.value === null ? 'fill-text-400' : 'fill-text-500'}`}>
+              <tspan x={p.x} dy="1.3em" className={`text-[12px] font-bold tabular-nums ${a.value === null ? 'fill-text-400' : 'fill-text-500'}`}>
                 {a.value === null ? '—' : a.value}
               </tspan>
             </text>

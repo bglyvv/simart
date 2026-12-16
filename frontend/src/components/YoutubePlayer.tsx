@@ -264,7 +264,7 @@ const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>(functi
         // iframe underneath (including any YouTube chrome already drawn on
         // it the instant we paused), not just darken it.
         <div className="absolute inset-0 flex items-center justify-center bg-navy-900">
-          <span className="flex size-16 items-center justify-center rounded-full bg-white/95 text-purple-600 shadow-lg">
+          <span className="flex size-16 items-center justify-center rounded-full bg-white/95 text-primary shadow-lg">
             <RotateCcw size={26} />
           </span>
         </div>
@@ -289,21 +289,22 @@ const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>(functi
           value={Math.min(currentTime, duration || 0)}
           onChange={(e) => seek(Number(e.target.value))}
           aria-label="Video mövqeyi"
-          className="h-1 w-full cursor-pointer accent-purple-500"
+          className="h-1 w-full cursor-pointer accent-primary"
         />
-        <div className="flex items-center gap-3 text-white">
-          <button onClick={togglePlay} aria-label={isPlaying ? 'Dayandır' : 'Oynat'}>
+        <div className="flex items-center gap-1 text-white">
+          <button type="button" onClick={togglePlay} aria-label={isPlaying ? 'Dayandır' : 'Oynat'} className="press -my-2 flex size-10 items-center justify-center rounded-full hover:bg-white/15 -ml-2">
             {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
           </button>
-          <button onClick={toggleMute} aria-label={isMuted ? 'Səsi aç' : 'Səsi bağla'}>
+          <button type="button" onClick={toggleMute} aria-label={isMuted ? 'Səsi aç' : 'Səsi bağla'} className="press -my-2 flex size-10 items-center justify-center rounded-full hover:bg-white/15">
             {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
           </button>
-          <span className="text-caption tabular-nums text-white/90">
+          <span className="ml-1 text-caption tabular-nums text-white/90">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
           <button
+            type="button"
             onClick={() => wrapperRef.current?.requestFullscreen?.()}
-            className="ml-auto"
+            className="press -my-2 flex size-10 items-center justify-center rounded-full hover:bg-white/15 -mr-2 ml-auto"
             aria-label="Tam ekran"
           >
             <Maximize size={18} />

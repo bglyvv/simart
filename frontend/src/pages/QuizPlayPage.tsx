@@ -42,7 +42,7 @@ export default function QuizPlayPage() {
   const [offline, setOffline] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-grad-focus text-white">
+    <div className="flex min-h-dvh flex-col bg-grad-focus text-white">
       <ConnectionBanner show={!!token && offline} message="Bağlantı kəsildi, yenidən qoşulur… Xalların saxlanılıb." />
       <header className="flex items-center justify-center px-4 py-4">
         <LogoMark height={30} variant="dark" />
@@ -84,8 +84,9 @@ export default function QuizPlayPage() {
 
 const cardClass = 'w-full max-w-sm rounded-3xl bg-white p-6 text-center text-text-900 shadow-float';
 const inputClass =
-  'h-16 w-full rounded-2xl border-2 border-border bg-surface px-4 text-center text-2xl font-bold text-text-900 outline-none focus:border-primary';
-const bigButton = 'mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white disabled:opacity-50';
+  'h-16 w-full rounded-2xl border-2 border-border bg-surface px-4 text-center text-2xl font-bold text-text-900 outline-none transition-[border-color,box-shadow] duration-[140ms] ease-out placeholder:text-text-400 focus:border-primary focus:shadow-[var(--ring)]';
+const bigButton =
+  'press mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50';
 
 function PinForm({ onPin }: { onPin: (pin: string) => void }) {
   const [value, setValue] = useState('');
@@ -121,15 +122,17 @@ function PinForm({ onPin }: { onPin: (pin: string) => void }) {
           setError('');
         }}
         inputMode="numeric"
+        autoComplete="off"
+        enterKeyHint="go"
         autoFocus
         maxLength={7}
         placeholder="PIN"
         aria-label="Oyun PIN-i"
         className={`${inputClass} mt-5 tracking-[0.3em]`}
       />
-      {error && <p className="mt-3 text-body-sm font-semibold text-error">{error}</p>}
-      <button type="submit" disabled={busy} className={bigButton}>
-        {busy ? <Loader2 className="animate-spin" /> : 'Davam et'}
+      {error && <p role="alert" className="mt-3 text-body-sm font-semibold text-error">{error}</p>}
+      <button type="submit" disabled={busy} aria-busy={busy || undefined} className={bigButton}>
+        {busy ? <Loader2 className="animate-spin" aria-label="Yoxlanılır" /> : 'Davam et'}
       </button>
     </form>
   );
@@ -169,7 +172,7 @@ function NameForm({ pin, onJoined, onBadPin }: { pin: string; onJoined: (token: 
     return (
       <div className={cardClass}>
         <p className="text-lg font-semibold">{notFound}</p>
-        <button onClick={onBadPin} className={bigButton}>
+        <button type="button" onClick={onBadPin} className={bigButton}>
           Başqa PIN yaz
         </button>
       </div>
@@ -186,15 +189,19 @@ function NameForm({ pin, onJoined, onBadPin }: { pin: string; onJoined: (token: 
           setName(e.target.value);
           setError('');
         }}
+        autoComplete="off"
+        autoCapitalize="words"
+        spellCheck={false}
+        enterKeyHint="go"
         autoFocus
         maxLength={20}
         placeholder="Ad"
         aria-label="Ad"
         className={`${inputClass} mt-5`}
       />
-      {error && <p className="mt-3 text-body-sm font-semibold text-error">{error}</p>}
-      <button type="submit" disabled={busy || name.trim().length < 2} className={bigButton}>
-        {busy ? <Loader2 className="animate-spin" /> : 'Qoşul'}
+      {error && <p role="alert" className="mt-3 text-body-sm font-semibold text-error">{error}</p>}
+      <button type="submit" disabled={busy || name.trim().length < 2} aria-busy={busy || undefined} className={bigButton}>
+        {busy ? <Loader2 className="animate-spin" aria-label="Qoşulur" /> : 'Qoşul'}
       </button>
     </form>
   );
@@ -250,18 +257,18 @@ function Game({
     return (
       <div className={cardClass}>
         <p className="text-lg font-semibold">Bu oyun artıq bitib və ya tapılmadı.</p>
-        <button onClick={onGone} className={bigButton}>
+        <button type="button" onClick={onGone} className={bigButton}>
           Yenidən qoşul
         </button>
       </div>
     );
-  if (!state) return <Loader2 size={36} className="animate-spin text-white/80" />;
+  if (!state) return <Loader2 size={36} className="animate-spin text-white/80" role="status" aria-label="Yüklənir" />;
 
   const scoreLine = state.resultsHidden ? (
     <p className="mt-3 text-white/80">{state.nickname}</p>
   ) : (
     <p className="mt-3 text-white/80">
-      {state.nickname} · {state.score} xal{state.rank ? ` · ${ordinalAz(state.rank)} yer` : ''}
+      {state.nickname} · <span className="tabular-nums">{state.score}</span> xal{state.rank ? ` · ${ordinalAz(state.rank)} yer` : ''}
     </p>
   );
 
@@ -278,7 +285,7 @@ function Game({
 
   if (state.phase === 'intro')
     return (
-      <div className="flex min-h-[70vh] w-full flex-col items-center">
+      <div className="flex min-h-[70dvh] w-full flex-col items-center">
         <p className="font-semibold text-white/70">
           Sual {state.questionIndex + 1} / {state.questionCount}
         </p>
@@ -303,7 +310,9 @@ function Game({
             Sual {state.questionIndex + 1} / {state.questionCount}
             {state.question.doublePoints && <DoublePointsBadge key={`dpb-${state.questionIndex}`} />}
           </span>
-          <span className="flex size-12 items-center justify-center rounded-full bg-white text-xl font-black text-text-900">{seconds}</span>
+          <span className="flex size-12 items-center justify-center rounded-full bg-white text-xl font-black tabular-nums text-text-900" aria-label={`${seconds} saniyə qalıb`}>
+            {seconds}
+          </span>
         </div>
         <p className="rounded-2xl bg-white p-5 text-center font-display text-xl font-bold text-text-900">{state.question.text}</p>
         <TimeBar remainingMs={state.remainingMs} limitSeconds={state.question.timeLimitSeconds} receivedAt={receivedAt} />
@@ -314,6 +323,8 @@ function Game({
             return (
               <button
                 key={o.id}
+                type="button"
+                aria-pressed={multiple ? on : undefined}
                 disabled={sending}
                 onClick={() => {
                   if (!multiple) {
@@ -333,11 +344,16 @@ function Game({
           })}
         </div>
         {multiple && (
-          <button onClick={() => void send(picked)} disabled={sending || picked.length === 0} className="h-14 rounded-2xl bg-white text-lg font-bold text-text-900 disabled:opacity-50">
+          <button
+            type="button"
+            onClick={() => void send(picked)}
+            disabled={sending || picked.length === 0}
+            className="press h-14 rounded-2xl bg-white text-lg font-bold tabular-nums text-text-900 disabled:cursor-not-allowed disabled:opacity-50"
+          >
             Göndər ({picked.length})
           </button>
         )}
-        {error && <p className="text-center font-semibold text-red-200">{error}</p>}
+        {error && <p role="alert" className="text-center font-semibold text-red-200">{error}</p>}
       </div>
     );
   }
@@ -400,7 +416,7 @@ function Game({
             <div key={r.nickname} className={`flex items-center gap-3 py-1.5 ${r.nickname === state.nickname ? 'font-bold' : ''}`}>
               <span className="w-8 text-center">{MEDALS[r.rank - 1] ?? r.rank}</span>
               <span className="flex-1 truncate">{r.nickname}</span>
-              <span className="font-mono">{r.score}</span>
+              <span className="font-mono tabular-nums">{r.score}</span>
             </div>
           ))}
         </div>
@@ -427,7 +443,7 @@ function Game({
           </ol>
         </div>
       )}
-      <button onClick={onGone} className="mt-6 h-12 rounded-2xl bg-white px-6 font-bold text-text-900">
+      <button type="button" onClick={onGone} className="press mt-6 h-12 rounded-2xl bg-white px-6 font-bold text-text-900">
         Yeni oyuna qoşul
       </button>
     </div>

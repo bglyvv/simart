@@ -6,6 +6,7 @@ import Whiteboard from '../components/lesson/Whiteboard';
 import { Elapsed, ParticipantList, RoomHeader, type LinkState } from '../components/lesson/LessonParts';
 import { ConfirmModal } from '../components/chat/ChatModals';
 import ConnectionBanner from '../components/ui/ConnectionBanner';
+import LoadingState from '../components/ui/LoadingState';
 import BetaBanner from '../components/BetaBanner';
 import { useTeacherStore } from '../store/useTeacherStore';
 import {
@@ -226,7 +227,7 @@ export default function TeacherLessonRoomPage() {
     return <p className="p-8 text-center text-body text-text-700">{error}</p>;
   }
   if (!state) {
-    return <p className="p-8 text-center text-body text-text-500">Dərs yüklənir...</p>;
+    return <LoadingState label="Dərs yüklənir…" className="min-h-dvh" />;
   }
 
   const liveOps = Object.values(live).map((v) => v.op);
@@ -240,27 +241,31 @@ export default function TeacherLessonRoomPage() {
         <Elapsed since={state.lesson.startedAt} />
         {audioBlocked && (
           <button
+            type="button"
             onClick={() => hubRef.current?.resumeAudio().then(() => setAudioBlocked(false))}
-            className="flex h-10 items-center gap-2 rounded-sm bg-[#d89e00] px-3 text-body-sm font-semibold text-white"
+            className="press flex h-11 items-center gap-2 rounded-sm bg-[#a86f00] px-3 text-body-sm font-semibold text-white"
           >
-            <Volume2 size={16} /> Səsi aktiv et
+            <Volume2 size={16} aria-hidden /> Səsi aktiv et
           </button>
         )}
         <button
+          type="button"
           onClick={toggleMute}
           disabled={!micOk}
-          className={`flex h-10 items-center gap-2 rounded-sm px-3 text-body-sm font-semibold ${
+          aria-pressed={micOk ? !muted : undefined}
+          className={`press flex h-11 items-center gap-2 rounded-sm px-3 text-body-sm font-semibold transition-colors ${
             muted || !micOk ? 'bg-surface-alt text-text-700' : 'bg-success text-white'
           } disabled:opacity-60`}
         >
-          {muted || !micOk ? <MicOff size={16} /> : <Mic size={16} />}
+          {muted || !micOk ? <MicOff size={16} aria-hidden /> : <Mic size={16} aria-hidden />}
           {!micOk ? 'Mikrofon yoxdur' : muted ? 'Səssiz' : 'Mikrofon açıq'}
         </button>
         <button
+          type="button"
           onClick={() => setConfirm('end')}
-          className="flex h-10 items-center gap-2 rounded-sm bg-error px-3 text-body-sm font-semibold text-white"
+          className="press flex h-11 items-center gap-2 rounded-sm bg-error px-3 text-body-sm font-semibold text-white"
         >
-          <PhoneOff size={16} /> Dərsi bitir
+          <PhoneOff size={16} aria-hidden /> Dərsi bitir
         </button>
       </RoomHeader>
 
@@ -275,16 +280,23 @@ export default function TeacherLessonRoomPage() {
             onCommit={(op) => addOp(op)}
             extraTools={
               <>
-                <button onClick={undo} title="Geri al" aria-label="Geri al" className="flex size-9 items-center justify-center rounded-sm text-text-700 hover:bg-surface-alt">
-                  <Undo2 size={17} />
+                <button
+                  type="button"
+                  onClick={undo}
+                  title="Geri al"
+                  aria-label="Geri al"
+                  className="press flex size-9 items-center justify-center rounded-sm text-text-700 transition-colors hover:bg-surface-alt"
+                >
+                  <Undo2 size={17} aria-hidden />
                 </button>
                 <button
+                  type="button"
                   onClick={() => setConfirm('clear')}
                   title="Lövhəni təmizlə"
                   aria-label="Lövhəni təmizlə"
-                  className="flex size-9 items-center justify-center rounded-sm text-error hover:bg-surface-alt"
+                  className="press flex size-9 items-center justify-center rounded-sm text-error transition-colors hover:bg-error-tint"
                 >
-                  <Trash2 size={17} />
+                  <Trash2 size={17} aria-hidden />
                 </button>
               </>
             }
@@ -298,7 +310,7 @@ export default function TeacherLessonRoomPage() {
           )}
           <ParticipantList participants={state.participants} links={links} onChange={change} />
           <p className="mt-4 flex items-start gap-2 rounded-sm bg-surface-alt p-3 text-caption text-text-500">
-            <Eraser size={14} className="mt-0.5 shrink-0" />
+            <Eraser size={14} aria-hidden className="mt-0.5 shrink-0" />
             Lövhə təmizlənəndə və dərs bitəndə lövhənin şəkli avtomatik saxlanılır.
           </p>
         </aside>

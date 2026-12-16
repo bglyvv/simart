@@ -15,7 +15,7 @@ export function ChildAvatar({ emoji, size = 'md' }: { emoji: string; size?: 'sm'
 export function TeacherAvatar({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
     <span className={`flex shrink-0 items-center justify-center rounded-full bg-primary text-white ${SIZES[size]}`}>
-      <GraduationCap size={size === 'sm' ? 15 : 19} />
+      <GraduationCap size={size === 'sm' ? 15 : 19} aria-hidden />
     </span>
   );
 }
@@ -23,7 +23,7 @@ export function TeacherAvatar({ size = 'md' }: { size?: 'sm' | 'md' }) {
 export function GroupAvatar({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
     <span className={`flex shrink-0 items-center justify-center rounded-full bg-success text-white ${SIZES[size]}`}>
-      <Users size={size === 'sm' ? 15 : 19} />
+      <Users size={size === 'sm' ? 15 : 19} aria-hidden />
     </span>
   );
 }

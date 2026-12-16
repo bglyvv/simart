@@ -13,7 +13,8 @@ import (
 )
 
 // Tables this service owns: families, parents, children,
-// child_profile_change_requests, password_reset_tokens, admins, partners.
+// child_profile_change_requests, password_reset_tokens, admins, partners,
+// teachers, guide_progress.
 // Soft-deleted rows (is_deleted) are invisible everywhere except the admin's
 // "deactivated" views — the same rule EF Core's global query filters applied
 // in the .NET backend.

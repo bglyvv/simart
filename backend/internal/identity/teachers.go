@@ -16,7 +16,7 @@ import (
 )
 
 // Migrations holds the SQL migrations for the tables identity added after the
-// .NET era (teachers). Applied at startup by migrate.Apply.
+// .NET era (teachers, guide_progress). Applied at startup by migrate.Apply.
 //
 //go:embed migrations/*.sql
 var Migrations embed.FS

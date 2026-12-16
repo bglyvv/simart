@@ -1,13 +1,12 @@
 {
   "topbar": {
-    "title": "Farid (6 yaş)",
     "subtitle": "2 Video Limitinə Çatıldı",
     "badge": "🔒 PLEYER BLOKLANDI"
   },
   "panel": {
     "countdown": "14:59",
     "countdownLabel": "Göz İstirahəti Sayğacı",
-    "title": "Gözlərimizə istirahət verək, Farid! 🌿",
+    "title": "Gözlərimizə istirahət verək, {name}! 🌿",
     "description": "Ard-arda 2 video izlədiyin üçün tətbiq pleyeri 15 dəqiqəlik müvəqqəti istirahət rejiminə keçdi.",
     "suggestionsLabel": "💡 FASİLƏ ZAMANI NƏ EDƏ BİLƏRSƏN?",
     "suggestions": [

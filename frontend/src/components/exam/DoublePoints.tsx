@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+import { DUR, EASE_OUT } from '../ui/motion';
 
 /** The bomb shown between questions when a double-points question is coming
  *  (the server's "intro" phase, 4 s; the question's timer starts after it).
@@ -15,6 +16,36 @@ const FUSE_PATH = 'M132 58 C 150 40, 140 25, 165 18';
 const PARTICLE_COLORS = ['#ffd23f', '#ff8c1a', '#e21b3c', '#ffffff', '#ffb703'];
 
 export function BombIntro({ big = true }: { big?: boolean }) {
+  const reduce = useReducedMotion();
+  if (reduce) return <CalmIntro big={big} />;
+  return <ExplodingIntro big={big} />;
+}
+
+/** Reduced motion: no bomb, shake or white flash (flashes are hard on
+ *  photosensitive children) — the "2× İKİQAT XAL!" card just fades in. */
+function CalmIntro({ big }: { big: boolean }) {
+  return (
+    <div className="pointer-events-none relative flex flex-1 flex-col items-center justify-center" aria-live="polite">
+      <motion.div
+        className="flex flex-col items-center"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
+        <div
+          className={`flex items-center justify-center rounded-full bg-[#d89e00] font-black text-white shadow-[0_0_60px_rgba(216,158,0,0.7)] ${
+            big ? 'size-56 text-8xl' : 'size-36 text-6xl'
+          }`}
+        >
+          2×
+        </div>
+        <p className={`mt-6 font-display font-black tracking-wide text-white ${big ? 'text-6xl' : 'text-3xl'}`}>İKİQAT XAL!</p>
+      </motion.div>
+    </div>
+  );
+}
+
+function ExplodingIntro({ big }: { big: boolean }) {
   const size = big ? 320 : 220;
   const particles = Array.from({ length: 16 }, (_, i) => {
     const angle = (i / 16) * Math.PI * 2;
@@ -159,10 +190,11 @@ export function BombIntro({ big = true }: { big?: boolean }) {
 export function DoublePointsBadge() {
   return (
     <motion.span
-      className="inline-flex shrink-0 items-center rounded-full bg-[#d89e00] px-3 py-1 text-sm font-black text-white"
-      initial={{ scale: 0 }}
-      animate={{ scale: [0, 1.2, 1] }}
-      transition={{ duration: 0.4 }}
+      // darker gold than the bomb's 2× so the small white text stays readable
+      className="inline-flex shrink-0 items-center rounded-full bg-[#a86f00] px-3 py-1 text-sm font-black text-white"
+      initial={{ scale: 0.6, opacity: 0 }}
+      animate={{ scale: [0.6, 1.12, 1], opacity: 1 }}
+      transition={{ duration: 0.35, ease: EASE_OUT, opacity: { duration: DUR.pop } }}
     >
       2× xal
     </motion.span>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Palette, Check } from 'lucide-react';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import Modal from './ui/Modal';
+import Switch from './ui/Switch';
 import { THEME_OPTIONS, CHILD_DEFAULT_THEME } from '../lib/themes';
 
 /** A sticky, bottom-right theme picker — entirely a child's own thing. Never
@@ -30,17 +31,19 @@ export default function ThemeFab() {
         // a child can act on, but it should never be a dead end with no way
         // back to the toggle that would un-hide it again.
         <button
+          data-tour="theme-fab"
           onClick={() => setOpen(true)}
           aria-label="Tema seçimini göstər"
-          className="fixed bottom-20 right-0 z-40 flex h-9 w-5 items-center justify-center rounded-l-full bg-primary/50 text-white transition-colors hover:bg-primary md:bottom-6"
+          className="press focus-ring fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-0 z-40 flex h-11 w-6 items-center justify-center rounded-l-full bg-primary/50 text-white hover:bg-primary md:bottom-6"
         >
           <Palette size={12} />
         </button>
       ) : (
         <button
+          data-tour="theme-fab"
           onClick={() => setOpen(true)}
           aria-label="Tema seç"
-          className="fixed bottom-20 right-5 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-white shadow-float transition-transform hover:scale-105 md:bottom-6"
+          className="press focus-ring fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-5 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-white shadow-float hover:brightness-110 md:bottom-6"
         >
           <Palette size={22} />
         </button>
@@ -53,8 +56,10 @@ export default function ThemeFab() {
             return (
               <button
                 key={t.id}
+                type="button"
+                aria-pressed={selected}
                 onClick={() => setChildTheme(t.id)}
-                className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-colors ${
+                className={`press focus-ring flex flex-col items-center gap-2 rounded-xl border-2 p-3 ${
                   selected ? 'border-primary bg-surface-alt' : 'border-border hover:bg-surface-alt'
                 }`}
               >
@@ -77,18 +82,17 @@ export default function ThemeFab() {
           })}
         </div>
 
-        <label className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-surface-alt px-4 py-3">
-          <span className="text-body-sm font-semibold text-text-700">Bu düyməni gizlət</span>
-          <input
-            type="checkbox"
+        <div className="mt-5 rounded-xl bg-surface-alt px-4 py-3">
+          <Switch
+            label="Bu düyməni gizlət"
             checked={hidden}
-            onChange={(e) => {
-              setThemeButtonHidden(e.target.checked);
-              if (e.target.checked) setOpen(false);
+            onChange={(checked) => {
+              setThemeButtonHidden(checked);
+              if (checked) setOpen(false);
             }}
-            className="size-5 accent-primary"
+            className="flex-row-reverse justify-between [&_label]:font-semibold [&_label]:text-text-700"
           />
-        </label>
+        </div>
       </Modal>
     </>
   );

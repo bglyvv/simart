@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import LogoMark from './LogoMark';
 import ChildSwitcher from './ChildSwitcher';
+import MobileDrawer from './MobileDrawer';
 import navData from '../data/sidebarNav.json';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { Icon } from '../lib/icons';
@@ -14,7 +14,7 @@ import { unreadTotal, useChatInbox, type Viewer } from '../lib/chatService';
 // pill with a white icon/label, matching every desktop mockup in the PDF —
 // reversing the prior "premium minimal" pass's neutral-highlight treatment.
 const navItemBase =
-  'th-nav-item flex items-center gap-3 rounded-sm px-3 py-2.5 text-body font-medium text-text-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+  'th-nav-item flex items-center gap-3 rounded-sm px-3 py-2.5 text-body font-medium text-text-700 transition-colors focus-ring';
 const navItemActive = 'bg-nav-active text-white font-semibold';
 
 function NavIcon({ icon, isActive = false }: { icon: string; isActive?: boolean }) {
@@ -41,7 +41,7 @@ function useChildUnread(enabled: boolean): number {
 
 export function UnreadBadge({ count }: { count: number }) {
   return (
-    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-error px-1.5 text-[11px] font-bold text-white">
+    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-error px-1.5 text-[12px] font-bold text-white">
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -63,7 +63,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   });
 
   return (
-    <nav className="flex flex-col gap-1">
+    <nav data-tour="nav-menu" className="flex flex-col gap-1">
       {items.map((item) => (
         <NavLink
           key={item.key}
@@ -102,12 +102,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="h-8" />
 
-      <div className="scrollbar-thin flex-1 overflow-y-auto">
+      <div className="scrollbar-thin -m-1 flex-1 overflow-y-auto p-1">
         <NavLinks onNavigate={onNavigate} />
       </div>
 
       {multiChild && authedAsParent ? (
-        <div className="mt-4">
+        <div className="mt-4" data-tour="child-switcher">
           <ChildSwitcher />
         </div>
       ) : (
@@ -116,7 +116,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             <ThemeAvatar emoji={child?.avatar ?? '🐰'} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-text-900">{child?.name ?? navData.activeChild.name}</p>
+            <p className="truncate text-sm font-bold text-text-900">{child?.name ?? 'Uşaq'}</p>
             <p className="truncate text-xs text-text-500">{xp.toLocaleString('az-AZ')} XP · Aktiv Profil</p>
           </div>
         </div>
@@ -133,24 +133,9 @@ export default function Sidebar({ mobileOpen, onMobileClose }: { mobileOpen: boo
         <SidebarContent />
       </aside>
 
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div className="fixed inset-0 z-40 md:hidden" initial="closed" animate="open" exit="closed">
-            <motion.div
-              className="absolute inset-0 bg-text-900/40"
-              variants={{ open: { opacity: 1 }, closed: { opacity: 0 } }}
-              onClick={onMobileClose}
-            />
-            <motion.div
-              className="absolute inset-y-0 left-0 w-[85%] max-w-72"
-              variants={{ open: { x: 0 }, closed: { x: '-100%' } }}
-              transition={{ type: 'spring', stiffness: 360, damping: 36 }}
-            >
-              <SidebarContent onNavigate={onMobileClose} />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <MobileDrawer open={mobileOpen} onClose={onMobileClose}>
+        <SidebarContent onNavigate={onMobileClose} />
+      </MobileDrawer>
     </>
   );
 }

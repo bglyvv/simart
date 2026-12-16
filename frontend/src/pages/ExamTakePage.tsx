@@ -8,6 +8,8 @@ import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
 import ProgressBar from '../components/ui/ProgressBar';
 import XpBurst from '../components/ui/XpBurst';
 import ConnectionBanner from '../components/ui/ConnectionBanner';
@@ -323,6 +325,17 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
     };
   }, [watching, attemptId, token]);
 
+  // The exit warning is a modal: move focus into it (onto "İmtahana qayıt"
+  // when it's there) so a keyboard user lands on the way back, and keep Tab
+  // inside it (see onKeyDown on the overlay).
+  const warningRef = useRef<HTMLDivElement>(null);
+  const showWarning = watching && warning;
+  useEffect(() => {
+    if (!showWarning) return;
+    const box = warningRef.current;
+    (box?.querySelector<HTMLElement>('button') ?? box)?.focus();
+  }, [showWarning]);
+
   // Leave full screen once the exam is over.
   useEffect(() => {
     if (panel && result) leaveFullscreen();
@@ -380,7 +393,7 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
   const timerChip =
     secondsLeft != null && !result ? (
       <span
-        className={`flex items-center gap-2 rounded-full px-4 py-2 font-mono text-body font-bold ${
+        className={`flex items-center gap-2 rounded-full px-4 py-2 font-mono text-body font-bold tabular-nums ${
           secondsLeft <= 60 ? 'bg-error-tint text-error' : 'bg-surface-alt text-text-900'
         }`}
       >
@@ -403,19 +416,17 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
         {panel && <h1 className="font-display text-h3 font-semibold text-text-900">{title}</h1>}
         {!(panel && taking) && (
           <button
+            type="button"
             onClick={() => navigate(panel ? '/imtahan-paneli' : '/imtahanlar')}
-            className="flex items-center gap-2 self-start text-body-sm font-semibold text-text-700 hover:underline"
+            className="press -my-2 flex min-h-11 items-center gap-2 self-start text-body-sm font-semibold text-text-700 hover:underline"
           >
             <ArrowLeft size={15} /> İmtahanlar
           </button>
         )}
 
         {error && !attempt ? (
-          <Card padding="lg" className="flex flex-col items-center gap-4 text-center text-text-700">
-            <p>{error}</p>
-            <Button variant="outline" onClick={() => setReload((n) => n + 1)}>
-              Yenidən cəhd et
-            </Button>
+          <Card padding="lg">
+            <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />
           </Card>
         ) : result ? (
           <>
@@ -423,7 +434,7 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
               {result.status === 'graded' && result.resultsVisible ? (
                 <>
                   <CheckCircle2 size={44} className="text-success" />
-                  <p className="font-display text-h2 font-bold text-text-900">
+                  <p className="font-display text-h2 font-bold tabular-nums text-text-900">
                     {formatScore(result.score)} / {result.maxScore}
                   </p>
                   <p className="text-body text-text-700">
@@ -469,17 +480,17 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
                   onOpen={() => setReload((n) => n + 1)}
                 />
               )}
-              <Button onClick={begin} disabled={busy || info.status === 'upcoming'} size="lg">
+              <Button type="button" onClick={begin} loading={busy} disabled={info.status === 'upcoming'} size="lg">
                 {info.status === 'in_progress' ? 'Davam et' : 'Başla'} <ArrowRight size={18} />
               </Button>
             </Card>
           ) : (
-            <p className="text-body-sm text-text-500">Yüklənir...</p>
+            <LoadingState />
           )
         ) : q ? (
           <>
             <div className="flex items-center gap-3">
-              <span className="shrink-0 text-body-sm font-semibold text-text-700">
+              <span className="shrink-0 text-body-sm font-semibold tabular-nums text-text-700">
                 {index + 1} / {attempt.questions.length}
               </span>
               <ProgressBar percent={((index + 1) / attempt.questions.length) * 100} />
@@ -521,7 +532,8 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
                     rows={6}
                     maxLength={5000}
                     disabled={timeUp}
-                    className="w-full rounded-md border border-border bg-surface p-4 text-body text-text-900 outline-none focus:border-primary disabled:opacity-60"
+                    aria-label="Cavabın"
+                    className="w-full rounded-md border border-border bg-surface p-4 text-body text-text-900 outline-none transition-[border-color,box-shadow] duration-[140ms] ease-out placeholder:text-text-400 focus:border-primary focus:shadow-[var(--ring)] disabled:opacity-60"
                   />
                 ) : (
                   <div className="flex flex-col gap-2">
@@ -530,9 +542,12 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
                       return (
                         <button
                           key={o.id}
+                          type="button"
+                          role={q.type === 'single' ? 'radio' : 'checkbox'}
+                          aria-checked={selected}
                           onClick={() => pick(o.id)}
                           disabled={timeUp}
-                          className={`flex items-center gap-3 rounded-md border-2 p-4 text-left text-body transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                          className={`press focus-ring flex items-center gap-3 rounded-md border-2 p-4 text-left text-body transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                             selected ? 'border-primary bg-surface-alt font-semibold text-text-900' : 'border-border text-text-700 hover:border-text-400'
                           }`}
                         >
@@ -541,7 +556,7 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
                               selected ? 'border-primary bg-primary text-white' : 'border-border'
                             }`}
                           >
-                            {selected && '✓'}
+                            {selected && <Check size={14} strokeWidth={3} aria-hidden />}
                           </span>
                           {o.text}
                         </button>
@@ -552,16 +567,18 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
               </Card>
             </motion.div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button variant="outline" onClick={() => setIndex((i) => i - 1)} disabled={index === 0}>
+              <Button type="button" variant="outline" onClick={() => setIndex((i) => i - 1)} disabled={index === 0}>
                 <ArrowLeft size={16} /> Əvvəlki
               </Button>
               <div className="flex flex-wrap justify-center gap-1.5">
                 {attempt.questions.map((x, i) => (
                   <button
                     key={x.id}
+                    type="button"
                     onClick={() => setIndex(i)}
                     aria-label={`Sual ${i + 1}`}
-                    className={`size-8 rounded-full text-caption font-bold ${
+                    aria-current={i === index ? 'step' : undefined}
+                    className={`press size-9 rounded-full text-caption font-bold tabular-nums ${
                       i === index ? 'bg-primary text-white' : answered(x.id) ? 'bg-success-tint text-success' : 'bg-surface-alt text-text-500'
                     }`}
                   >
@@ -570,12 +587,12 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
                 ))}
               </div>
               {index < attempt.questions.length - 1 ? (
-                <Button onClick={() => setIndex((i) => i + 1)}>
+                <Button type="button" onClick={() => setIndex((i) => i + 1)}>
                   Növbəti <ArrowRight size={16} />
                 </Button>
               ) : (
-                <Button variant="success" onClick={() => setConfirming(true)} disabled={busy || pendingSubmit}>
-                  {pendingSubmit ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Təhvil ver
+                <Button type="button" variant="success" onClick={() => setConfirming(true)} disabled={busy} loading={pendingSubmit}>
+                  <Send size={16} /> Təhvil ver
                 </Button>
               )}
             </div>
@@ -589,20 +606,32 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
           Təhvil verəndən sonra cavabları dəyişmək olmaz.
         </p>
         <div className="mt-6 flex justify-end gap-3">
-          <Button variant="outline" onClick={() => setConfirming(false)}>
+          <Button type="button" variant="outline" onClick={() => setConfirming(false)} disabled={busy}>
             Geri qayıt
           </Button>
-          <Button variant="success" onClick={() => void submit()} disabled={busy}>
+          <Button type="button" variant="success" onClick={() => void submit()} loading={busy}>
             Təhvil ver
           </Button>
         </div>
       </Modal>
 
-      {watching && warning && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-navy-950/90 p-6 text-center backdrop-blur-sm" role="alertdialog" aria-modal="true">
-          <div className="flex max-w-md flex-col items-center gap-4 rounded-2xl bg-surface p-8 shadow-float">
-            <ShieldAlert size={48} className="text-error" />
-            <h2 className="font-display text-h3 font-semibold text-text-900">
+      {showWarning && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-navy-950/90 p-6 text-center backdrop-blur-sm"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="exam-exit-title"
+          onKeyDown={(e) => {
+            // One control at most inside: Tab never leaves the warning.
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              warningRef.current?.querySelector<HTMLElement>('button')?.focus();
+            }
+          }}
+        >
+          <div ref={warningRef} tabIndex={-1} className="flex max-w-md flex-col items-center gap-4 rounded-2xl bg-surface p-8 shadow-float outline-none">
+            <ShieldAlert size={48} className="text-error" aria-hidden />
+            <h2 id="exam-exit-title" className="font-display text-h3 font-semibold text-text-900">
               İmtahan ekranından çıxdın ({violations}/{VIOLATION_LIMIT})
             </h2>
             <p className="text-body text-text-700">
@@ -613,6 +642,7 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
             </p>
             {violations < VIOLATION_LIMIT && (
               <Button
+                type="button"
                 size="lg"
                 onClick={() => {
                   enterFullscreen();

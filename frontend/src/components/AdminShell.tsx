@@ -19,7 +19,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const closeMobileMenu = useUiStore((s) => s.closeMobileMenu);
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-bg md:h-screen md:overflow-hidden">
+    <div className="flex min-h-dvh w-full flex-col bg-bg md:h-dvh md:overflow-hidden">
       <BetaBanner />
       <div className="flex w-full flex-1 md:min-h-0">
         <AdminSidebar mobileOpen={mobileOpen} onMobileClose={closeMobileMenu} />

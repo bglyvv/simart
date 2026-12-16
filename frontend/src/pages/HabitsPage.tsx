@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
 import { Check, Settings as SettingsIcon, Plus, Sparkles, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
@@ -9,6 +8,12 @@ import ProgressBar from '../components/ui/ProgressBar';
 import IconTile from '../components/ui/IconTile';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
+import Input from '../components/ui/Input';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
+import EmptyState from '../components/ui/EmptyState';
+import { initialsOf } from '../components/ui/initials';
+import { isOffline } from '../lib/net';
 import XpBurst, { type XpBurstItem } from '../components/ui/XpBurst';
 import { Icon } from '../lib/icons';
 import ThemeArt from '../components/illustrations/ThemeArt';
@@ -104,7 +109,9 @@ export default function HabitsPage() {
   // static xpValue (which the streak bonus can push above).
   const [completedXp, setCompletedXp] = useState<Record<string, number>>({});
   const [loadError, setLoadError] = useState(false);
-  const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
+  // Rows whose save is still in flight. The row has already flipped on screen
+  // (optimistic); a second tap on the same row waits until the first answer.
+  const pendingRef = useRef<Set<string>>(new Set());
   // "Həftəlik Seriya" — was entirely static mock data before, even in backend
   // mode. Null until the first fetch resolves; stays null for the mock path,
   // which keeps using habitsData.weeklyStreak/useAppStore.streakDays below.
@@ -238,50 +245,72 @@ export default function HabitsPage() {
   const prevThreshold = currentTierIdx > 0 ? LEAGUE_TIERS[currentTierIdx - 1].threshold : 0;
   const progressPercent = ((xp - prevThreshold) / (nextTier.threshold - prevThreshold)) * 100;
 
+  // Optimistic: the row flips (and XP moves) the moment it's tapped, then the
+  // server is asked. If saving fails, everything is put back and an
+  // Azerbaijani toast says so. The completion toast and the "+N XP" burst wait
+  // for the server, since the real amount can include a streak bonus.
   async function handleToggle(row: HabitRow) {
     if (useBackend) {
-      if (!parent || !child?.childId || pendingTaskId) return;
+      if (!parent || !child?.childId || pendingRef.current.has(row.id)) return;
+      const childId = child.childId;
       const wasDone = row.done;
-      setPendingTaskId(row.id);
-      try {
-        if (wasDone) {
-          await uncompleteHabitTask(child.childId, row.id, today, parent.token);
-          setCompletedTaskIds((prev) => {
-            const next = new Set(prev);
-            next.delete(row.id);
-            return next;
-          });
-          const awarded = completedXp[row.id] ?? row.xpValue;
-          addXp(-awarded);
-          setCompletedXp((prev) => {
-            const next = { ...prev };
-            delete next[row.id];
-            return next;
-          });
+      pendingRef.current.add(row.id);
+      if (wasDone) {
+        const awarded = completedXp[row.id] ?? row.xpValue;
+        setCompletedTaskIds((prev) => {
+          const next = new Set(prev);
+          next.delete(row.id);
+          return next;
+        });
+        setCompletedXp((prev) => {
+          const next = { ...prev };
+          delete next[row.id];
+          return next;
+        });
+        addXp(-awarded);
+        try {
+          await uncompleteHabitTask(childId, row.id, today, parent.token);
           refreshStreak();
-        } else {
-          const result = await completeHabitTask(child.childId, row.id, today, parent.token);
+        } catch (err) {
           setCompletedTaskIds((prev) => new Set(prev).add(row.id));
-          setCompletedXp((prev) => ({ ...prev, [row.id]: result.xpAwarded }));
-          addXp(result.xpAwarded);
-          celebrate();
-          const bonusNote = result.bonusXp > 0 ? `🔥 ${result.streakDays} gün seriya +${result.bonusXp} XP` : undefined;
-          fireXpBurst(result.xpAwarded, bonusNote);
-          toast.success(
-            result.bonusXp > 0
-              ? `${row.title} tamamlandı! +${result.xpAwarded} XP (${result.streakDays} günlük seriya bonusu!)`
-              : `${row.title} tamamlandı! +${result.xpAwarded} XP`,
-          );
-          addActivity({
-            type: 'habit_completed',
-            text: `${child?.name ?? 'Uşaq'}: "${row.title}" tamamlandı (+${result.xpAwarded} XP)`,
-          });
-          refreshStreak();
+          setCompletedXp((prev) => ({ ...prev, [row.id]: awarded }));
+          addXp(awarded);
+          toast.error(isOffline(err) ? (err as Error).message : 'Dəyişiklik yadda saxlanılmadı. Yenidən cəhd et.');
+        } finally {
+          pendingRef.current.delete(row.id);
         }
+        return;
+      }
+
+      setCompletedTaskIds((prev) => new Set(prev).add(row.id));
+      addXp(row.xpValue);
+      celebrate();
+      try {
+        const result = await completeHabitTask(childId, row.id, today, parent.token);
+        setCompletedXp((prev) => ({ ...prev, [row.id]: result.xpAwarded }));
+        if (result.xpAwarded !== row.xpValue) addXp(result.xpAwarded - row.xpValue);
+        const bonusNote = result.bonusXp > 0 ? `🔥 ${result.streakDays} gün seriya +${result.bonusXp} XP` : undefined;
+        fireXpBurst(result.xpAwarded, bonusNote);
+        toast.success(
+          result.bonusXp > 0
+            ? `${row.title} tamamlandı! +${result.xpAwarded} XP (${result.streakDays} günlük seriya bonusu!)`
+            : `${row.title} tamamlandı! +${result.xpAwarded} XP`,
+        );
+        addActivity({
+          type: 'habit_completed',
+          text: `${child?.name ?? 'Uşaq'}: "${row.title}" tamamlandı (+${result.xpAwarded} XP)`,
+        });
+        refreshStreak();
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'Əməliyyat uğursuz oldu.');
+        setCompletedTaskIds((prev) => {
+          const next = new Set(prev);
+          next.delete(row.id);
+          return next;
+        });
+        addXp(-row.xpValue);
+        toast.error(isOffline(err) ? (err as Error).message : 'Tapşırıq yadda saxlanılmadı. Yenidən cəhd et.');
       } finally {
-        setPendingTaskId(null);
+        pendingRef.current.delete(row.id);
       }
       return;
     }
@@ -299,14 +328,14 @@ export default function HabitsPage() {
     <AppShell>
       <Topbar
         title={habitsData.topbar.title}
-        subtitle={`${child?.name ?? 'Uşaq'} üçün bugünkü tapşırıq matrisi`}
+        subtitle={habitsData.topbar.subtitle.replace('{name}', child?.name ?? 'Uşaq')}
         onMenuClick={openMenu}
         actions={
           <>
-            <XpPill>⭐ {xp.toLocaleString('az-AZ')} XP</XpPill>
+            <XpPill><span className="tabular-nums">⭐ {xp.toLocaleString('az-AZ')} XP</span></XpPill>
             <NotificationBell />
-            <IconButton onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
-            <AvatarButton initials={child?.name?.slice(0, 2).toUpperCase() ?? 'KB'} />
+            <IconButton label="Tənzimləmələr" onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
+            <AvatarButton initials={child ? initialsOf(child.name) : undefined} />
           </>
         }
       />
@@ -332,7 +361,7 @@ export default function HabitsPage() {
             <Card className="th-dark-card bg-primary text-white" padding="lg">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-h4 font-semibold">Bugünkü Tərəqqi</h3>
-                <span className="text-body-sm font-bold text-white/80">{todayDone} / {todayTotal}</span>
+                <span className="text-body-sm font-bold tabular-nums text-white/80">{todayDone} / {todayTotal}</span>
               </div>
               <div className="mt-4">
                 <ProgressBar
@@ -351,29 +380,31 @@ export default function HabitsPage() {
             </div>
 
             {useBackend && authedAsParent && parent?.familyId && child?.childId && (
+              <div data-tour="habits-new">
               <NewHabitCard
                 familyId={parent.familyId}
                 token={parent.token}
                 activeChildId={child.childId}
                 onCreated={loadFromBackend}
               />
+              </div>
             )}
 
             {useBackend && !categories && !loadError && (
-              <Card padding="lg"><p className="text-body-sm text-text-400">Yüklənir...</p></Card>
+              <Card padding="lg"><LoadingState inline /></Card>
             )}
             {useBackend && loadError && (
               <Card padding="lg">
-                <p className="text-body-sm text-error">Vərdişlər yüklənmədi — backend işə düşübmü?</p>
+                <ErrorState inline message="Vərdişlər yüklənmədi." onRetry={loadFromBackend} />
               </Card>
             )}
             {useBackend && categories && categories.length === 0 && (
               <Card padding="lg">
-                <p className="text-body-sm text-text-400">Hələ heç bir vərdiş kateqoriyası yoxdur.</p>
+                <EmptyState compact title="Hələ heç bir vərdiş kateqoriyası yoxdur." />
               </Card>
             )}
 
-            {groups.map((group) => {
+            {groups.map((group, groupIndex) => {
               const doneInCat = group.rows.filter((r) => r.done).length;
               return (
                 <Card key={group.key} padding="lg">
@@ -383,17 +414,18 @@ export default function HabitsPage() {
                       <h3 className="font-display text-h4 font-semibold text-text-900">{group.title}</h3>
                     </div>
                     <span className="text-body-sm font-bold text-text-500">
-                      {doneInCat} / {group.rows.length} tamamlandı
+                      <span className="tabular-nums">{doneInCat} / {group.rows.length}</span> tamamlandı
                     </span>
                   </div>
                   <div className="flex flex-col gap-2">
-                    {group.rows.map((row) => (
-                      <motion.button
+                    {group.rows.map((row, rowIndex) => (
+                      <button
                         key={row.id}
-                        whileTap={{ scale: 0.99 }}
-                        disabled={pendingTaskId === row.id}
+                        data-tour={groupIndex === 0 && rowIndex === 0 ? 'habits-first-task' : undefined}
+                        type="button"
+                        aria-pressed={row.done}
                         onClick={() => handleToggle(row)}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors disabled:opacity-60 ${
+                        className={`press flex items-center gap-3 rounded-xl px-3 py-3 text-left ${
                           row.done ? 'bg-success-tint' : 'hover:bg-surface-alt'
                         }`}
                       >
@@ -408,12 +440,12 @@ export default function HabitsPage() {
                           <span className={`block text-body font-semibold ${row.done ? 'text-text-500 line-through' : 'text-text-900'}`}>
                             {row.title}
                           </span>
-                          {row.note && <span className="block text-caption text-text-400">{row.note}</span>}
+                          {row.note && <span className="block text-caption text-text-500">{row.note}</span>}
                         </span>
-                        <span className={`text-body-sm font-bold ${row.done ? 'text-success' : 'text-text-400'}`}>
+                        <span className={`shrink-0 text-body-sm font-bold tabular-nums ${row.done ? 'text-success' : 'text-text-500'}`}>
                           +{row.xpValue} XP
                         </span>
-                      </motion.button>
+                      </button>
                     ))}
                   </div>
                 </Card>
@@ -445,7 +477,7 @@ export default function HabitsPage() {
                       {d.state === 'today' && <Clock size={13} />}
                       {d.state === 'missed' && <X size={13} />}
                     </div>
-                    <span className="text-[11px] text-text-400">{d.label}</span>
+                    <span className="text-caption text-text-500">{d.label}</span>
                   </div>
                 ))}
               </div>
@@ -459,7 +491,7 @@ export default function HabitsPage() {
                   <Icon name="star" size={20} />
                 </span>
                 <div>
-                  <p className="font-display text-h4 font-semibold">{xp.toLocaleString('az-AZ')} XP</p>
+                  <p className="font-display text-h4 font-semibold tabular-nums">{xp.toLocaleString('az-AZ')} XP</p>
                   <p className="text-body-sm text-white/75">Növbəti: {nextTier.threshold.toLocaleString('az-AZ')} XP</p>
                 </div>
               </div>
@@ -520,7 +552,7 @@ function StatTile({
         <IconTile icon={<Icon name={icon} size={16} />} tint={tint} size="sm" className="th-stat-icon" />
       )}
       <div>
-        <p className="font-display text-h4 font-semibold text-text-900">{value}</p>
+        <p className="font-display text-h4 font-semibold tabular-nums text-text-900">{value}</p>
         <p className="text-caption text-text-500">{label}</p>
       </div>
     </Card>
@@ -611,7 +643,7 @@ function NewHabitCard({
       load();
       onCreated();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Vərdiş əlavə edilə bilmədi.');
+      toast.error(isOffline(err) ? (err as Error).message : 'Vərdiş əlavə edilə bilmədi.');
     } finally {
       setSubmitting(false);
     }
@@ -629,7 +661,7 @@ function NewHabitCard({
     <Card padding="lg">
       <div className="mb-1 flex items-center justify-between">
         <h3 className="font-display font-semibold text-text-900">Yeni Vərdiş</h3>
-        <span className="text-caption font-bold text-text-400">{customCount} / {MAX_FAMILY_TASKS}</span>
+        <span className="text-caption font-bold tabular-nums text-text-500">{customCount} / {MAX_FAMILY_TASKS}</span>
       </div>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <label>
@@ -642,31 +674,37 @@ function NewHabitCard({
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">BAŞLIQ</span>
-          <input
+          <Input
+            variant="bold"
+            size="sm"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Otağı yığışdırmaq"
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-primary"
           />
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">QEYD (OPSİONAL)</span>
-          <input
+          <Input
+            variant="bold"
+            size="sm"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Qeyd"
-            className="h-11 w-full rounded-xl border-2 border-border bg-surface px-4 text-body-sm text-text-900 outline-none focus:border-primary"
           />
         </label>
         <label>
           <span className="mb-1.5 block text-caption font-bold text-text-700">XP (maks. {MAX_TASK_XP})</span>
-          <input
+          <Input
+            variant="bold"
+            size="sm"
+            fullWidth={false}
             value={xpValue}
             onChange={(e) => setXpValue(e.target.value)}
             type="number"
+            inputMode="numeric"
             min={1}
             max={MAX_TASK_XP}
-            className="h-11 w-28 rounded-xl border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-primary"
+            className="w-28"
           />
         </label>
         {allChildren.length > 1 && (
@@ -694,8 +732,8 @@ function NewHabitCard({
           </fieldset>
         )}
         <div className="flex gap-2">
-          <Button type="submit" size="sm" variant="success" disabled={submitting}>
-            {submitting ? 'Yaradılır...' : <><Sparkles size={14} /> Yarat</>}
+          <Button type="submit" size="sm" variant="success" loading={submitting}>
+            <Sparkles size={14} /> Yarat
           </Button>
           <Button type="button" onClick={() => setOpen(false)} variant="ghost" size="sm">
             Ləğv et

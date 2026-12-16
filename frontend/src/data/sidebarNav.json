@@ -16,10 +16,5 @@
     { "key": "wallet", "icon": "wallet", "label": "Cüzdan", "path": "/cüzdan" },
     { "key": "notifications", "icon": "bell", "label": "Bildirişlər", "path": "/bildirişlər" },
     { "key": "settings", "icon": "gear", "label": "Tənzimləmələr", "path": "/tənzimləmələr" }
-  ],
-  "activeChild": {
-    "name": "Farid Bağıyev",
-    "avatarEmoji": "🐰",
-    "meta": "6 yaş · Aktiv Profil"
-  }
+  ]
 }

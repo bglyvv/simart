@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarClock, ChevronRight, Clock, Hourglass, Trophy } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar from '../components/Topbar';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
+import { isOffline } from '../lib/net';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import IconTile from '../components/ui/IconTile';
@@ -42,7 +45,7 @@ export default function ExamsPage() {
         setExams(list);
         setReceivedAt(Date.now());
       })
-      .catch((err) => !cancelled && setError(err.message));
+      .catch((err) => !cancelled && setError(isOffline(err) ? err.message : 'İmtahanlar yüklənmədi.'));
     return () => {
       cancelled = true;
     };
@@ -57,11 +60,17 @@ export default function ExamsPage() {
             İmtahanlar qeydiyyatdan keçmiş uşaq profili üçündür. Valideyn hesabı ilə daxil olun.
           </Card>
         ) : error ? (
-          <Card padding="lg" className="text-center text-body text-text-700">
-            İmtahanlar yüklənmədi. {error}
+          <Card padding="lg">
+            <ErrorState
+              message={error}
+              onRetry={() => {
+                setError('');
+                setReload((n) => n + 1);
+              }}
+            />
           </Card>
         ) : exams === null ? (
-          <p className="text-body-sm text-text-500">Yüklənir...</p>
+          <LoadingState />
         ) : exams.length === 0 ? (
           <Card padding="lg" className="flex flex-col items-center gap-3 text-center">
             <IconTile icon={<Icon name="exam" size={24} />} tint="purple-100" size="lg" />
@@ -83,9 +92,10 @@ export default function ExamsPage() {
                     return (
                       <button
                         key={e.assignmentId}
+                        type="button"
                         onClick={() => !locked && navigate(`/imtahanlar/${e.assignmentId}`)}
                         disabled={locked}
-                        className={`text-left disabled:cursor-not-allowed ${e.status === 'expired' ? 'disabled:opacity-60' : ''}`}
+                        className={`press rounded-md text-left disabled:cursor-not-allowed ${e.status === 'expired' ? 'disabled:opacity-60' : ''}`}
                       >
                         <Card padding="md" className="flex items-center gap-4 transition-shadow hover:shadow-float">
                           <IconTile icon={<Icon name={e.status === 'graded' ? 'trophy' : 'exam'} size={20} />} tint={e.status === 'graded' ? 'amber-100' : 'purple-100'} size="md" />
@@ -119,7 +129,7 @@ export default function ExamsPage() {
                               )}
                               {e.status === 'graded' && e.resultsVisible && (
                                 <span className="flex items-center gap-1 font-semibold text-text-900">
-                                  <Trophy size={12} /> {formatScore(e.score)} / {e.maxScore} · +{e.xpAwarded} XP
+                                  <Trophy size={12} /> <span className="tabular-nums">{formatScore(e.score)} / {e.maxScore} · +{e.xpAwarded} XP</span>
                                 </span>
                               )}
                               {e.status === 'pending_review' && (
@@ -134,7 +144,7 @@ export default function ExamsPage() {
                               )}
                             </p>
                           </div>
-                          {!locked && <ChevronRight size={18} className="shrink-0 text-text-400" />}
+                          {!locked && <ChevronRight size={18} aria-hidden className="shrink-0 text-text-400" />}
                         </Card>
                       </button>
                     );

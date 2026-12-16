@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import Textarea from '../components/ui/Textarea';
+import Input from '../components/ui/Input';
+import LoadingState from '../components/ui/LoadingState';
+import ErrorState from '../components/ui/ErrorState';
+import { isOffline } from '../lib/net';
 import { toast } from 'sonner';
 import { Heart, MessageCircle, ChevronDown, Send, Plus, Check, Settings as SettingsIcon } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
@@ -128,7 +133,7 @@ export default function SocialPage() {
           p.id === post.id ? { ...p, likedByMe: wasLiked, likeCount: post.likeCount } : p,
         ) ?? rows,
       );
-      toast.error(err instanceof Error ? err.message : 'Bəyənmə göndərilə bilmədi.');
+      toast.error(isOffline(err) ? (err as Error).message : 'Bəyənmə göndərilə bilmədi.');
     }
   }
 
@@ -141,7 +146,7 @@ export default function SocialPage() {
     } catch (err) {
       // Never claim it's approved if the call actually failed.
       setPosts((rows) => rows?.map((p) => (p.id === post.id ? { ...p, approvalStatus: previous } : p)) ?? rows);
-      toast.error(err instanceof Error ? err.message : 'Təsdiqlənə bilmədi.');
+      toast.error(isOffline(err) ? (err as Error).message : 'Təsdiqlənə bilmədi.');
     }
   }
 
@@ -161,7 +166,7 @@ export default function SocialPage() {
       setComposing(false);
       toast.success('Paylaşım dərc edildi!');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Paylaşım göndərilə bilmədi.');
+      toast.error(isOffline(err) ? (err as Error).message : 'Paylaşım göndərilə bilmədi.');
     } finally {
       setPosting(false);
     }
@@ -175,9 +180,9 @@ export default function SocialPage() {
         onMenuClick={openMenu}
         actions={
           <>
-            <XpPill>⭐ {xp.toLocaleString('az-AZ')} XP</XpPill>
+            <XpPill><span className="tabular-nums">⭐ {xp.toLocaleString('az-AZ')} XP</span></XpPill>
             <NotificationBell />
-            <IconButton onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
+            <IconButton label="Tənzimləmələr" onClick={() => navigate('/tənzimləmələr')}><SettingsIcon size={17} /></IconButton>
             <AvatarButton />
           </>
         }
@@ -206,26 +211,30 @@ export default function SocialPage() {
                 HabitsPage's create-habit card and Sosial's own approve action
                 going the other way. */}
             {useBackend && !authedAsParent && (
-              <Card padding="lg">
+              <Card padding="lg" data-tour="social-actions">
                 {!composing ? (
                   <Button variant="secondary" size="sm" onClick={() => setComposing(true)}>
                     <Plus size={15} /> Yeni Paylaşım
                   </Button>
                 ) : (
                   <div className="flex flex-col gap-3">
-                    <textarea
+                    <Textarea
+                      variant="bold"
+                      size="sm"
                       value={caption}
                       onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION_LENGTH))}
                       placeholder="Bu gün nə etdin? (real ad və ya yer yazma)"
+                      aria-label="Paylaşım mətni"
                       rows={3}
-                      className="w-full resize-none rounded-xl border-2 border-border bg-surface px-4 py-3 text-body-sm text-text-900 outline-none focus:border-primary"
                     />
                     <div className="flex items-center justify-between">
-                      <span className="text-caption text-text-400">{caption.length} / {MAX_CAPTION_LENGTH}</span>
+                      <span className="text-caption tabular-nums text-text-500">{caption.length} / {MAX_CAPTION_LENGTH}</span>
                       <div className="flex gap-1.5">
                         <button
+                          type="button"
+                          aria-pressed={mediaEmoji === null}
                           onClick={() => setMediaEmoji(null)}
-                          className={`flex size-8 items-center justify-center rounded-lg border-2 text-sm ${mediaEmoji === null ? 'border-primary bg-surface-alt' : 'border-border-soft'}`}
+                          className={`press flex size-9 items-center justify-center rounded-lg border-2 text-sm ${mediaEmoji === null ? 'border-primary bg-surface-alt' : 'border-border-soft'}`}
                           aria-label="Şəkilsiz"
                         >
                           ∅
@@ -233,8 +242,10 @@ export default function SocialPage() {
                         {MEDIA_EMOJI_OPTIONS.map((emoji) => (
                           <button
                             key={emoji}
+                            type="button"
+                            aria-pressed={mediaEmoji === emoji}
                             onClick={() => setMediaEmoji(emoji)}
-                            className={`flex size-8 items-center justify-center rounded-lg border-2 text-base ${mediaEmoji === emoji ? 'border-primary bg-surface-alt' : 'border-border-soft'}`}
+                            className={`press flex size-9 items-center justify-center rounded-lg border-2 text-base ${mediaEmoji === emoji ? 'border-primary bg-surface-alt' : 'border-border-soft'}`}
                           >
                             {emoji}
                           </button>
@@ -242,8 +253,8 @@ export default function SocialPage() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" variant="success" disabled={posting} onClick={handleSubmitPost}>
-                        {posting ? 'Göndərilir...' : <><Send size={14} /> Paylaş</>}
+                      <Button type="button" size="sm" variant="success" loading={posting} onClick={handleSubmitPost}>
+                        <Send size={14} /> Paylaş
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setComposing(false)}>Ləğv et</Button>
                     </div>
@@ -252,20 +263,18 @@ export default function SocialPage() {
               </Card>
             )}
 
-            {useBackend && posts === null && !loadError && (
-              <p className="text-body-sm text-text-400">Yüklənir...</p>
-            )}
-            {useBackend && loadError && (
-              <p className="text-body-sm text-error">Sosial lenta yüklənmədi — backend işə düşübmü?</p>
-            )}
+            {useBackend && posts === null && !loadError && <LoadingState inline />}
+            {useBackend && loadError && <ErrorState inline message="Sosial lenta yüklənmədi." />}
 
             {useBackend && authedAsParent && posts !== null && (
               <div className="flex gap-2">
                 {(Object.keys(STATUS_FILTER_LABEL) as StatusFilter[]).map((f) => (
                   <button
                     key={f}
+                    type="button"
+                    aria-pressed={statusFilter === f}
                     onClick={() => setStatusFilter(f)}
-                    className={`rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors ${
+                    className={`press rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors ${
                       statusFilter === f ? 'border-primary bg-primary text-white' : 'border-border text-text-700 hover:bg-surface-alt'
                     }`}
                   >
@@ -276,11 +285,10 @@ export default function SocialPage() {
             )}
 
             {useBackend
-              ? filteredPosts.map((post, i) => (
+              ? filteredPosts.map((post) => (
                   <PostCard
                     key={post.id}
                     post={post}
-                    index={i}
                     canApprove={authedAsParent && ownChildIds.has(post.childId)}
                     onToggleLike={() => handleToggleLike(post)}
                     onApprove={() => handleApprove(post)}
@@ -293,21 +301,20 @@ export default function SocialPage() {
                     token={parent!.token}
                   />
                 ))
-              : data.posts.map((post, i) => {
+              : data.posts.map((post, postIndex) => {
                   const liked = !!likedPosts[post.handle];
                   const likeCount = post.likes + (liked ? 1 : 0);
                   const mediaStyle = post.mediaFrom
                     ? { backgroundImage: `linear-gradient(135deg, ${post.mediaFrom}, ${post.mediaTo})` }
                     : { backgroundColor: post.mediaColor };
                   return (
-                    <motion.div key={post.handle} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                      <Card padding="lg">
+                      <Card key={post.handle} padding="lg">
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-3">
                             <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-lg"><ThemeAvatar emoji={post.avatarEmoji} /></span>
                             <div className="min-w-0">
                               <p className="truncate font-bold text-text-900">{post.handle}</p>
-                              <p className="text-caption text-text-400">{post.timeAgo}</p>
+                              <p className="text-caption text-text-500">{post.timeAgo}</p>
                             </div>
                           </div>
                           <Badge tone="blue">✓ VALİDEYN TƏSDİQLƏDİ</Badge>
@@ -319,20 +326,21 @@ export default function SocialPage() {
 
                         <p className="mt-3 text-body text-text-700">{post.caption}</p>
 
-                        <div className="mt-3 flex items-center gap-4">
+                        <div className="mt-3 flex items-center gap-4" data-tour={postIndex === 0 ? 'social-actions' : undefined}>
                           <motion.button
-                            whileTap={{ scale: 0.85 }}
+                            type="button"
+                            aria-pressed={liked}
+                            whileTap={{ scale: 0.92 }}
                             onClick={() => toggleLike(post.handle)}
-                            className={`flex items-center gap-1.5 text-body-sm font-bold transition-colors ${liked ? 'text-error' : 'text-text-500'}`}
+                            className={`-mx-2 flex min-h-11 items-center gap-1.5 rounded-full px-2 text-body-sm font-bold transition-colors ${liked ? 'text-error' : 'text-text-500'}`}
                           >
-                            <Heart size={16} fill={liked ? 'currentColor' : 'none'} /> {likeCount} Bəyənmə
+                            <Heart size={16} fill={liked ? 'currentColor' : 'none'} /> <span className="tabular-nums">{likeCount}</span> Bəyənmə
                           </motion.button>
                           <span className="flex items-center gap-1.5 text-body-sm font-bold text-text-500">
                             <MessageCircle size={16} /> {post.comments} Şərh
                           </span>
                         </div>
                       </Card>
-                    </motion.div>
                   );
                 })}
           </div>
@@ -355,7 +363,7 @@ export default function SocialPage() {
 
               <Card padding="lg">
                 <h3 className="font-display font-semibold text-text-900">{data.leaderboard.title}</h3>
-                <p className="mb-4 mt-1 text-caption text-text-400">{data.leaderboard.note}</p>
+                <p className="mb-4 mt-1 text-caption text-text-500">{data.leaderboard.note}</p>
                 <div className="flex flex-col gap-3">
                   {(useBackend ? leaderboard ?? [] : null)?.map((row, i) => (
                     <div key={row.childId} className="flex items-center gap-3">
@@ -366,7 +374,7 @@ export default function SocialPage() {
                         <ThemeAvatar emoji={row.avatarEmoji} />
                       </span>
                       <span className="min-w-0 flex-1 truncate text-body-sm font-bold text-text-900">{row.handle}</span>
-                      <span className="shrink-0 text-body-sm font-bold text-sand-text">{row.totalXp} XP</span>
+                      <span className="shrink-0 text-body-sm font-bold tabular-nums text-sand-text">{row.totalXp} XP</span>
                     </div>
                   ))}
                   {!useBackend &&
@@ -398,7 +406,6 @@ export default function SocialPage() {
 
 function PostCard({
   post,
-  index,
   canApprove,
   onToggleLike,
   onApprove,
@@ -407,7 +414,6 @@ function PostCard({
   token,
 }: {
   post: SocialPost;
-  index: number;
   canApprove: boolean;
   onToggleLike: () => void;
   onApprove: () => void;
@@ -450,14 +456,13 @@ function PostCard({
       setCommentDraft('');
       onCommentAdded();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Şərh göndərilə bilmədi.');
+      toast.error(isOffline(err) ? (err as Error).message : 'Şərh göndərilə bilmədi.');
     } finally {
       setSubmittingComment(false);
     }
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}>
       <Card padding="lg">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
@@ -469,8 +474,8 @@ function PostCard({
           {post.approvalStatus === 'approved' ? (
             <Badge tone="green">✓ Təsdiqləndi</Badge>
           ) : canApprove ? (
-            <Button size="sm" variant="secondary" disabled={approving} onClick={handleApproveClick}>
-              <Check size={13} /> {approving ? 'Təsdiqlənir...' : 'Təsdiqlə'}
+            <Button type="button" size="sm" variant="secondary" loading={approving} onClick={handleApproveClick}>
+              <Check size={13} /> Təsdiqlə
             </Button>
           ) : (
             <Badge tone="amber">Təsdiq Gözlənilir</Badge>
@@ -487,24 +492,28 @@ function PostCard({
 
         <div className="mt-3 flex items-center gap-4">
           <motion.button
-            whileTap={{ scale: 0.85 }}
+            type="button"
+            aria-pressed={post.likedByMe}
+            whileTap={{ scale: 0.92 }}
             onClick={onToggleLike}
-            className={`flex items-center gap-1.5 text-body-sm font-bold transition-colors ${post.likedByMe ? 'text-error' : 'text-text-500'}`}
+            className={`-mx-2 flex min-h-11 items-center gap-1.5 rounded-full px-2 text-body-sm font-bold transition-colors ${post.likedByMe ? 'text-error' : 'text-text-500'}`}
           >
-            <Heart size={16} fill={post.likedByMe ? 'currentColor' : 'none'} /> {post.likeCount} Bəyənmə
+            <Heart size={16} fill={post.likedByMe ? 'currentColor' : 'none'} /> <span className="tabular-nums">{post.likeCount}</span> Bəyənmə
           </motion.button>
           <button
+            type="button"
+            aria-expanded={expanded}
             onClick={toggleExpanded}
-            className="flex items-center gap-1.5 text-body-sm font-bold text-text-500"
+            className="press flex min-h-11 items-center gap-1.5 rounded-full px-2 text-body-sm font-bold text-text-500 hover:text-text-900"
           >
-            <MessageCircle size={16} /> {post.commentCount} Şərh
+            <MessageCircle size={16} /> <span className="tabular-nums">{post.commentCount}</span> Şərh
             <ChevronDown size={14} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
         </div>
 
         {expanded && (
           <div className="mt-4 flex flex-col gap-3 border-t border-border-soft pt-4">
-            {comments === null && <p className="text-caption text-text-400">Yüklənir...</p>}
+            {comments === null && <LoadingState inline />}
             {comments?.map((c) => (
               <div key={c.id} className="flex items-start gap-2.5">
                 <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-sm"><ThemeAvatar emoji={c.avatarEmoji} /></span>
@@ -514,30 +523,34 @@ function PostCard({
                 </div>
               </div>
             ))}
-            {comments?.length === 0 && <p className="text-caption text-text-400">Hələ şərh yoxdur.</p>}
+            {comments?.length === 0 && <p className="text-caption text-text-500">Hələ şərh yoxdur.</p>}
             <div className="flex gap-2">
-              <input
+              <Input
+                variant="bold"
+                size="sm"
+                fullWidth={false}
                 value={commentDraft}
                 onChange={(e) => setCommentDraft(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && submitComment()}
                 placeholder="Şərh yaz..."
-                className="h-10 flex-1 rounded-lg border-2 border-border bg-surface px-3 text-body-sm text-text-900 outline-none focus:border-primary"
+                aria-label="Şərh"
+                enterKeyHint="send"
+                className="min-w-0 flex-1"
               />
-              <Button size="sm" variant="primary" disabled={submittingComment} onClick={submitComment}>
+              <Button type="button" size="sm" variant="primary" loading={submittingComment} onClick={submitComment} aria-label="Şərhi göndər">
                 <Send size={13} />
               </Button>
             </div>
           </div>
         )}
       </Card>
-    </motion.div>
   );
 }
 
 function StatTile({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-xl bg-surface-alt px-3 py-2.5">
-      <p className="text-body-lg font-bold text-text-900">{value}</p>
+      <p className="text-body-lg font-bold tabular-nums text-text-900">{value}</p>
       <p className="text-caption text-text-500">{label}</p>
     </div>
   );

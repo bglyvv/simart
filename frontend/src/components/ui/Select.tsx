@@ -337,7 +337,7 @@ export default function Select({
       disabled={disabled}
       onClick={() => (open ? close(true) : openList())}
       onKeyDown={onKeyDown}
-      className={`flex min-w-0 items-center gap-2 ${variant === 'bold' ? 'rounded-xl border-2' : 'rounded-sm border'} bg-surface text-left text-text-900 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`flex min-w-0 items-center gap-2 ${variant === 'bold' ? 'rounded-xl border-2' : 'rounded-sm border'} bg-surface text-left text-text-900 outline-none transition-[border-color,box-shadow] duration-[140ms] ease-out focus-visible:shadow-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 ${
         open ? 'border-primary' : 'border-border hover:border-text-400 focus:border-primary'
       } ${fullWidth ? 'w-full' : ''} ${SIZE_CLASS[size]} ${className}`}
     >
