@@ -17,14 +17,22 @@ import {
 } from '../../lib/guideService';
 import { trapTab, useEscapeToClose } from '../ui/useOverlay';
 import { DUR, EASE_IN_OUT, EASE_OUT } from '../ui/motion';
-import { TOURS, canAutoStart, decodePath, type GuideStep } from './tourData';
+import { TOURS, canAutoStart, decodePath, stepPose, type GuideStep } from './tourData';
 import RobotArt from './RobotArt';
+import RobotActor, { ACTOR_H, ACTOR_W } from './RobotActor';
+import { SIDED_POSES, preloadRobotPoses, type RobotPose } from './robotPoses';
 
 /* The robot guide: a step-by-step tour across the family app's pages with a
  * spotlight. Mounted once in App.tsx (inside the router), so it survives the
  * route changes the tour itself makes. Everything outside the highlighted
  * part is dimmed and not clickable; the highlighted part isn't clickable
- * either, so the tour stays in control. */
+ * either, so the tour stays in control.
+ *
+ * On desktop the robot (RobotActor) is its own character in the overlay: it
+ * walks from one step's spot to the next, and before a step on another page
+ * it walks to that page's sidebar link (spotlit), points at it, and only then
+ * does the page change; on the new page it walks on from there. The bubble
+ * appears as the robot lands. On phones the robot stays inside the sheet. */
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -36,6 +44,14 @@ const MAX_GET_TRIES = 3; // the guide-state GET: first try plus two quiet retrie
 const TARGET_WAIT_MS = 1300; // then a missing target's step is shown centred
 const LATE_TARGET_MS = 6000; // a target that turns up this late still gets the spotlight
 const ROUTE_WAIT_MS = 1500; // the same when navigation was redirected elsewhere
+// The robot's box. Desktop: RobotActor's ACTOR_W × ACTOR_H, standing beside
+// the bubble; phone: inside it (h-20 w-16, after its 1px border and 16px padding).
+const ROBOT_GAP = 4; // between the robot's box and the bubble
+const ROBOT_SHOULDER = 48; // px from the top of the robot's box to its pointing arm
+const TRANSIT_PAUSE_MS = 380; // the robot points at the menu link this long
+const TRANSIT_MAX_MS = 2400; // the page changes by then even if the robot is late
+const ROBOT_INSET_MOBILE = 1 + 16;
+const ROBOT_W_MOBILE = 64;
 
 function useIsMobile(): boolean {
   const [mobile, setMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
@@ -91,9 +107,10 @@ function scrollParentOf(el: HTMLElement): HTMLElement {
 }
 
 /** Scrolls so the target sits in the free part of the screen: below the
- *  sticky Topbar and, on phones, above the bottom sheet. Instant, because the
- *  page moves behind the dark overlay anyway and the cut-out then glides. */
-function scrollIntoFreeArea(el: HTMLElement, reserveBottom: number) {
+ *  sticky Topbar and, on phones, above the bottom sheet. Smooth on desktop,
+ *  while the robot walks there (the cut-out and the robot follow the target);
+ *  instant on phones and under reduced motion. */
+function scrollIntoFreeArea(el: HTMLElement, reserveBottom: number, smooth: boolean) {
   if (isPinned(el)) return;
   const sp = scrollParentOf(el);
   const isDoc = sp === document.scrollingElement || sp === document.documentElement;
@@ -104,7 +121,39 @@ function scrollIntoFreeArea(el: HTMLElement, reserveBottom: number) {
   const regionH = Math.max(80, regionBottom - regionTop);
   const r = el.getBoundingClientRect();
   const delta = r.height <= regionH ? r.top - (regionTop + (regionH - r.height) / 2) : r.top - regionTop;
-  if (Math.abs(delta) > 2) sp.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+  if (Math.abs(delta) > 2) sp.scrollBy({ top: delta, behavior: (smooth ? 'smooth' : 'instant') as ScrollBehavior });
+}
+
+/** The visible sidebar link to this route (the robot walks there before the
+ *  page changes), or null. */
+function findNavLink(route: string): Rect | null {
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('aside a[href], nav a[href]')) {
+    let p: string;
+    try {
+      p = decodePath(new URL(a.href).pathname);
+    } catch {
+      continue;
+    }
+    if (p !== route) continue;
+    const r = a.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    }
+  }
+  return null;
+}
+
+const sameRect = (a: Rect | null, b: Rect | null) =>
+  a === b ||
+  (!!a && !!b && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5);
+
+function padRect(r: Rect, vw: number, vh: number): Rect | null {
+  const x = clamp(r.x - PAD, 6, vw - 6);
+  const y = clamp(r.y - PAD, 6, vh - 6);
+  const right = clamp(r.x + r.w + PAD, 6, vw - 6);
+  const bottom = clamp(r.y + r.h + PAD, 6, vh - 6);
+  if (right - x < 4 || bottom - y < 4) return null;
+  return { x, y, w: right - x, h: bottom - y };
 }
 
 function overlapArea(a: Rect, b: Rect): number {
@@ -348,6 +397,21 @@ export default function GuideTour() {
     actions.current = { next, back, skip, finish };
   });
 
+  // ---- the robot's trip to another page's menu link (desktop) ----
+  // Before a step on another page, the robot walks to that page's sidebar
+  // link (or off the left edge when there is none), points at it, and then
+  // the page changes. `arrivedKey` is the last step the robot has reached.
+  const [transit, setTransit] = useState<{
+    key: string;
+    route: string;
+    rect: Rect | null;
+    arrived: boolean;
+    navigated: boolean;
+  } | null>(null);
+  const [arrivedKey, setArrivedKey] = useState<string | null>(null);
+  const robotPlaced = arrivedKey !== null;
+  const useTransit = !mobile && !reduceMotion && robotPlaced;
+
   // ---- locate the step's target (navigating first when needed) ----
   const [located, setLocated] = useState<{ key: string; name: string | null; el: HTMLElement | null } | null>(null);
   const navigatedFor = useRef<string | null>(null);
@@ -355,19 +419,43 @@ export default function GuideTour() {
   const [bubbleSize, setBubbleSize] = useState<{ w: number; h: number } | null>(null);
   const sheetHeightRef = useRef(240);
 
+  /** Changes the page for this step (once). */
+  const navigateFor = useRef((key: string, route: string) => {
+    if (navigatedFor.current === key) return;
+    navigatedFor.current = key;
+    // Replace, so the back button doesn't walk through every tour page.
+    navigate(route, { replace: true });
+  });
+  useEffect(() => {
+    navigateFor.current = (key: string, route: string) => {
+      if (navigatedFor.current === key) return;
+      navigatedFor.current = key;
+      navigate(route, { replace: true });
+    };
+  }, [navigate]);
+
+  const transitKey = transit?.key ?? null;
+  const transitNavigated = !!transit?.navigated;
   useEffect(() => {
     if (!step || !stepKey) return;
     const onRoute = path === step.route;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
     if (!onRoute && navigatedFor.current !== stepKey) {
-      navigatedFor.current = stepKey;
-      // Replace, so the back button doesn't walk through every tour page.
-      navigate(step.route, { replace: true });
+      if (!useTransit) {
+        navigateFor.current(stepKey, step.route);
+      } else {
+        // Let the robot walk to the menu link first (see the transit effect).
+        if (transitKey !== stepKey) {
+          const route = step.route;
+          timer = setTimeout(() => setTransit({ key: stepKey, route, rect: findNavLink(route), arrived: false, navigated: false }), 0);
+        }
+        return () => clearTimeout(timer);
+      }
     }
     const name = targetName(step, mobile);
     const startedAt = performance.now();
-    let cancelled = false;
     let shownCentred = false;
-    let timer: ReturnType<typeof setTimeout>;
 
     const resolve = (el: HTMLElement | null) => {
       if (cancelled) return;
@@ -379,7 +467,7 @@ export default function GuideTour() {
           return;
         }
       }
-      if (el) scrollIntoFreeArea(el, mobile ? sheetHeightRef.current + EDGE * 2 : 16);
+      if (el) scrollIntoFreeArea(el, mobile ? sheetHeightRef.current + EDGE * 2 : 16, !mobile && !reduceMotion);
       setLocated({ key: stepKey, name, el });
     };
     const tick = () => {
@@ -409,60 +497,77 @@ export default function GuideTour() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [stepKey, step, path, mobile, navigate, index, direction, steps.length]);
+  }, [stepKey, step, path, mobile, index, direction, steps.length, useTransit, transitKey, transitNavigated, reduceMotion]);
 
-  const ready = !!located && located.key === stepKey;
+  // The page changes once the robot has pointed at the link for a moment, or
+  // after TRANSIT_MAX_MS whatever happens (a slow frame, a hidden tab).
+  useEffect(() => {
+    if (!transit || transit.navigated || transit.key !== stepKey) return;
+    const go = () => {
+      navigateFor.current(transit.key, transit.route);
+      setTransit((t) => (t && t.key === transit.key ? { ...t, navigated: true } : t));
+    };
+    const timer = setTimeout(go, transit.arrived ? TRANSIT_PAUSE_MS : TRANSIT_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [transit, stepKey]);
+
+  const found = !!located && located.key === stepKey;
 
   // ---- follow the target on scroll, resize and layout changes ----
-  const [rect, setRect] = useState<Rect | null>(null);
+  // Tagged with its step, so a rect left over from the previous step is
+  // never used for this one.
+  const [measured, setMeasured] = useState<{ key: string; rect: Rect | null } | null>(null);
   useEffect(() => {
-    if (!ready || !located?.el) return;
+    if (!found || !located?.el) return;
+    const key = located.key;
     let el: HTMLElement | null = located.el;
     let raf = 0;
     const loop = () => {
       if (!el?.isConnected) el = located.name ? findTarget(located.name) : null;
       const r = el?.getBoundingClientRect();
       const nextRect = r && r.width > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
-      setRect((prev) =>
-        prev && nextRect &&
-        Math.abs(prev.x - nextRect.x) < 0.5 && Math.abs(prev.y - nextRect.y) < 0.5 &&
-        Math.abs(prev.w - nextRect.w) < 0.5 && Math.abs(prev.h - nextRect.h) < 0.5
-          ? prev
-          : nextRect,
-      );
+      setMeasured((prev) => (prev && prev.key === key && sameRect(prev.rect, nextRect) ? prev : { key, rect: nextRect }));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [ready, located]);
+  }, [found, located]);
 
-  // The cut-out glides between steps, then follows scrolling exactly.
-  const [settledKey, setSettledKey] = useState<string | null>(null);
-  const glide = ready && settledKey !== stepKey;
+  // Ready = found, and (with a target) measured.
+  const ready = found && (!located?.el || measured?.key === stepKey);
+  const liveRect = ready && located?.el ? measured!.rect : null;
+  const hole: Rect | null = useMemo(() => (liveRect ? padRect(liveRect, vw, vh) : null), [liveRect, vw, vh]);
+
+  // ---- the cut-out shown right now ----
+  // Ready: the step's target. Walking to another page: that page's menu link.
+  // Otherwise (the next step is being found) it holds where it was while the
+  // page is still the one it was on, instead of collapsing for a moment.
+  const transitActive = !!transit && transit.key === stepKey && !ready;
+  const transitHole = transitActive && transit.rect ? padRect(transit.rect, vw, vh) : null;
+  const [held, setHeld] = useState<{ rect: Rect | null; route: string } | null>(null);
+  if (ready && step && (!held || held.route !== step.route || !sameRect(held.rect, hole))) {
+    setHeld({ rect: hole, route: step.route });
+  }
+  const heldHole = held && held.route === path ? held.rect : null;
+  const shownHole = ready ? hole : transitHole ?? heldHole;
+
+  // It glides when it moves to a new thing, then follows scrolling exactly.
+  const holeMode = ready ? `s:${stepKey}` : transitHole ? `t:${stepKey}` : 'hold';
+  const [settledMode, setSettledMode] = useState<string | null>(null);
+  const glide = holeMode !== 'hold' && settledMode !== holeMode;
   useEffect(() => {
-    if (!ready) return;
-    const t = setTimeout(() => setSettledKey(stepKey), 420);
+    const t = setTimeout(() => setSettledMode(holeMode), 420);
     return () => clearTimeout(t);
-  }, [ready, stepKey]);
-
-  const liveRect = ready && located?.el ? rect : null;
-  const hole: Rect | null = useMemo(() => {
-    const rect = liveRect;
-    if (!rect) return null;
-    const x = clamp(rect.x - PAD, 6, vw - 6);
-    const y = clamp(rect.y - PAD, 6, vh - 6);
-    const right = clamp(rect.x + rect.w + PAD, 6, vw - 6);
-    const bottom = clamp(rect.y + rect.h + PAD, 6, vh - 6);
-    if (right - x < 4 || bottom - y < 4) return null;
-    return { x, y, w: right - x, h: bottom - y };
-  }, [liveRect, vw, vh]);
+  }, [holeMode]);
 
   // ---- bubble size and position ----
   useLayoutEffect(() => {
     const el = bubbleRef.current;
     if (!el) return;
     const measure = () => {
-      const r = el.getBoundingClientRect();
+      // Layout size, not getBoundingClientRect: the pop-in's scale (0.97)
+      // would shrink it, and ResizeObserver doesn't fire on a scale change.
+      const r = { width: el.offsetWidth, height: el.offsetHeight };
       setBubbleSize((prev) => (prev && prev.w === r.width && prev.h === r.height ? prev : { w: r.width, h: r.height }));
       if (mobile) sheetHeightRef.current = r.height;
     };
@@ -472,7 +577,37 @@ export default function GuideTour() {
     return () => ro.disconnect();
   }, [active, mobile]);
 
-  const bubblePos = bubbleSize ? placeBubble(ready ? hole : null, bubbleSize, vw, vh, mobile, step?.placement) : null;
+  // Desktop: the bubble and the robot are placed as one block (robot, gap,
+  // bubble; bottoms aligned), with the robot on the side nearer the target.
+  const cardSize = bubbleSize;
+  const placeHole = ready ? hole : null;
+  const blockSize = cardSize
+    ? mobile
+      ? cardSize
+      : { w: cardSize.w + ACTOR_W + ROBOT_GAP, h: Math.max(cardSize.h, ACTOR_H) }
+    : null;
+  const blockPos = blockSize ? placeBubble(placeHole, blockSize, vw, vh, mobile, step?.placement) : null;
+  const robotRight =
+    !mobile && !!blockPos && !!blockSize && !!placeHole && placeHole.x + placeHole.w / 2 > blockPos.x + blockSize.w / 2;
+  const bubblePos =
+    blockPos && blockSize && cardSize
+      ? mobile
+        ? blockPos
+        : { x: blockPos.x + (robotRight ? 0 : ACTOR_W + ROBOT_GAP), y: blockPos.y + blockSize.h - cardSize.h }
+      : null;
+  const robotSpot =
+    !mobile && blockPos && blockSize && cardSize
+      ? { x: robotRight ? blockPos.x + cardSize.w + ROBOT_GAP : blockPos.x, y: blockPos.y + blockSize.h - ACTOR_H }
+      : null;
+
+  // The bubble shows once the step is found and (desktop) the robot is landing.
+  const cardVisible = ready && !!bubblePos && (mobile || !!reduceMotion || arrivedKey === stepKey);
+  // A safety net: never wait on the robot for long.
+  useEffect(() => {
+    if (!ready || mobile || !stepKey) return;
+    const t = setTimeout(() => setArrivedKey(stepKey), 2200);
+    return () => clearTimeout(t);
+  }, [ready, mobile, stepKey]);
 
   // ---- page behind: inert while the tour runs; focus in the bubble ----
   useEffect(() => {
@@ -488,6 +623,10 @@ export default function GuideTour() {
       cancelAnimationFrame(raf);
       if (root) root.inert = false;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
+      // The next tour starts with the robot appearing in place.
+      setArrivedKey(null);
+      setTransit(null);
+      setHeld(null);
     };
   }, [active]);
 
@@ -505,6 +644,13 @@ export default function GuideTour() {
   }, [active, stepKey, ready]);
 
   useEscapeToClose(active, () => actions.current.skip());
+
+  useEffect(() => {
+    if (!active) return;
+    preloadRobotPoses();
+    // Start fetching three.js and the model while the first step is found.
+    void import('./robot3d').catch(() => {});
+  }, [active]);
 
   // → / ← / Enter (Escape = skip, via the overlay stack above).
   useEffect(() => {
@@ -536,8 +682,60 @@ export default function GuideTour() {
     !ready && located && tour && located.key.startsWith(`${tour}:`) ? Number(located.key.split(':')[1]) : index;
   const shown = steps[shownIndex] ?? step;
 
-  const holeTarget = ready && hole
-    ? { x: hole.x, y: hole.y, width: hole.w, height: hole.h, backgroundColor: 'rgba(6, 8, 20, 0)' }
+  // ---- the robot's pose ----
+  // Sided poses (point, explain, lean) reach to the right; mirror them when
+  // the target's centre is left of the robot, so the arm faces the target.
+  // While the next step is being located, keep the last side.
+  const pose = shown ? stepPose(shown) : 'idle';
+  const robotCx = mobile
+    ? bubblePos
+      ? bubblePos.x + ROBOT_INSET_MOBILE + ROBOT_W_MOBILE / 2
+      : null
+    : robotSpot
+      ? robotSpot.x + ACTOR_W / 2
+      : null;
+  const flipNow = ready ? (hole && robotCx !== null ? hole.x + hole.w / 2 < robotCx : false) : null;
+  const [lastFlip, setLastFlip] = useState(false);
+  if (flipNow !== null && flipNow !== lastFlip) setLastFlip(flipNow);
+  const flip = SIDED_POSES.has(pose) && (flipNow ?? lastFlip);
+
+  // ---- where the desktop robot is heading ----
+  let actorSpot: { x: number; y: number } | null = null;
+  let actorLeg = stepKey ?? '';
+  let actorPose: RobotPose = pose;
+  let actorFlip = flip;
+  if (!mobile && active) {
+    if (transitActive && transit) {
+      actorLeg = `t:${transit.key}`;
+      if (transit.rect) {
+        // Beside the link, the pointing arm level with it.
+        actorSpot = {
+          x: Math.min(transit.rect.x + transit.rect.w + 12, vw - ACTOR_W - EDGE),
+          y: clamp(transit.rect.y + transit.rect.h / 2 - ROBOT_SHOULDER, EDGE, vh - ACTOR_H - EDGE),
+        };
+        actorPose = 'point';
+        actorFlip = true;
+      } else {
+        // No link to show: off the left edge, and back in on the new page.
+        actorSpot = { x: -ACTOR_W - 40, y: clamp(vh * 0.55 - ACTOR_H / 2, EDGE, vh - ACTOR_H - EDGE) };
+        actorPose = 'idle';
+        actorFlip = false;
+      }
+    } else if (ready && robotSpot) {
+      actorSpot = robotSpot;
+    }
+  }
+  const onRobotArrive = (leg: string) => {
+    if (leg.startsWith('t:')) {
+      const key = leg.slice(2);
+      setTransit((t) => (t && t.key === key && !t.arrived ? { ...t, arrived: true } : t));
+    } else {
+      setArrivedKey(leg);
+    }
+  };
+
+  const holeTarget = shownHole
+    ? { x: shownHole.x, y: shownHole.y, width: shownHole.w, height: shownHole.h, backgroundColor: 'rgba(6, 8, 20, 0)' }
     : // Collapsed: parked just above the screen (a 0x0 box paints no shadow,
       // and one on screen would leave a faint seam).
       { x: vw / 2 - 12, y: -48, width: 24, height: 24, backgroundColor: 'rgba(6, 8, 20, 0.66)' };
@@ -564,12 +762,23 @@ export default function GuideTour() {
             className="pointer-events-none absolute left-0 top-0 rounded-2xl"
             style={{
               boxShadow: '0 0 0 200vmax rgba(6, 8, 20, 0.66)',
-              outline: ready && hole ? '2px solid rgba(255, 255, 255, 0.85)' : 'none',
+              outline: shownHole ? '2px solid rgba(255, 255, 255, 0.85)' : 'none',
             }}
             initial={false}
             animate={holeTarget}
             transition={holeTransition}
           />
+
+          {!mobile && (
+            <RobotActor
+              spot={actorSpot}
+              legKey={actorLeg}
+              pose={actorPose}
+              flip={actorFlip}
+              reduceMotion={!!reduceMotion}
+              onArrive={onRobotArrive}
+            />
+          )}
 
           <motion.div
             ref={bubbleRef}
@@ -579,36 +788,32 @@ export default function GuideTour() {
             aria-describedby="guide-text"
             onKeyDown={trapTab}
             tabIndex={-1}
-            className={`absolute left-0 top-0 flex items-end gap-1 outline-none ${
-              mobile ? '' : 'w-[min(420px,calc(100vw-24px))]'
-            }`}
+            className={`absolute left-0 top-0 outline-none ${mobile ? '' : 'w-[min(324px,calc(100vw-140px))]'}`}
             style={mobile ? { width: vw - EDGE * 2 } : undefined}
             initial={false}
             animate={{
               x: bubblePos?.x ?? 0,
               y: bubblePos?.y ?? 0,
-              opacity: ready && bubblePos ? 1 : 0,
-              scale: ready || reduceMotion ? 1 : 0.97,
+              opacity: cardVisible ? 1 : 0,
+              scale: cardVisible || reduceMotion ? 1 : 0.97,
             }}
             transition={
               reduceMotion
                 ? { duration: 0 }
                 : {
-                    x: { duration: glide ? 0.36 : 0, ease: EASE_IN_OUT },
-                    y: { duration: glide ? 0.36 : 0, ease: EASE_IN_OUT },
+                    // It moves only while hidden or to follow scrolling: no glide.
+                    x: { duration: 0 },
+                    y: { duration: 0 },
                     opacity: { duration: DUR.pop, ease: EASE_OUT },
                     scale: { duration: DUR.pop, ease: EASE_OUT },
                   }
             }
           >
-            <div className={`shrink-0 ${mobile ? 'hidden' : 'h-32 w-24'}`}>
-              <RobotArt className="h-full w-full" />
-            </div>
-            <div className="relative min-w-0 flex-1 rounded-2xl border border-border bg-surface p-4 text-text-900 shadow-float">
+            <div className="relative min-w-0 rounded-2xl border border-border bg-surface p-4 text-text-900 shadow-float">
               <div className="flex items-start gap-3">
                 {mobile && (
                   <div className="-mb-1 -mt-2 h-20 w-16 shrink-0">
-                    <RobotArt className="h-full w-full" />
+                    <RobotArt pose={pose} flip={flip} className="h-full w-full" />
                   </div>
                 )}
                 <div className="min-w-0 flex-1" aria-live="polite" aria-atomic="true">

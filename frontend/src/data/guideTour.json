@@ -4,6 +4,7 @@
     "steps": [
       {
         "id": "welcome",
+        "pose": "wave",
         "route": "/ana-sehife",
         "target": null,
         "title": "Salam, {name}!",
@@ -11,6 +12,7 @@
       },
       {
         "id": "xp",
+        "pose": "point",
         "route": "/ana-sehife",
         "target": "xp",
         "placement": "bottom",
@@ -19,6 +21,7 @@
       },
       {
         "id": "quick-links",
+        "pose": "explain",
         "route": "/ana-sehife",
         "target": "home-quick-links",
         "placement": "top",
@@ -27,6 +30,7 @@
       },
       {
         "id": "habits",
+        "pose": "point",
         "route": "/vərdişlər",
         "target": "habits-first-task",
         "placement": "bottom",
@@ -35,6 +39,7 @@
       },
       {
         "id": "videos",
+        "pose": "lean",
         "route": "/animasiya",
         "target": "videos-player",
         "placement": "bottom",
@@ -43,6 +48,7 @@
       },
       {
         "id": "games",
+        "pose": "point",
         "route": "/oyunlar",
         "target": "games-featured",
         "placement": "bottom",
@@ -51,6 +57,7 @@
       },
       {
         "id": "leagues",
+        "pose": "think",
         "route": "/liqalar",
         "target": "leagues-status",
         "placement": "bottom",
@@ -59,6 +66,7 @@
       },
       {
         "id": "rewards",
+        "pose": "point",
         "route": "/liqalar",
         "target": "leagues-first-reward",
         "placement": "top",
@@ -67,6 +75,7 @@
       },
       {
         "id": "social",
+        "pose": "explain",
         "route": "/sosial",
         "target": "social-actions",
         "placement": "bottom",
@@ -75,6 +84,7 @@
       },
       {
         "id": "menu",
+        "pose": "point",
         "route": "/sosial",
         "target": "nav-menu",
         "mobileTarget": "bottomnav-more",
@@ -84,6 +94,7 @@
       },
       {
         "id": "theme",
+        "pose": "lean",
         "route": "/sosial",
         "target": "theme-fab",
         "placement": "left",
@@ -92,6 +103,7 @@
       },
       {
         "id": "replay",
+        "pose": "celebrate",
         "route": "/sosial",
         "target": "guide-replay",
         "placement": "bottom",
@@ -105,6 +117,7 @@
     "steps": [
       {
         "id": "welcome",
+        "pose": "wave",
         "route": "/analitika",
         "target": null,
         "title": "Valideyn panelinə xoş gəlmisiniz",
@@ -112,6 +125,7 @@
       },
       {
         "id": "radar",
+        "pose": "think",
         "route": "/analitika",
         "target": "analytics-radar",
         "mobileTarget": "analytics-radar-chart",
@@ -121,6 +135,7 @@
       },
       {
         "id": "switcher",
+        "pose": "point",
         "route": "/analitika",
         "target": "child-switcher",
         "mobileTarget": "bottomnav-more",
@@ -131,6 +146,7 @@
       },
       {
         "id": "custom-habits",
+        "pose": "explain",
         "route": "/vərdişlər",
         "target": "habits-new",
         "requires": "backend",
@@ -141,6 +157,7 @@
       },
       {
         "id": "child-pins",
+        "pose": "point",
         "route": "/tənzimləmələr",
         "target": "settings-child-pins",
         "requires": "backend",
@@ -151,6 +168,7 @@
       },
       {
         "id": "master-pin",
+        "pose": "point",
         "route": "/tənzimləmələr",
         "target": "settings-master-pin",
         "placement": "top",
@@ -159,6 +177,7 @@
       },
       {
         "id": "family",
+        "pose": "lean",
         "route": "/ailə-üzvləri",
         "target": "family-list",
         "placement": "bottom",
@@ -167,6 +186,7 @@
       },
       {
         "id": "messages",
+        "pose": "explain",
         "route": "/usaq-mesajlari",
         "target": null,
         "title": "Uşaq mesajları",
@@ -174,6 +194,7 @@
       },
       {
         "id": "replay",
+        "pose": "celebrate",
         "route": "/analitika",
         "target": "guide-replay",
         "placement": "bottom",

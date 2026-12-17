@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import tourData from '../../data/guideTour.json';
 import type { GuideTourId } from '../../store/useGuideStore';
+import type { RobotPose } from './robotPoses';
 
 export interface GuideStep {
   id: string;
@@ -16,6 +17,8 @@ export interface GuideStep {
   requires?: 'multiChild' | 'backend';
   /** Leave the step out (instead of showing it centred) when its target never appears. */
   skipIfMissing?: boolean;
+  /** The robot's pose. Default: `point` with a target, `explain` without. */
+  pose?: RobotPose;
 }
 
 export interface GuideTourDef {
@@ -24,6 +27,10 @@ export interface GuideTourDef {
 }
 
 export const TOURS = tourData as Record<GuideTourId, GuideTourDef>;
+
+export function stepPose(step: GuideStep): RobotPose {
+  return step.pose ?? (step.target ? 'point' : 'explain');
+}
 
 /** Pages where each tour may start by itself. Never the public, auth, gate,
  *  admin, teacher or partner pages, and never a focus lock or a running exam. */

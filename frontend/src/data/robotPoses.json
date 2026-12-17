@@ -1,0 +1,339 @@
+{
+  "_comment": "Guide robot poses for assets/guide/robot.glb. Euler angles in degrees, XYZ order, per bone (local rotation from the rest pose). 'root' rotates the whole robot (y = turn, z = lean). Bones: hips, chest, head, Lup/Lfore/Lhand, Rup/Rfore/Rhand, Lthigh/Lshin/Lfoot, Rthigh/Rshin/Rfoot. 'L' bones are the robot's left = the right side of the screen when it faces the camera. The camera looks down -z at the robot, which faces +z.",
+  "poses": {
+    "idle": {
+      "root": [
+        0,
+        -12,
+        0
+      ],
+      "head": [
+        4,
+        -6,
+        -4
+      ],
+      "Lup": [
+        0,
+        0,
+        -4
+      ],
+      "Rup": [
+        0,
+        0,
+        4
+      ],
+      "Lfore": [
+        -12,
+        0,
+        0
+      ],
+      "Rfore": [
+        -12,
+        0,
+        0
+      ]
+    },
+    "wave": {
+      "root": [
+        0,
+        -12,
+        0
+      ],
+      "Rup": [
+        -60,
+        0,
+        28
+      ],
+      "Rfore": [
+        -118,
+        -20,
+        0
+      ],
+      "Rhand": [
+        -10,
+        0,
+        10
+      ],
+      "head": [
+        6,
+        -8,
+        -10
+      ],
+      "Lup": [
+        0,
+        0,
+        4
+      ],
+      "Lfore": [
+        -15,
+        0,
+        0
+      ],
+      "chest": [
+        2,
+        -5,
+        0
+      ]
+    },
+    "point": {
+      "root": [
+        0,
+        -20,
+        0
+      ],
+      "chest": [
+        0,
+        8,
+        -3
+      ],
+      "head": [
+        0,
+        22,
+        -6
+      ],
+      "Lup": [
+        -15,
+        20,
+        95
+      ],
+      "Lfore": [
+        0,
+        0,
+        8
+      ],
+      "Lhand": [
+        0,
+        0,
+        5
+      ],
+      "Rup": [
+        30,
+        40,
+        -10
+      ],
+      "Rfore": [
+        -90,
+        -90,
+        0
+      ]
+    },
+    "think": {
+      "root": [
+        0,
+        -15,
+        0
+      ],
+      "Rup": [
+        -80,
+        60,
+        30
+      ],
+      "Rfore": [
+        -130,
+        -75,
+        0
+      ],
+      "Rhand": [
+        0,
+        0,
+        20
+      ],
+      "head": [
+        -6,
+        -14,
+        -12
+      ],
+      "chest": [
+        3,
+        -5,
+        -2
+      ],
+      "Lup": [
+        -15,
+        -40,
+        -20
+      ],
+      "Lfore": [
+        -95,
+        90,
+        0
+      ]
+    },
+    "explain": {
+      "root": [
+        0,
+        -12,
+        0
+      ],
+      "chest": [
+        2,
+        6,
+        0
+      ],
+      "head": [
+        4,
+        10,
+        8
+      ],
+      "Lup": [
+        -35,
+        10,
+        30
+      ],
+      "Lfore": [
+        -70,
+        40,
+        0
+      ],
+      "Lhand": [
+        0,
+        60,
+        0
+      ],
+      "Rup": [
+        -10,
+        0,
+        -6
+      ],
+      "Rfore": [
+        -20,
+        0,
+        0
+      ]
+    },
+    "lean": {
+      "root": [
+        0,
+        -14,
+        -12
+      ],
+      "chest": [
+        0,
+        0,
+        -3
+      ],
+      "head": [
+        0,
+        -10,
+        14
+      ],
+      "Rup": [
+        30,
+        40,
+        -10
+      ],
+      "Rfore": [
+        -90,
+        -90,
+        0
+      ],
+      "Lup": [
+        -10,
+        0,
+        42
+      ],
+      "Lfore": [
+        -20,
+        0,
+        30
+      ],
+      "Lhand": [
+        0,
+        0,
+        -20
+      ],
+      "Rthigh": [
+        -8,
+        0,
+        22
+      ],
+      "Rshin": [
+        6,
+        0,
+        -8
+      ],
+      "Rfoot": [
+        0,
+        0,
+        -10
+      ],
+      "Lthigh": [
+        0,
+        0,
+        6
+      ],
+      "Lfoot": [
+        0,
+        0,
+        12
+      ]
+    },
+    "celebrate": {
+      "root": [
+        0,
+        -12,
+        0
+      ],
+      "chest": [
+        -6,
+        0,
+        0
+      ],
+      "head": [
+        -12,
+        0,
+        0
+      ],
+      "Lup": [
+        0,
+        10,
+        128
+      ],
+      "Lfore": [
+        0,
+        0,
+        -5
+      ],
+      "Lhand": [
+        0,
+        0,
+        -10
+      ],
+      "Rup": [
+        0,
+        -10,
+        -128
+      ],
+      "Rfore": [
+        0,
+        0,
+        5
+      ],
+      "Rhand": [
+        0,
+        0,
+        10
+      ],
+      "Lthigh": [
+        0,
+        0,
+        7
+      ],
+      "Rthigh": [
+        0,
+        0,
+        -7
+      ],
+      "Lfoot": [
+        0,
+        0,
+        -7
+      ],
+      "Rfoot": [
+        0,
+        0,
+        7
+      ]
+    }
+  }
+}
