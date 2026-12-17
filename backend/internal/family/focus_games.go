@@ -167,22 +167,30 @@ func (s *Service) addScreenTime(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) screenTime(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	// One query, the ownership check included.
+	childID, caller, ok := childPath(w, r)
 	if !ok {
 		return
 	}
-	date, ok := queryDate(w, r, "date")
+	date, ok := s.ownedQueryDate(w, r, childID, "date")
 	if !ok {
 		return
 	}
-	total := 0
+	var family *uuid.UUID
+	var total *int
 	err := s.pool.QueryRow(r.Context(),
-		`SELECT total_seconds FROM screen_time_entries WHERE child_id = $1 AND date = $2 LIMIT 1`, c.ID, date.Time).Scan(&total)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		`SELECT c.family_id,
+		        (SELECT total_seconds FROM screen_time_entries WHERE child_id = $1 AND date = $2 LIMIT 1)
+		 FROM (SELECT 1) AS one LEFT JOIN children c ON c.id = $1 AND NOT c.is_deleted`, childID, date.Time).
+		Scan(&family, &total)
+	if err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, screenTimeDTO{Date: date, TotalSeconds: total})
+	if !ownerOK(w, childID, family, caller) {
+		return
+	}
+	httpx.JSON(w, http.StatusOK, screenTimeDTO{Date: date, TotalSeconds: valueOr(total, 0)})
 }
 
 // ================================================================ games
@@ -475,4 +483,11 @@ func (s *Service) upsertWatchProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, watchProgressDTO{YoutubeVideoID: body.YoutubeVideoID, WatchedPct: merged})
+}
+
+func valueOr[T any](p *T, def T) T {
+	if p == nil {
+		return def
+	}
+	return *p
 }

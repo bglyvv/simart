@@ -37,7 +37,7 @@ below). In production all eight run in one process (`cmd/all`, see
 | **gateway** | — | everything; routes by prefix (optional `LEGACY_URL` fallback, unused now) |
 | **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers`, `guide_progress` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
 | **site** — the public website (index page) | `books`, `book_authors`, `book_store_links`, `book_images`, `contact_messages` | `/api/books*`, `POST /api/contact/messages`, `/api/admin/contact-messages*` |
-| **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `game_sessions`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
+| **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_task_questions`, `habit_task_question_options`, `habit_progress`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `game_sessions`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
 | **partners** | `vouchers`, `reward_proposals`, `reward_proposal_events` | `/api/partners/vouchers*`, `/api/partners/reward-proposals*`, `/api/admin/reward-proposals*` (partner login is identity's) |
 | **chat** — teacher messaging | `chat_conversations`, `chat_members`, `chat_messages` | `/api/chat/teacher/*` (teacher token), `/api/chat/children/{childId}/*` (family token) |
@@ -209,7 +209,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
 `0001_teachers.sql` and `0002_guide_progress.sql` (the guide tour's "already seen" state), `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
-`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time). Files run in name order, each
+`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time), `0003_habit_catalog.sql` (the approved habit catalog) `0004_habit_questions.sql` (habit questions) `0005_habit_progress.sql` (habit parts) and `0006_habit_more_icons.sql` (icons for the other 15 habits). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -326,6 +326,132 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   answers as soon as the session changes, or after 25 s (well under the
   servers' 60 s write timeout).
 - Error messages from this service are Azerbaijani.
+
+## Habit questions (family)
+
+Multiple-choice questions on **admin catalog** habits (`family_id IS NULL`),
+decided with the user on 2026-12-17 (family service,
+`internal/family/habit_questions.go`, migration
+`family/0004_habit_questions.sql`: `habit_task_questions`,
+`habit_task_question_options`). Parents' own habits never have questions.
+
+- **Read (open, auth unchanged):** `GET /api/habits/categories` — every task
+  carries `questions: [{ id, text, multiple, options: [{ id, text }] }]`,
+  ordered by position, always an array (empty when none). **Never includes
+  correctness.** `multiple` = more than one correct option. All catalog
+  tasks' questions load in one query.
+- **Admin only** (403 for any other token, 401 without one):
+  - `GET /api/habits/tasks/{taskId}` → `{ id, categoryId, title, note,
+    xpValue, isCustom: false, questions: [{ id, text, multiple, options:
+    [{ id, text, isCorrect }] }] }`; 404 for an unknown, deleted or family
+    task.
+  - `PUT /api/habits/tasks/{taskId}` `{ title, note, xpValue, questions:
+    [{ text, options: [{ text, isCorrect }] }] }` replaces the title, note, XP
+    and **all** questions (delete + insert in one transaction; question and
+    option ids are new after every save). 200 with the admin shape; 404 as
+    above.
+  - `POST /api/habits/categories/{categoryId}/tasks` takes the same optional
+    `questions` and returns 201 with the admin shape.
+  - Validation, 400 with Azerbaijani messages (shown as-is by the admin UI):
+    title required, `xpValue > 0`, at most 10 questions, question text
+    required, 2–6 options each with text, at least one correct option. (The
+    catalog POST's title/XP messages were English before.)
+- **Completion:** `POST /api/habits/children/{childId}/completions` takes an
+  optional `answers: [{ questionId, optionIds }]`. A task without questions
+  and a task already completed that day behave as before (no check). For a
+  task with questions, each question passes only when the selected option set
+  equals its correct set (a missing answer, an extra, unknown or another
+  question's option is wrong). Any wrong → **422** `{ "error": "Bəzi cavablar
+  yanlışdır.", "wrongQuestionIds": [...] }` (question order), nothing written,
+  no XP. All right → the usual 200 completion and XP. The check runs inside
+  the completion transaction, under the child's advisory lock. Answers are
+  never stored; un-completing and completing again needs the answers again.
+
+## Habit parts and animated icons (family)
+
+Decided with the user on 2026-12-17 (family service,
+`internal/family/habit_progress.go`, migration
+`family/0005_habit_progress.sql`): a habit can be done in parts (the water
+habit fills over 8 taps), with partial progress kept on the server per child
+per day.
+
+- **Columns:** `habit_tasks.target_count` (int, default 1, CHECK 1..20) and
+  `habit_tasks.anim_icon` (null or one of the 23 keys below). The migration sets them on the 8
+  `physical` ("Sağlam həyat və gigiyena") catalog tasks, matched by title:
+  water 8/droplet, teeth 2/tooth, food 5/apple, movement 3/run, school bag
+  3/backpack, sleep 1/moon, tidying 1/toybox, screen time 1/screen.
+  Migration `family/0006_habit_more_icons.sql` then gives the 15 learning and
+  social catalog tasks their own icons (target stays 1), matched by title in
+  their category: `book`, `clock`, `checklist`, `magnifier`, `speech`,
+  `question`, `puzzle`, `bulb` (learning) and `heart`, `hands`, `gift`,
+  `ball`, `palette`, `leaf`, `dice` (social). So the allowed keys are these 23;
+  every catalog task has one, and family tasks have none.
+- **Table:** `habit_progress (child_id, task_id, log_date, count, updated_at)`,
+  PK (child_id, task_id, log_date). A row exists only while count > 0.
+- **Reads:** every task in `GET /api/habits/categories` and the admin task
+  shape carry `targetCount` and `animIcon`.
+  `GET /api/habits/children/{childId}/progress?date=YYYY-MM-DD` (family token,
+  same ownership check as completions; `logDate=` also accepted) →
+  `[{ taskId, count, targetCount }]` for tasks with count > 0; a task
+  completed that day (through either endpoint) shows count = targetCount.
+- **`POST /api/habits/children/{childId}/progress`** `{ taskId, logDate, step:
+  1 | -1, answers? }` runs under the child's advisory lock (parallel taps are
+  counted one after another):
+  - `step: 1` below the target → stores count+1, 200 `{ count, targetCount,
+    completed: false }`;
+  - `step: 1` reaching the target → the same completion write as `POST
+    .../completions` (shared `completeInTx`: answer check with 422
+    `{ error, wrongQuestionIds }` and nothing written, then completion + XP
+    with the streak bonus), 200 `{ count, targetCount, completed: true,
+    completion: <completion result> }`;
+  - `step: 1` when already complete → 200 with the existing completion
+    (idempotent, no answer check);
+  - `step: -1` → count−1 (min 0); if it was complete, the completion and its
+    XP are removed. 200 `{ count, targetCount, completed: false }`.
+  - 400 for a step other than ±1 or a missing `logDate`; 404 for an unknown
+    task.
+- **Existing endpoints:** `POST .../completions` on a task with
+  `targetCount > 1` → 409 `{ "error": "Bu vərdiş hissə-hissə tamamlanır." }`.
+  `DELETE .../completions/{taskId}` (uncomplete) now also takes the child's
+  lock and deletes that day's progress row.
+- **Admin:** `POST /api/habits/categories/{id}/tasks` and `PUT
+  /api/habits/tasks/{id}` take optional `targetCount` (default 1 when
+  omitted, on PUT too; 400 «Hissə sayı 1 ilə 20 arasında olmalıdır.») and
+  `animIcon` (null/omitted/"" = none, otherwise one of the 23 keys; 400
+  «Naməlum ikon.»).
+
+## Habit writes: round trips and disconnects (family)
+
+Every statement to Neon costs one network round trip (about 220 ms from a
+local backend, about 1 ms from Render in Oregon), so the habit endpoints are
+written for few round trips (`internal/family/habit_tx.go`):
+
+- **Writes** (`POST .../progress`, `POST .../completions`): two pgx batches
+  on one connection. The first is `begin` + the child's advisory lock + one
+  read of everything needed (ownership, task, partial count, the day's
+  completion and its XP, the last 12 days' completion dates for the streak)
+  + the task's questions. The second is the writes + `commit`. Statements in
+  a batch run in order, each with its own snapshot, so the reads still happen
+  under the lock, in one transaction. The streak bonus is computed from the
+  dates read (`streakFromDates`).
+- **Uncomplete** is one batch: `begin` + lock + one CTE that deletes the
+  completion, its XP and the day's progress only when the child is the
+  caller's + `commit`.
+- **Reads** (completions, progress, streak, screen time) check ownership in
+  the same query as the data; categories send their three queries as one
+  batch.
+- Status codes and their order are unchanged: a bad body or query parameter
+  still answers after the 404/403 ownership check.
+- **Client disconnects:** the three habit writes run their database work on
+  `context.WithoutCancel(r.Context())` with a 10 s timeout, so a tap that
+  reached the server is saved even if the page is reloaded mid-request. (The
+  gateway's reverse proxy does cancel the upstream request when the client
+  goes away.)
+
+Measured locally (gateway + Neon): a partial tap went from 8 statements /
+~2.0 s to 2 round trips / ~0.5 s; the completing tap from 13 / ~3.0 s to
+2 / ~0.55 s; uncomplete from 8 / ~1.9 s to 1 / ~0.25 s; each habit read from
+2 / ~0.55 s to 1 / ~0.25 s.
 
 ## Adaptive mini-games
 

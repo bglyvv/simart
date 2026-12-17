@@ -2,7 +2,6 @@ package family
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -36,6 +35,13 @@ type habitTaskDTO struct {
 	Note       *string   `json:"note"`
 	XPValue    int       `json:"xpValue"`
 	IsCustom   bool      `json:"isCustom"`
+	// TargetCount > 1: done in parts (see habit_progress.go); AnimIcon is one
+	// of animIcons or null.
+	TargetCount int     `json:"targetCount"`
+	AnimIcon    *string `json:"animIcon"`
+	// Questions never carry correctness here (see habit_questions.go); always
+	// an array, empty for a task without questions (every family task).
+	Questions []habitQuestionDTO `json:"questions"`
 }
 
 type habitCategoryDTO struct {
@@ -95,8 +101,19 @@ func (s *Service) habitCategories(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	ctx := r.Context()
-	rows, err := s.pool.Query(ctx, `SELECT id, key, title, icon FROM habit_categories WHERE NOT is_deleted ORDER BY title`)
+	// One round trip: categories, tasks and every catalog task's questions.
+	b := &pgx.Batch{}
+	b.Queue(`SELECT id, key, title, icon FROM habit_categories WHERE NOT is_deleted ORDER BY title`)
+	b.Queue(`SELECT t.id, t.category_id, t.title, t.note, t.xp_value, t.target_count, t.anim_icon, t.family_id,
+		        COALESCE(array_agg(a.child_id) FILTER (WHERE a.child_id IS NOT NULL), '{}')
+		 FROM habit_tasks t LEFT JOIN habit_task_assignments a ON a.task_id = t.id
+		 WHERE NOT t.is_deleted AND (t.family_id IS NULL OR t.family_id = $1)
+		 GROUP BY t.id`, familyID)
+	b.Queue(catalogQuestionsSQL)
+	br := s.pool.SendBatch(r.Context(), b)
+	defer br.Close()
+
+	rows, err := br.Query()
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
@@ -114,23 +131,23 @@ func (s *Service) habitCategories(w http.ResponseWriter, r *http.Request) {
 		cats = append(cats, c)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		httpx.Internal(w, r, err)
+		return
+	}
 
-	rows, err = s.pool.Query(ctx,
-		`SELECT t.id, t.category_id, t.title, t.note, t.xp_value, t.family_id,
-		        COALESCE(array_agg(a.child_id) FILTER (WHERE a.child_id IS NOT NULL), '{}')
-		 FROM habit_tasks t LEFT JOIN habit_task_assignments a ON a.task_id = t.id
-		 WHERE NOT t.is_deleted AND (t.family_id IS NULL OR t.family_id = $1)
-		 GROUP BY t.id`, familyID)
+	rows, err = br.Query()
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
-	defer rows.Close()
+	var tasks []habitTaskDTO
 	for rows.Next() {
-		var t habitTaskDTO
+		t := habitTaskDTO{Questions: []habitQuestionDTO{}}
 		var taskFamily *uuid.UUID
 		var assigned []uuid.UUID
-		if err := rows.Scan(&t.ID, &t.CategoryID, &t.Title, &t.Note, &t.XPValue, &taskFamily, &assigned); err != nil {
+		if err := rows.Scan(&t.ID, &t.CategoryID, &t.Title, &t.Note, &t.XPValue, &t.TargetCount, &t.AnimIcon, &taskFamily, &assigned); err != nil {
+			rows.Close()
 			httpx.Internal(w, r, err)
 			return
 		}
@@ -138,13 +155,31 @@ func (s *Service) habitCategories(w http.ResponseWriter, r *http.Request) {
 		if childID != nil && t.IsCustom && len(assigned) > 0 && !slices.Contains(assigned, *childID) {
 			continue // a custom task assigned to other children only
 		}
-		if i, ok := index[t.CategoryID]; ok {
-			cats[i].Tasks = append(cats[i].Tasks, t)
-		}
+		tasks = append(tasks, t)
 	}
+	rows.Close()
 	if err := rows.Err(); err != nil {
 		httpx.Internal(w, r, err)
 		return
+	}
+	// Only catalog tasks have questions.
+	rows, err = br.Query()
+	if err != nil {
+		httpx.Internal(w, r, err)
+		return
+	}
+	questions, err := scanQuestions(rows)
+	if err != nil {
+		httpx.Internal(w, r, err)
+		return
+	}
+	for _, t := range tasks {
+		if qs, ok := questions[t.ID]; ok && !t.IsCustom {
+			t.Questions = publicQuestions(qs)
+		}
+		if i, ok := index[t.CategoryID]; ok {
+			cats[i].Tasks = append(cats[i].Tasks, t)
+		}
 	}
 	httpx.JSON(w, http.StatusOK, cats)
 }
@@ -218,16 +253,17 @@ func (s *Service) addCatalogTask(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var in taskInput
+	var in catalogTaskInput
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	if strings.TrimSpace(in.Title) == "" {
-		httpx.Error(w, http.StatusBadRequest, "title is required.")
+	if msg := validateCatalogTask(in.Title, in.XPValue, in.Questions); msg != "" {
+		httpx.Error(w, http.StatusBadRequest, msg)
 		return
 	}
-	if in.XPValue <= 0 {
-		httpx.Error(w, http.StatusBadRequest, "xpValue must be a positive number.")
+	target, icon, msg := validatePartsFields(in.TargetCount, in.AnimIcon)
+	if msg != "" {
+		httpx.Error(w, http.StatusBadRequest, msg)
 		return
 	}
 	ctx := r.Context()
@@ -238,10 +274,20 @@ func (s *Service) addCatalogTask(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Habit category '%s' was not found.", categoryID))
 		return
 	}
-	t := habitTaskDTO{ID: uuid.New(), CategoryID: categoryID, Title: strings.TrimSpace(in.Title), Note: in.note(), XPValue: in.XPValue}
-	if _, err := s.pool.Exec(ctx,
-		`INSERT INTO habit_tasks (id, category_id, title, note, xp_value, family_id, is_deleted) VALUES ($1,$2,$3,$4,$5,NULL,false)`,
-		t.ID, t.CategoryID, t.Title, t.Note, t.XPValue); err != nil {
+	t := adminTaskDTO{ID: uuid.New(), CategoryID: categoryID, Title: strings.TrimSpace(in.Title), Note: in.note(), XPValue: in.XPValue,
+		TargetCount: target, AnimIcon: icon}
+	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO habit_tasks (id, category_id, title, note, xp_value, target_count, anim_icon, family_id, is_deleted)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,false)`,
+			t.ID, t.CategoryID, t.Title, t.Note, t.XPValue, t.TargetCount, t.AnimIcon); err != nil {
+			return err
+		}
+		var err error
+		t.Questions, err = saveQuestions(ctx, tx, t.ID, in.Questions)
+		return err
+	})
+	if err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
@@ -305,7 +351,7 @@ func (s *Service) addFamilyTask(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	t := habitTaskDTO{ID: uuid.New(), CategoryID: in.CategoryID, Title: strings.TrimSpace(in.Title), Note: in.note(),
-		XPValue: in.XPValue, IsCustom: true}
+		XPValue: in.XPValue, IsCustom: true, TargetCount: 1, Questions: []habitQuestionDTO{}}
 	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO habit_tasks (id, category_id, title, note, xp_value, family_id, is_deleted) VALUES ($1,$2,$3,$4,$5,$6,false)`,
@@ -341,230 +387,178 @@ func uniqueIDs(ids []uuid.UUID) []uuid.UUID {
 
 // ---------------------------------------------------------------- completions
 
-// streakDays counts consecutive days, ending on `upto`, on which the child
-// completed this task.
-func streakDays(ctx context.Context, q querier, childID, taskID uuid.UUID, upto dates.Date) (int, error) {
-	rows, err := q.Query(ctx,
-		`SELECT log_date FROM habit_completions
-		 WHERE child_id = $1 AND task_id = $2 AND log_date <= $3 AND log_date >= $4`,
-		childID, taskID, upto.Time, upto.AddDays(-(maxStreakBonusXP + 7)).Time)
-	if err != nil {
-		return 0, err
-	}
-	defer rows.Close()
-	done := map[string]bool{}
-	for rows.Next() {
-		var d time.Time
-		if err := rows.Scan(&d); err != nil {
-			return 0, err
-		}
-		done[dates.Of(d).String()] = true
-	}
-	n := 0
-	for cursor := upto; done[cursor.String()]; cursor = cursor.AddDays(-1) {
-		n++
-	}
-	return n, rows.Err()
+// writeCtx is the context for a habit write: it isn't cancelled when the
+// client disconnects or reloads mid-request (a tap that reached the server is
+// saved), but is bounded.
+func writeCtx(r *http.Request) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
 }
 
-// completeHabit records a completion and pays XP (task XP + streak bonus).
-// Idempotent: completing again the same day reports what was already paid.
+// completeHabit records a completion and pays XP (task XP + streak bonus);
+// see planCompletion. A task done in parts (targetCount > 1) answers 409.
+// Two round trips (habit_tx.go).
 func (s *Service) completeHabit(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	childID, caller, ok := childPath(w, r)
 	if !ok {
 		return
 	}
 	var body struct {
-		TaskID  uuid.UUID  `json:"taskId"`
-		LogDate dates.Date `json:"logDate"`
+		TaskID  uuid.UUID     `json:"taskId"`
+		LogDate dates.Date    `json:"logDate"`
+		Answers []answerInput `json:"answers"`
 	}
-	if !httpx.Decode(w, r, &body) {
+	if !decodeQuiet(w, r, &body) {
+		if _, ok := s.ownedChildID(w, r, childID); ok {
+			httpx.Error(w, http.StatusBadRequest, "Invalid JSON body.")
+		}
 		return
 	}
 	if body.LogDate.IsZero() {
 		body.LogDate = dates.Date{Time: time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)}
 	}
-	ctx := r.Context()
-	var taskTitle string
-	var taskXP int
-	err := s.pool.QueryRow(ctx, `SELECT title, xp_value FROM habit_tasks WHERE id = $1 AND NOT is_deleted`, body.TaskID).
-		Scan(&taskTitle, &taskXP)
-	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Habit task '%s' was not found.", body.TaskID))
-		return
-	}
+	ctx, cancel := writeCtx(r)
+	defer cancel()
+	var st habitState
+	tx, err := s.beginLocked(ctx, childID, st.queue(childID, body.TaskID, body.LogDate), st.scan)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
-
-	var result habitCompletionResultDTO
-	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := lockChild(ctx, tx, c.ID); err != nil {
-			return err
-		}
-		var existingID uuid.UUID
-		err := tx.QueryRow(ctx,
-			`SELECT id FROM habit_completions WHERE child_id = $1 AND task_id = $2 AND log_date = $3 LIMIT 1`,
-			c.ID, body.TaskID, body.LogDate.Time).Scan(&existingID)
-		switch {
-		case err == nil:
-			// Already done that day: report the XP already granted, recomputed
-			// from the ledger exactly as .NET did.
-			paid, err := xpBySource(ctx, tx, sourceHabit, []uuid.UUID{existingID})
-			if err != nil {
-				return err
-			}
-			days, err := streakDays(ctx, tx, c.ID, body.TaskID, body.LogDate)
-			if err != nil {
-				return err
-			}
-			bonus := streakBonus(days)
-			total, ok := paid[existingID]
-			if !ok {
-				total = taskXP
-			}
-			result = habitCompletionResultDTO{ID: existingID, ChildID: c.ID, TaskID: body.TaskID, LogDate: body.LogDate,
-				XPAwarded: total, BaseXP: total - bonus, BonusXP: bonus, StreakDays: days}
-			return nil
-		case !errors.Is(err, pgx.ErrNoRows):
-			return err
-		}
-
-		id := uuid.New()
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO habit_completions (id, child_id, task_id, log_date, completed_at) VALUES ($1,$2,$3,$4,$5)`,
-			id, c.ID, body.TaskID, body.LogDate.Time, now()); err != nil {
-			return err
-		}
-		days, err := streakDays(ctx, tx, c.ID, body.TaskID, body.LogDate)
-		if err != nil {
-			return err
-		}
-		bonus := streakBonus(days)
-		if err := addXP(ctx, tx, c.ID, taskXP+bonus, "Vərdiş: "+taskTitle, sourceHabit, id); err != nil {
-			return err
-		}
-		result = habitCompletionResultDTO{ID: id, ChildID: c.ID, TaskID: body.TaskID, LogDate: body.LogDate,
-			XPAwarded: taskXP + bonus, BaseXP: taskXP, BonusXP: bonus, StreakDays: days}
-		return nil
-	})
+	if !ownerOK(w, childID, st.childFamily, caller) {
+		tx.rollback(ctx)
+		return
+	}
+	if st.task == nil {
+		tx.rollback(ctx)
+		taskNotFound(w, body.TaskID)
+		return
+	}
+	if st.task.TargetCount > 1 {
+		// Done in parts through POST .../progress, so parts can't be skipped.
+		tx.rollback(ctx)
+		httpx.Error(w, http.StatusConflict, "Bu vərdiş hissə-hissə tamamlanır.")
+		return
+	}
+	result, writes, err := st.planCompletion(childID, body.LogDate, body.Answers)
 	if err != nil {
+		tx.rollback(ctx)
+		writeWrongAnswers(w, err)
+		return
+	}
+	if err := tx.commit(ctx, writes); err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
 	httpx.JSON(w, http.StatusOK, result)
 }
 
-// uncompleteHabit removes the completion and the XP it paid. Idempotent.
+// uncompleteHabit removes the completion, the XP it paid and the day's
+// partial progress, in one round trip. Idempotent.
 func (s *Service) uncompleteHabit(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	childID, caller, ok := childPath(w, r)
 	if !ok {
 		return
 	}
-	taskID, ok := httpx.PathUUID(w, r, "taskId")
-	if !ok {
+	taskID, taskErr := uuid.Parse(r.PathValue("taskId"))
+	rawDate := r.URL.Query().Get("logDate")
+	logDate, dateErr := dates.Parse(rawDate)
+	if taskErr != nil || rawDate == "" || dateErr != nil {
+		// Ownership answers first, then the 404/400, as before.
+		if _, ok := s.ownedChildID(w, r, childID); !ok {
+			return
+		}
+		if _, ok := httpx.PathUUID(w, r, "taskId"); ok {
+			queryDate(w, r, "logDate")
+		}
 		return
 	}
-	logDate, ok := queryDate(w, r, "logDate")
-	if !ok {
-		return
-	}
-	ctx := r.Context()
-	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
-		var id uuid.UUID
-		err := tx.QueryRow(ctx,
-			`SELECT id FROM habit_completions WHERE child_id = $1 AND task_id = $2 AND log_date = $3 LIMIT 1`,
-			c.ID, taskID, logDate.Time).Scan(&id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `DELETE FROM xp_transactions WHERE source_type = $1 AND source_id = $2`, sourceHabit, id); err != nil {
-			return err
-		}
-		_, err = tx.Exec(ctx, `DELETE FROM habit_completions WHERE id = $1`, id)
-		return err
-	})
+	ctx, cancel := writeCtx(r)
+	defer cancel()
+	family, err := s.uncompleteLocked(ctx, childID, caller, taskID, logDate)
 	if err != nil {
 		httpx.Internal(w, r, err)
+		return
+	}
+	if !ownerOK(w, childID, family, caller) {
 		return
 	}
 	httpx.NoContent(w)
 }
 
+// habitCompletions: one query, the ownership check included.
 func (s *Service) habitCompletions(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	childID, caller, ok := childPath(w, r)
 	if !ok {
 		return
 	}
-	logDate, ok := queryDate(w, r, "logDate")
+	logDate, ok := s.ownedQueryDate(w, r, childID, "logDate")
 	if !ok {
 		return
 	}
-	ctx := r.Context()
-	rows, err := s.pool.Query(ctx,
-		`SELECT id, task_id FROM habit_completions WHERE child_id = $1 AND log_date = $2`, c.ID, logDate.Time)
+	rows, err := s.pool.Query(r.Context(),
+		`SELECT c.family_id, hc.id, hc.task_id,
+		        (SELECT x.amount FROM xp_transactions x WHERE x.source_type = $3 AND x.source_id = hc.id LIMIT 1)
+		 FROM children c
+		 LEFT JOIN habit_completions hc ON hc.child_id = c.id AND hc.log_date = $2
+		 WHERE c.id = $1 AND NOT c.is_deleted`, childID, logDate.Time, sourceHabit)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
+	defer rows.Close()
+	var family *uuid.UUID
 	out := []habitCompletionDTO{}
-	var ids []uuid.UUID
 	for rows.Next() {
-		d := habitCompletionDTO{ChildID: c.ID, LogDate: logDate}
-		if err := rows.Scan(&d.ID, &d.TaskID); err != nil {
-			rows.Close()
+		var f uuid.UUID
+		var id, taskID *uuid.UUID
+		var paid *int
+		if err := rows.Scan(&f, &id, &taskID, &paid); err != nil {
 			httpx.Internal(w, r, err)
 			return
 		}
-		out = append(out, d)
-		ids = append(ids, d.ID)
+		family = &f
+		if id != nil {
+			out = append(out, habitCompletionDTO{ID: *id, ChildID: childID, TaskID: *taskID, LogDate: logDate, XPAwarded: paid})
+		}
 	}
-	rows.Close()
-	paid, err := xpBySource(ctx, s.pool, sourceHabit, ids)
-	if err != nil {
+	if err := rows.Err(); err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
-	for i := range out {
-		if amount, ok := paid[out[i].ID]; ok {
-			out[i].XPAwarded = &amount
-		}
+	if !ownerOK(w, childID, family, caller) {
+		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
 }
 
 // habitStreak: consecutive days with any completion (today counts once it has
 // one; otherwise the streak is still alive from yesterday), and this
-// Monday-to-Sunday week's state per day.
+// Monday-to-Sunday week's state per day. One query, ownership included.
 func (s *Service) habitStreak(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	childID, caller, ok := childPath(w, r)
 	if !ok {
 		return
 	}
-	today, ok := queryDate(w, r, "today")
+	today, ok := s.ownedQueryDate(w, r, childID, "today")
 	if !ok {
 		return
 	}
-	rows, err := s.pool.Query(r.Context(), `SELECT DISTINCT log_date FROM habit_completions WHERE child_id = $1`, c.ID)
+	var family *uuid.UUID
+	var days []time.Time
+	err := s.pool.QueryRow(r.Context(),
+		`SELECT c.family_id, ARRAY(SELECT DISTINCT log_date FROM habit_completions WHERE child_id = $1)
+		 FROM (SELECT 1) AS one LEFT JOIN children c ON c.id = $1 AND NOT c.is_deleted`, childID).Scan(&family, &days)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
+	if !ownerOK(w, childID, family, caller) {
+		return
+	}
 	done := map[string]bool{}
-	for rows.Next() {
-		var d time.Time
-		if err := rows.Scan(&d); err != nil {
-			rows.Close()
-			httpx.Internal(w, r, err)
-			return
-		}
+	for _, d := range days {
 		done[dates.Of(d).String()] = true
 	}
-	rows.Close()
 	httpx.JSON(w, http.StatusOK, computeStreak(today, done))
 }
 

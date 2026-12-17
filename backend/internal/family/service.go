@@ -4,7 +4,7 @@
 // social feed, and video watch progress.
 //
 // Data it owns: habit_categories, habit_tasks, habit_task_assignments,
-// habit_completions, xp_transactions, focus_sessions, screen_time_entries,
+// habit_task_questions, habit_task_question_options, habit_progress, habit_completions, xp_transactions, focus_sessions, screen_time_entries,
 // rewards, reward_redemptions, donation_campaigns, wallet_transactions,
 // games, game_results, game_sessions, social_posts, post_likes, social_comments,
 // comment_likes, watch_progresses.
@@ -46,9 +46,13 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("POST /api/habits/categories", need(s.createHabitCategory))
 	mux.HandleFunc("POST /api/habits/categories/{categoryId}/tasks", need(s.addCatalogTask))
 	mux.HandleFunc("POST /api/habits/families/{familyId}/tasks", need(s.addFamilyTask))
+	mux.HandleFunc("GET /api/habits/tasks/{taskId}", need(s.getCatalogTask))
+	mux.HandleFunc("PUT /api/habits/tasks/{taskId}", need(s.updateCatalogTask))
 	mux.HandleFunc("POST /api/habits/children/{childId}/completions", need(s.completeHabit))
 	mux.HandleFunc("DELETE /api/habits/children/{childId}/completions/{taskId}", need(s.uncompleteHabit))
 	mux.HandleFunc("GET /api/habits/children/{childId}/completions", need(s.habitCompletions))
+	mux.HandleFunc("POST /api/habits/children/{childId}/progress", need(s.stepHabitProgress))
+	mux.HandleFunc("GET /api/habits/children/{childId}/progress", need(s.habitProgress))
 	mux.HandleFunc("GET /api/habits/children/{childId}/streak", need(s.habitStreak))
 	mux.HandleFunc("GET /api/habits/children/{childId}/xp", need(s.childXP))
 

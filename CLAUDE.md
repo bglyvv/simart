@@ -994,6 +994,303 @@ parents create their own habits, capped at 5 per family and 10 XP each.
   user direction to deprioritize test-writing for now. Test count is still
   45.
 
+## The admin habit catalog from "TƏTBİQ ÜÇÜN VƏRDİŞLƏR" (2026-12-17)
+
+Requested explicitly: add the habits in the user's document
+`TƏTBİQ ÜÇÜN VƏRDİŞLƏR.docx` to the shared admin catalog. It has three
+packages and 23 habits. Each habit is a title, a description and a
+"Təkrarlanma" line.
+
+**Decided by the user** (the document gives no XP or icons):
+- **XP:** 3 for daily or near-daily habits ("hər gün", school days,
+  "mütəmadi", the family's own rule) and 5 for habits done a few times a
+  week or less.
+- **Existing category:** the old `physical` category, "Fiziki Sağlamlıq",
+  was renamed to "Sağlam həyat və gigiyena" and reused. Its only task,
+  "Su içmək (4/4 stəkan)", was soft-deleted because the package has its own
+  "Su içməyi unutmuram". Past completions and XP of the old task were kept.
+- **Icons:** `water` (health, unchanged), `books` for the new `learning`
+  category "Öyrənmə və müstəqillik", and `palette` for the new `social`
+  category "Sosial-emosional inkişaf və yaradıcılıq".
+- **Counts:** 8 / 8 / 7 tasks.
+
+**What was written:**
+- Titles are exactly as in the document.
+- A task's `note` is its description plus its "Təkrarlanma: …" line.
+- The packages' own intro paragraphs aren't stored, since categories have no
+  description field.
+
+**How:** family migration `0003_habit_catalog.sql`, applied to Neon on
+2026-12-17 by a local run.
+- It uses fixed ids and is idempotent: a task is skipped if a non-deleted
+  admin task with the same title is already in that category.
+- It also creates the `physical` category on a fresh database.
+- Remove a catalog task with a new migration or by hand, not by editing
+  0003.
+
+**Verified** by `simart-test`:
+- the API matches the document byte for byte;
+- the child's `/vərdişlər` shows all 23 tasks with notes, XP and icons,
+  without the old water task and without duplicates;
+- completing and uncompleting a task moved XP +5 and back;
+- the page fits at 375px;
+- `/admin/habits` rendered all three categories (with a fake admin session,
+  since there's no admin password here).
+
+The disposable family was deleted (0 left).
+
+**Not verified:** the real admin login, and a local-only child. A local-only
+child still reads `src/data/habits.json`, which wasn't changed.
+
+**Known gaps:**
+- Tasks come back in no fixed order: the query has no `ORDER BY`.
+- Categories are sorted by title, so the page shows health, then social,
+  then learning, not the document's order.
+- ~~`/admin/habits` cuts long notes off with "…"~~. Fixed with the habit
+  questions below: notes wrap now.
+
+## Habit questions: answer them before the habit ticks (2026-12-17)
+
+User's request: "when Admin creates habits it should be able to add
+questions. After answering these questions then this habit should be
+checked."
+
+**Decided with the user:**
+- **Questions:** multiple choice. The admin writes the options and marks the
+  correct one or ones.
+- **Catalog habits only:** parents' own habits get no questions.
+- **Pass rule:** every question must be exactly right (the picked set equals
+  the correct set). Until then the habit isn't completed and no XP is paid.
+  The server enforces this.
+- **After a wrong try:** the child sees only which questions are wrong, never
+  the right answers, and can try again any number of times.
+- **Habits without questions** still tick with one tap.
+- **Editing:** the admin can change a catalog habit's title, note, XP and
+  questions.
+
+**Contract:** in "Habit questions (family)" in `backend/README.md`.
+
+**Backend:**
+- **Tables:** migration `family/0004_habit_questions.sql` adds
+  `habit_task_questions` and `habit_task_question_options`. Applied to Neon
+  on 2026-12-17 by a local run.
+- **Reads:** `GET /api/habits/categories` gives each task its `questions`
+  without correctness (`multiple` says checkboxes).
+- **Admin endpoints:** `GET`/`PUT /api/habits/tasks/{taskId}` (the admin
+  shape with `isCorrect`), and catalog task `POST` takes `questions`.
+- **Saving** replaces all of a task's questions. Limits: 10 questions, 2–6
+  options each, at least one correct option per question.
+- **Errors:** validation 400s are in Azerbaijani. The catalog `POST`'s title
+  and XP messages switched from English to Azerbaijani too.
+- **Completion:** the completion `POST` takes `answers`. It checks them under
+  the child's lock. A wrong answer gets 422 with `wrongQuestionIds` and
+  writes nothing. Completing again the same day stays idempotent with no
+  check.
+- **Not stored:** the child's answers.
+
+**Frontend:**
+- **Shared code:** `components/habits/HabitQuestionsDialog.tsx` (the child),
+  `HabitQuestionsEditor.tsx` and `questionDrafts.ts` (the admin), and
+  `lib/habitsService.ts` (`HabitsApiError`, `WrongHabitAnswersError`).
+- **`/admin/habits`:**
+  - a "Suallar (opsional)" editor in the add-task form;
+  - an "N sual" badge on habits that have questions;
+  - an edit window behind a pencil button;
+  - Azerbaijani messages for 401/403/404.
+- **`/vərdişlər`:**
+  - an "N sual" chip on habits with questions;
+  - tapping an undone one opens the dialog, and "Yoxla" stays off until
+    every question has an answer;
+  - a wrong try marks the wrong questions and clears only their picks;
+  - un-ticking is one tap.
+- Only `/vərdişlər` completes habits.
+
+**Verified** by `simart-test`, on its own backend and Vite ports against Neon,
+with a throwaway SQL-inserted habit and family, deleted afterwards. The
+catalog hash was identical before and after.
+- **Backend:** 34 live checks (the categories list never shows
+  correctness, the wrong-answer 422s write nothing, 6 parallel right answers
+  give one completion, 401/403 on the admin endpoints) and unit tests for the
+  pass rule and validation.
+- **Child page:**
+  - a wrong try, then a right try with ticking, XP and a toast;
+  - un-ticking, and ticking again asks the questions again;
+  - closing and reopening the dialog;
+  - keyboard use, 375px, and the illustrated theme.
+- **Admin page:** the editor's limits and layout at 375px, and the Azerbaijani
+  401 text. Checked with a fake session, nothing saved.
+- **Found and fixed on the way:**
+  - the habit got stuck after passing;
+  - the editor overflowed at 375px;
+  - English error text on the admin page;
+  - a stale edit window.
+
+**Not verified:**
+- **Admin saves:** creating or editing a habit with questions through
+  `/admin/habits`, and the admin endpoints' 200/400/404 live. No admin
+  password was available, and no token was minted.
+- **Other browsers and devices:** the default child theme, Safari and
+  Firefox, and real phones.
+
+**Small leftovers:**
+- At 375px the editor's option fields are only about 100px wide.
+- A 401 while the edit window loads shows «Tapşırıq yüklənmədi.» rather than
+  the session message.
+
+## Habits in parts with animated icons (2026-12-17)
+
+User's request: "in the water droplet icon there are 8 subtasks when one
+clicked droplet should add water and at the end of 8 it should be full apply
+for others as well".
+
+**Decided with the user:**
+- **Which habits have parts:** only the "Sağlam həyat və gigiyena" habits,
+  each with its own animated icon. The counts and icons were proposed and
+  approved:
+
+  | Habit | Parts | Icon |
+  |---|---|---|
+  | Su içməyi unutmuram | 8 | `droplet` |
+  | Dişlərimi fırçalayıram | 2 | `tooth` |
+  | Sağlam qidalanıram | 5 | `apple` |
+  | Hərəkətdə oluram | 3 | `run` |
+  | Sabaha hazırlaşıram | 3 | `backpack` |
+  | Yuxu rejimimə əməl edirəm | 1 | `moon` |
+  | Əşyalarımı yerinə qoyuram | 1 | `toybox` |
+  | Ekran vaxtıma riayət edirəm | 1 | `screen` |
+
+- **The other 15 habits** tick in one tap, and their category icon (books or
+  palette) fills once.
+- **Progress** (e.g. 3/8) is saved on the server per child per day, and a new
+  day starts at 0.
+- **XP** is paid once, when the habit is full.
+- **Questions** open at the last part.
+- **Tapping a full habit** resets it to 0 and returns the XP. While a habit
+  is partial, "−" takes back one part.
+- **The admin** can change a habit's count (1–20) and icon.
+
+**Backend:** contract in "Habit parts and animated icons (family)" in
+`backend/README.md`.
+- **Migration `family/0005_habit_progress.sql`:** adds
+  `habit_tasks.target_count` and `anim_icon`, sets the values above, and adds
+  a `habit_progress` table. Applied to Neon on 2026-12-17.
+- **`POST /api/habits/children/{childId}/progress`** takes `step: 1|-1` and
+  `answers`.
+  - The last part runs the same answer check and the same completion + XP
+    write as the completion endpoint. Both call `completeInTx` in
+    `habit_progress.go`.
+  - It runs under the child's lock, so parallel taps count correctly.
+- **`GET .../progress?date=`** reads the day's progress.
+- **The old completion `POST`** returns 409 for a habit with more than one
+  part, and uncomplete also resets that day's progress.
+- **Watch out:** the admin `PUT` without `targetCount` resets it to 1, so the
+  admin UI always sends it.
+
+**Frontend:**
+- **`components/habits/HabitProgressIcon.tsx`:** the 8 hand-drawn SVG icons
+  with a fill level, made with framer-motion. `HabitFillIcon` fills the
+  category icon. Under reduced motion they jump straight to the end.
+- **`/vərdişlər`:**
+  - an "N/8" chip and the "−" button;
+  - the fill moves at once and rolls back on error;
+  - only full habits count in "Bugünkü Tərəqqi".
+- **`/admin/habits`:** "Hissə sayı" and "Animasiya ikonu" in the add form and
+  the edit window, and "×N" on the task rows.
+- **Local-only children** have no parts.
+
+**Verified** by `simart-test` with a throwaway family, deleted afterwards. The
+catalog hash is the same before and after.
+- **Backend:** 46 live checks, including 10 parallel taps giving one
+  completion.
+- **Child page:**
+  - water 1→8, kept across a reload, "−", and resetting a full habit;
+  - every icon at partial and at full;
+  - the questions on the last part;
+  - both themes at 375px and on desktop, and keyboard use.
+- **Admin page:** the new fields and the request bodies (with a fake session,
+  so saves got a 401).
+- **Found and fixed:**
+  - the page got wider than a phone while a habit was partial;
+  - English validation bubbles;
+  - wrong hint copy;
+  - the field order at 375px.
+
+**Not verified:**
+- a real admin save;
+- reduced motion in a browser (checked only by reading the code);
+- real phones, Safari and Firefox.
+
+**Leftovers:**
+- At 375px a habit's note column is only 78px wide, so long words overflow it.
+- The question editor sits below "Əlavə Et" in the add form.
+
+**Follow-ups the same day:**
+- **Own icon per habit:** the 15 learning and social habits each got their
+  own animated icon (migration `family/0006_habit_more_icons.sql`, applied to
+  Neon).
+
+  | Habit | Icon | Habit | Icon |
+  |---|---|---|---|
+  | Mütaliə vaxtım | `book` | Hisslərimi ifadə edirəm | `heart` |
+  | Dərs vaxtımı planlayıram | `clock` | Kömək edirəm | `hands` |
+  | Günümü planlaşdırıram | `checklist` | Paylaşmağı öyrənirəm | `gift` |
+  | Yeni məlumat kəşf edirəm | `magnifier` | Birlikdə oynayıram | `ball` |
+  | Öyrəndiyimi izah edirəm | `speech` | Yaradıram | `palette` |
+  | Suallar verirəm | `question` | Təbiəti müşahidə edirəm | `leaf` |
+  | Yeni bacarıq məşq edirəm | `puzzle` | Yeni oyun sınayıram | `dice` |
+  | Səhvimdən öyrənirəm | `bulb` | | |
+
+  23 keys are allowed now. `HabitFillIcon` is only the fallback for a habit
+  with no icon.
+- **Hourglass:** while a habit is part-done, its round mark shows a lucide
+  `Hourglass` on amber («Davam edir»). It pops only when the habit becomes
+  part-done, not on page load.
+- **Taps felt slow ("when I click on the habit it responds so late"), and
+  taps were lost on a reload ("i clciked apple 3 times and refreshed site it
+  only accepted 1").**
+  - **Cause:** every SQL statement is about 225 ms from a local backend to
+    Neon. A tap ran 8–13 statements, and the page ignored a second tap on a
+    row until the first came back.
+  - **Backend:** `habit_tx.go` runs each write as one or two pgx batches on
+    one connection:
+    - the first batch is `begin`, the lock, one state read and the
+      questions; the second is the writes and `commit`;
+    - the streak is computed from the dates already read;
+    - uncomplete is a single CTE;
+    - each read now checks ownership in the same query.
+  - **Timings:** a tap now takes 1–2 round trips, about 0.5 s locally
+    instead of 2–3.5 s; in production about 1 ms per trip.
+  - **Disconnects:** writes run on `context.WithoutCancel` with a 10 s
+    timeout, so a reload mid-request no longer rolls them back.
+  - **Frontend:**
+    - Taps show at once and each part step is sent immediately with
+      `fetch keepalive`.
+    - Completing, un-ticking and the answered last part wait their turn per
+      row.
+    - Anything waiting is sent on `pagehide`, and a `sessionStorage` note
+      (`simart-habit-pending`) makes the next load show the expected count
+      while it re-reads at 1, 3 and 6 s.
+    - A failure rolls back to the server's state with one toast.
+    - Leaving is only blocked while the questions dialog is open.
+  - **Verified** by `simart-test`:
+    - 3 apple taps then an immediate reload gave 3/5, three times out of
+      three, plus once with navigation;
+    - 8 water taps lost nothing and paid XP once;
+    - mixed +/− taps, rollback when offline, the last-part questions and XP
+      matching the server.
+  - **Not verified:** closing a real iOS Safari tab, and a real Wi-Fi drop.
+  - **Still open:** the gateway's reverse proxy cancels the upstream request
+    when the client disconnects. Habit writes are protected, but other
+    writes (game plays, for example) can still be lost on a reload. That's a
+    job for `simart-gateway`.
+
+**Production:**
+- The database already has migrations 0003–0006.
+- The deployed backend is still the old code, which ignores the new columns.
+- Deploy the backend and the frontend together. Once the backend is
+  deployed, the live frontend's one-tap completion of the water habit gets a
+  409.
+
 ## Dynamic XP on habit completion — streak bonus, real ledger, live feedback
 
 Requested explicitly, with scope narrowed by two follow-up questions: the
@@ -2873,8 +3170,8 @@ highlighted part is dimmed black. Decided with the user:
     `App.tsx`. It dims the page with a rounded cut-out, makes the page
     behind it `inert`, and shows the robot with a speech bubble (a
     bottom/top sheet on phones). Keys: arrows, Enter, Escape (skip).
-  - **The robot image is one file:** `components/guide/RobotArt.tsx`,
-    currently `assets/reading-robot.webp`. Swap it there.
+  - **The robot** is now the user's own 3D model (see "3D robot" below);
+    `components/guide/RobotArt.tsx` is still the one place it comes from.
   - The replay button is `GuideButton` in the Topbar.
   - State goes through `lib/guideService.ts`; local-only people use
     localStorage (`simart-guide:*`).
@@ -2888,6 +3185,79 @@ highlighted part is dimmed black. Decided with the user:
   - Every API status code was checked, and `go test` passes.
 - **Not verified:** a collision with the live-lesson banner, real phones,
   screen readers, and real-time animation smoothness.
+- **3D robot that walks between steps (2026-12-17, at the user's request:
+  "use 3d models … smooth transition like moving through the page").**
+  - **Model:** the user's Meshy model, a 53 MB static mesh with no rig, kept
+    outside the repo in `~/Downloads`. It was cut down to
+    `assets/guide/robot.glb` (1.46 MB: 22k triangles, 1024px textures).
+    Brew/Blender was blocked, so it was done in a three.js page in the
+    browser: meshoptimizer simplify, plus a 15-bone skeleton weighted by
+    vertex position.
+  - **Poses:** idle, wave, point, think, explain, lean and celebrate, stored
+    in `data/robotPoses.json` (Euler degrees per bone). Each step's `pose` is
+    in `guideTour.json`; when it's missing, `point` is used with a target and
+    `explain` without.
+  - **Fallback images:** `assets/guide/robot-<pose>.webp`, rendered from the
+    same angles. They show while the model loads, without WebGL, or if
+    loading fails.
+  - **How it was made:** the tool and steps are in the leader's side-session
+    notes (`robot-poses/README.md`), not in the repo. Adding a pose means
+    rendering all the fallback images again, so they keep the same crop.
+  - **Code:** `robot3d.ts` is lazy (three.js plus the GLB load only when a
+    tour opens; chunk 142 kB gzip). `RobotActor.tsx` is the desktop walker.
+    `RobotArt.tsx` shows the 3D robot with the image fallback.
+    `skeleton.pose()` rebuilds the rest pose, because the exported bones
+    carry no translation.
+  - **Desktop:** the robot walks along a curved path to the next target,
+    turning toward the direction it moves. It then faces the user and
+    blends into the step's pose. Sided poses mirror in 3D so the arm faces
+    the target. The page smooth-scrolls while it walks. Before a step on
+    another page, it walks to that page's sidebar link and points at it,
+    then the page changes; with no link visible, it walks off the edge and
+    back in. A new click retargets it from where it stands.
+  - **Phones:** the robot poses inside the sheet and doesn't walk.
+  - **Arm joints:** `robotSkin.ts` rewrites both arms' skin weights at
+    load, blending across planes perpendicular to each bone.
+    - **Why:** the GLB's weights split by world height, which tore the
+      wrist and elbow in the raised wave arm (a user report).
+    - **Still there:** think's sharp elbow shows a slightly rough black
+      fold when enlarged, the limit of simple skinning on this mesh. The
+      legs keep the old weights.
+  - **Idle animation** (asked next: standing still "looks boring").
+    `robotAlive.ts` gives each pose its own loop while it waits:
+    - wave: waves in bursts;
+    - point: jabs and nods toward the target;
+    - think: head tilt and chin taps;
+    - explain: talking gestures;
+    - lean: sways and taps its foot;
+    - celebrate: bounces;
+    - idle: shifts its weight and looks around.
+
+    Every 4–8 s a random extra plays: look at the user, glance, nod, hop,
+    stretch or shrug. The animation stops while walking and is off under
+    reduced motion.
+    - **Pose changes:** the old loop fades out over 0.16 s before the new
+      one fades in.
+    - **Foot lock:** it keeps the ankles from going below the floor.
+    - **Checked** by `simart-test`, after one round of fixes (the phone kept
+      the first step's loop, and the soles were cut off), on every child
+      step at desktop and 375px.
+    - **Left as is:** one toe touches the bottom edge by about 1 px in the
+      point and think poses, and there's a small nudge when the new loop
+      starts.
+  - **Reduced motion:** no walking, and poses change instantly.
+  - **Verified** by `simart-test`, with a local-only family:
+    - both tours;
+    - a page change, fast clicks, Geri and Escape mid-walk;
+    - replay, and resizing between 1280 and 375;
+    - 800px and 375px widths;
+    - reduced motion and the image fallbacks (via an iframe with patches);
+    - 20 open/close cycles without a leak, and about 120 fps.
+    Its two findings (a clipped hand, a 6 px overlap with the bubble) were
+    fixed and checked again.
+  - **Not verified:** real phones, Safari and Firefox, a backend family, the
+    parent steps that need a backend or two children, and a real OS
+    reduced-motion setting.
 
 ## SİMART LLM — fine-tuned Qwen, data drafted by an open model (in progress)
 
