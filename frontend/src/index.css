@@ -623,3 +623,28 @@ body {
     animation: none;
   }
 }
+
+/* Screenshot shield (exam and quiz-player screens, lib/useScreenshotShield.ts).
+   While active: no text selection outside answer fields, and printing gives
+   a white page with only the shield's one grey line. */
+html.shield-active body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.shield-active input,
+html.shield-active textarea,
+html.shield-active [contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+@media print {
+  html.shield-active body > *:not(.screenshot-shield) {
+    display: none !important;
+  }
+  html.shield-active .screenshot-shield {
+    display: flex !important;
+    position: static !important;
+    min-height: 100vh;
+  }
+}

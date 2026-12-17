@@ -5,6 +5,8 @@ import { Check, Hourglass, Loader2, X } from 'lucide-react';
 import LogoMark from '../components/LogoMark';
 import ConnectionBanner from '../components/ui/ConnectionBanner';
 import TimeBar from '../components/exam/TimeBar';
+import ScreenshotShield from '../components/exam/ScreenshotShield';
+import { useScreenshotShield } from '../lib/useScreenshotShield';
 import { BombIntro, DoublePointsBadge } from '../components/exam/DoublePoints';
 import { useOnline } from '../lib/useOnline';
 import { bigCelebrate } from '../lib/confetti';
@@ -40,6 +42,8 @@ export default function QuizPlayPage() {
   const navigate = useNavigate();
   const [token, setToken] = useState<string | null>(() => (pin ? readToken(pin) : null));
   const [offline, setOffline] = useState(false);
+  // Screenshot shield while joined in a game (nothing is counted here).
+  const shielded = useScreenshotShield(!!token);
 
   return (
     <div className="flex min-h-dvh flex-col bg-grad-focus text-white">
@@ -78,6 +82,7 @@ export default function QuizPlayPage() {
           />
         )}
       </main>
+      {!!token && <ScreenshotShield shielded={shielded} message="Viktorinaya qayıtmaq üçün bu pəncərəyə klikləyin" />}
     </div>
   );
 }

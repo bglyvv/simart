@@ -16,6 +16,8 @@ import ConnectionBanner from '../components/ui/ConnectionBanner';
 import ExamPanelShell from '../components/ExamPanelShell';
 import AttemptReview from '../components/exam/AttemptReview';
 import StartCountdown from '../components/exam/StartCountdown';
+import ScreenshotShield from '../components/exam/ScreenshotShield';
+import { useScreenshotShield } from '../lib/useScreenshotShield';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import { bigCelebrate, celebrate } from '../lib/confetti';
 import { isOffline } from '../lib/net';
@@ -280,50 +282,52 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
 
   // Exam panel: leaving the exam (another tab or app, or full screen) counts
   // as one exit, recorded on the server; the limit hands the exam in. A page
-  // can't stop a child from switching away, only notice it.
+  // can't stop a child from switching away, only notice it. Blur, a hidden
+  // tab and PrintScreen come from the screenshot shield below (one listener
+  // set); leaving full screen is watched here.
   const watching = panel && !!attempt && !result;
   const attemptId = attempt?.attemptId;
+  const away = useCallback(() => {
+    if (!attemptId || awayRef.current) return;
+    awayRef.current = true;
+    setWarning(true);
+    const next = violationsRef.current + 1;
+    violationsRef.current = next;
+    setViolations(next);
+    recordViolation(attemptId, token)
+      .then((r) => {
+        violationsRef.current = r.violations;
+        setViolations(r.violations);
+        if (r.violations >= r.limit) {
+          toast.error('İmtahan ekranından 3 dəfə çıxdın — imtahan təhvil verildi.');
+          void submitRef.current();
+        }
+      })
+      .catch(() => {
+        // offline: the local count decides
+        if (next >= VIOLATION_LIMIT) void submitRef.current();
+      });
+  }, [attemptId, token]);
+  const back = useCallback(() => {
+    if (!document.hidden && document.hasFocus()) awayRef.current = false;
+  }, []);
   useEffect(() => {
-    if (!watching || !attemptId) return;
-    const away = () => {
-      if (awayRef.current) return;
-      awayRef.current = true;
-      setWarning(true);
-      const next = violationsRef.current + 1;
-      violationsRef.current = next;
-      setViolations(next);
-      recordViolation(attemptId, token)
-        .then((r) => {
-          violationsRef.current = r.violations;
-          setViolations(r.violations);
-          if (r.violations >= r.limit) {
-            toast.error('İmtahan ekranından 3 dəfə çıxdın — imtahan təhvil verildi.');
-            void submitRef.current();
-          }
-        })
-        .catch(() => {
-          // offline: the local count decides
-          if (next >= VIOLATION_LIMIT) void submitRef.current();
-        });
-    };
-    const back = () => {
-      if (!document.hidden && document.hasFocus()) awayRef.current = false;
-    };
-    const onVisibility = () => (document.hidden ? away() : back());
+    if (!watching) return;
     const onFullscreen = () => {
       if (!inFullscreen()) away();
+      else back(); // back in full screen: the next exit counts again
     };
-    document.addEventListener('visibilitychange', onVisibility);
     document.addEventListener('fullscreenchange', onFullscreen);
-    window.addEventListener('blur', away);
-    window.addEventListener('focus', back);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      document.removeEventListener('fullscreenchange', onFullscreen);
-      window.removeEventListener('blur', away);
-      window.removeEventListener('focus', back);
-    };
-  }, [watching, attemptId, token]);
+    return () => document.removeEventListener('fullscreenchange', onFullscreen);
+  }, [watching, away, back]);
+
+  // Screenshot shield: white page from the start of an attempt until the
+  // result, in both modes. Only the panel counts exits (the shortcut trigger,
+  // e.g. Ctrl+P or Win+Shift, never counts).
+  const shielded = useScreenshotShield(!!attempt && !result, {
+    onAway: watching ? (reason) => reason !== 'shortcut' && away() : undefined,
+    onBack: watching ? back : undefined,
+  });
 
   // The exit warning is a modal: move focus into it (onto "İmtahana qayıt"
   // when it's there) so a keyboard user lands on the way back, and keep Tab
@@ -655,6 +659,10 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
             )}
           </div>
         </div>
+      )}
+
+      {!!attempt && !result && (
+        <ScreenshotShield shielded={shielded} message="İmtahana qayıtmaq üçün bu pəncərəyə klikləyin" />
       )}
     </>
   );

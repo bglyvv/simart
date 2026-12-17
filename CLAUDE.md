@@ -2684,6 +2684,58 @@ Frontend:
     exam panel's grouping wasn't seen in the browser (only class exams were
     used, to keep test data away from real children); it uses the same
     component and status.
+- **Screenshot shield (2026-12-17)** (requested: "for all kind of exams we
+  should block screenshots ... it should be white page"):
+  - **A web page can't truly block screenshots.** Told to the user up front:
+    phone screenshots (iOS, Android) can't be detected at all, and Mac
+    Cmd+Shift+3/4/5 and Win+Shift+S usually never reach the page. The shield
+    only catches what a page can see.
+  - **Decided with the user:**
+    - **Screens:** both exam screens (`ExamTakePage`, family and panel modes,
+      from the start of an attempt until the result) and the quiz player
+      (`QuizPlayPage`, while joined, podium included). Not on the quiz host
+      screen.
+    - **Exits:** the panel counts as before (blur, hidden tab, leaving full
+      screen) plus PrintScreen. Shortcut whiteouts (Meta+Shift, Ctrl/Cmd+P)
+      never count. The family app and the quiz count nothing.
+    - **The white page:** one small grey line, «İmtahana (Viktorinaya)
+      qayıtmaq üçün bu pəncərəyə klikləyin».
+  - **Code:** `lib/useScreenshotShield.ts` and
+    `components/exam/ScreenshotShield.tsx`. The cover is portaled to `body`
+    at the maximum z-index, above the exit warning, and has no fade. It is
+    now the panel's only source of blur and hidden-tab events: the exit
+    counter's own listeners were removed, and `fullscreenchange` stays in
+    `ExamTakePage`.
+  - **Triggers:** window blur, a hidden tab, PrintScreen (keydown or keyup;
+    it also wipes the clipboard, best effort), Meta+Shift held, and Ctrl/Cmd+P
+    (prevented).
+  - **Always on while active:** copy, cut and right-click are blocked outside
+    answer fields, and text can't be selected. Paste and typing in answers
+    still work. `index.css` ("Screenshot shield", `html.shield-active`) makes
+    printing show only the white page.
+  - **Recovery:**
+    - After a blur or hidden tab, the page returns once it's focused and
+      visible again, or on the next tap.
+    - After a key trigger, it returns on the next tap or key, or after
+      1.5 s.
+    - Each recovery (and going back into full screen) resets the panel's
+      "away" state, so the next exit counts.
+  - **Verified** by `simart-test` with synthetic events against the local
+    backend, with disposable data deleted afterwards:
+    - every trigger and recovery;
+    - panel counts checked against the database: PrintScreen counts once, a
+      shortcut counts 0, blur plus hidden counts 1, the 3rd exit hands in.
+      A bug where the exit after a PrintScreen wasn't counted was found and
+      fixed;
+    - the family app records 0;
+    - autosave, the countdown, answer typing, and the start and result
+      screens unshielded;
+    - the quiz player through to the podium;
+    - the print CSS and 375px.
+  - **Not verified:** real OS screenshot keys and snipping tools, a real app
+    switch, real full screen and printing, real phones, Safari and Firefox.
+  - **Known side effect:** any Cmd+Shift shortcut (e.g. redo in an answer
+    box) whites out the screen for 1.5 s. It isn't counted.
 - `formatDateTime` builds "3 dek, 10:39" by hand: browsers' `az-AZ` data has
   no short month names (it printed "M12").
 
