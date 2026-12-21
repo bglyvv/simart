@@ -11,7 +11,7 @@ import ErrorState from '../components/ui/ErrorState';
 import ThemeArt from '../components/illustrations/ThemeArt';
 import { useIsIllustratedTheme } from '../lib/useActiveTheme';
 import YoutubePlayer, { type YoutubePlayerHandle } from '../components/YoutubePlayer';
-import { useAppStore, useActiveChild, getActiveChild, EMPTY_RECORD } from '../store/useAppStore';
+import { useAppStore, useActiveChild, getActiveChild, EMPTY_RECORD, useFamilySession } from '../store/useAppStore';
 import { celebrate } from '../lib/confetti';
 import { fetchPlaylists, fetchWatchProgress, upsertWatchProgress, youtubeThumbnailUrl, type Playlist } from '../lib/contentService';
 import { addScreenTime, startFocusLock as startFocusLockRequest } from '../lib/focusService';
@@ -30,7 +30,7 @@ export default function AnimationsPage() {
   const illustrated = useIsIllustratedTheme();
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const xp = child?.xp ?? 0;
   const watchedPct = child?.watchedPct ?? EMPTY_RECORD;
@@ -43,7 +43,7 @@ export default function AnimationsPage() {
   const startFocusLockLocal = useAppStore((s) => s.startFocusLock);
   const syncFocusLockUntil = useAppStore((s) => s.syncFocusLockUntil);
   const playerRef = useRef<YoutubePlayerHandle>(null);
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(session?.familyId && child?.childId);
 
   // Child-facing page — only playlists tagged "child" are ever requested here.
   // The parent-only "Valideyn Bələdçisi" playlist lives on the Analitika panel instead.
@@ -71,9 +71,9 @@ export default function AnimationsPage() {
   // monotonic "only move up" rule handleProgress/handleCompleted already use,
   // so a stale/slow fetch can never erase progress just recorded locally.
   useEffect(() => {
-    if (!useBackend || !child?.childId || !parent) return;
+    if (!useBackend || !child?.childId || !session) return;
     let cancelled = false;
-    fetchWatchProgress(child.childId, parent.token)
+    fetchWatchProgress(child.childId, session.token)
       .then((rows) => {
         if (cancelled) return;
         const current = getActiveChild()?.watchedPct ?? {};
@@ -85,7 +85,7 @@ export default function AnimationsPage() {
     return () => {
       cancelled = true;
     };
-  }, [useBackend, child?.childId, parent?.token, setWatchedPct]);
+  }, [useBackend, child?.childId, session?.token, setWatchedPct]);
 
   // Library panel groups videos by their playlist, collapsed until clicked — see
   // expandedPlaylistId below. Every video still only ever plays straight from
@@ -150,8 +150,8 @@ export default function AnimationsPage() {
   // can't regress what's already stored there either.
   function persistProgress(youtubeId: string, pct: number) {
     setWatchedPct(youtubeId, pct);
-    if (useBackend && child?.childId && parent) {
-      upsertWatchProgress(child.childId, youtubeId, pct, parent.token).catch((err) => {
+    if (useBackend && child?.childId && session) {
+      upsertWatchProgress(child.childId, youtubeId, pct, session.token).catch((err) => {
         console.error('İzləmə faizi backend-ə yazıla bilmədi:', err);
       });
     }
@@ -173,8 +173,8 @@ export default function AnimationsPage() {
     const seconds = Math.floor(screenTimeAccumRef.current);
     if (seconds <= 0) return;
     screenTimeAccumRef.current -= seconds;
-    if (!useBackend || !child?.childId || !parent) return;
-    addScreenTime(child.childId, todayIso(), Math.min(seconds, 300), parent.token).catch((err) => {
+    if (!useBackend || !child?.childId || !session) return;
+    addScreenTime(child.childId, todayIso(), Math.min(seconds, 300), session.token).catch((err) => {
       console.error('Ekran vaxtı backend-ə yazıla bilmədi:', err);
     });
   }
@@ -206,9 +206,9 @@ export default function AnimationsPage() {
   }
 
   async function triggerFocusLock() {
-    if (useBackend && parent && child?.childId) {
+    if (useBackend && session && child?.childId) {
       try {
-        const lock = await startFocusLockRequest(child.childId, LOCK_MINUTES, 'video_limit', parent.token);
+        const lock = await startFocusLockRequest(child.childId, LOCK_MINUTES, 'video_limit', session.token);
         syncFocusLockUntil(new Date(lock.lockedUntil).getTime());
       } catch (err) {
         console.error('Fokus kilidi başladıla bilmədi:', err);

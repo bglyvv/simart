@@ -27,6 +27,7 @@ import {
   useChildPlays,
   type PlayRecord,
 } from '../lib/gameStats';
+import AvatarGlyph from '../components/ui/AvatarGlyph';
 
 type Range = 'daily' | 'weekly' | 'monthly';
 const RANGE_LABEL: Record<Range, string> = { daily: 'Gündəlik', weekly: 'Həftəlik', monthly: 'Aylıq' };
@@ -181,7 +182,7 @@ export default function ParentDashboardPage() {
               <Card padding="lg" className="flex min-w-0 flex-col gap-5">
                 <div className="flex flex-col items-center text-center">
                   <span className="flex size-16 items-center justify-center rounded-full bg-primary text-3xl">
-                    {child?.avatar ?? data.profile.avatarEmoji}
+                    <AvatarGlyph emoji={child?.avatar ?? data.profile.avatarEmoji} name={name} />
                   </span>
                   <p className="mt-3 font-bold text-text-900">{name}</p>
                   <p className="text-caption text-text-500">{child ? `${child.age} yaş · ` : ''}İzlənən profil</p>
@@ -362,7 +363,7 @@ function ChildAnalyticsColumn({ childProfile, range, now }: { childProfile: Chil
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Card padding="lg" className="flex flex-col items-center gap-2 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-primary text-2xl">{childProfile.avatar}</span>
+        <span className="flex size-12 items-center justify-center rounded-full bg-primary text-2xl"><AvatarGlyph emoji={childProfile.avatar} name={childProfile.name} /></span>
         <p className="font-bold text-text-900">{childProfile.name}</p>
         <p className="text-caption text-text-500">{childProfile.age} yaş</p>
         <div className="mt-2 w-full text-left">

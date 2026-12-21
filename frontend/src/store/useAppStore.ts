@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import habitsData from '../data/habits.json';
@@ -14,7 +15,14 @@ import {
   changePin as changePinApi,
   verifyChildPin as verifyChildPinApi,
   setChildPin as setChildPinApi,
+  type AccountKind,
+  type ChildAccount,
+  type ChildAccountSessionDTO,
+  type FamilyParent,
+  type LinkContext,
+  type Me,
 } from '../lib/identityService';
+import { fromIsoDate, ageFromYear } from '../lib/dob';
 
 /** The identity-only fields a caller (LoginPage/AddChildPage) provides when a
  *  child profile is created or refreshed — everything else (progress state)
@@ -34,6 +42,9 @@ export interface ChildProfileInput {
   dobMonth: string;
   dobYear: string;
   city: string;
+  /** The child's school name (optional; null/absent for none). From the
+   *  backend's childDTO; a local-only child has none. */
+  school?: string | null;
   age: number;
   /** Whether a parent has set this child's own PIN (see backend's
    * Child.PinHash) — null/omitted for a local-only child (childId null),
@@ -41,6 +52,25 @@ export interface ChildProfileInput {
    * child's account from the family gate or the sidebar ChildSwitcher
    * whenever the session isn't already authedAsParent. */
   hasPin?: boolean;
+  /** True for a child with its own login (a child account). Only these can be
+   *  unlinked by a parent. Optional: older stored profiles don't have it. */
+  hasLogin?: boolean;
+}
+
+/** The logged-in child account (a child that signed up with its own email,
+ *  password and PIN). Set instead of `parent`: a device holds either a parent
+ *  session or a child-account session, never both. */
+export interface ChildAccountSession {
+  childId: string;
+  /** The child's current family (a parentless one until it is linked). It
+   *  changes on link/unlink; refreshed from `/me`. */
+  familyId: string;
+  email: string;
+  /** The child's own token (no familyId in it, so it never goes stale). */
+  token: string;
+  /** Whether the child's family has at least one parent. */
+  linked: boolean;
+  parents: FamilyParent[];
 }
 
 export interface ParentProfile {
@@ -236,9 +266,23 @@ export interface AppState {
   activeChildId: string | null;
   pin: string;
   authedAsParent: boolean;
+  /** Set for a child-account session (then `parent` is null). */
+  childAccount: ChildAccountSession | null;
+  /** The parents of the logged-in parent's family (both, when there are two),
+   *  from `/me`. Empty for a child session (see childAccount.parents). */
+  familyParents: FamilyParent[];
 
   // actions
+  /** Starts (or refreshes) a parent session; ends any child-account session. */
   setParent: (p: ParentProfile) => void;
+  /** Starts a child-account session from signup/login: the device now acts as
+   *  this child only (no parent, no other children). Keeps the child's local
+   *  progress when this device already knew it. */
+  startChildSession: (dto: ChildAccountSessionDTO & { token: string }) => void;
+  /** Applies a `/me` (or link/unlink) response: link state, the family's
+   *  children and parents, and a parent's fresh token. Ignored when it isn't
+   *  for the account that is logged in now. */
+  applyMe: (me: Me) => void;
   /** Bulk-hydrates the family's children (LoginPage, after fetching them from
    * the backend). Preserves already-known children's local progress by
    * matching on `childId` — rebuilding every entry from scratch on every
@@ -281,7 +325,7 @@ export interface AppState {
    * a 4-digit string) or clearing (newPin null) one child's PIN. Updates the
    * matching child's local hasPin on success so the UI reflects it without a
    * full re-fetch. */
-  setChildPinAsync: (childId: string, newPin: string | null) => Promise<void>;
+  setChildPinAsync: (childId: string, newPin: string | null, currentPin?: string) => Promise<void>;
   logoutParent: () => void;
   resetAll: () => void;
 
@@ -326,8 +370,72 @@ export const useAppStore = create<AppState>()(
       activeChildId: null,
       pin: '1234',
       authedAsParent: false,
+      childAccount: null,
+      familyParents: [],
 
-      setParent: (p) => set({ parent: p }),
+      setParent: (p) =>
+        set((s) => {
+          // A different account (or a child session before) — nothing of the
+          // old family carries over.
+          const sameParent = s.parent?.parentId === p.parentId && !s.childAccount;
+          return sameParent
+            ? { parent: p }
+            : { parent: p, childAccount: null, familyParents: [], authedAsParent: false };
+        }),
+
+      startChildSession: (dto) =>
+        set((s) => {
+          const input = childInputFromDto(dto.child);
+          const existing = s.children.find((c) => c.childId === dto.childId);
+          const profile = existing ? { ...existing, ...input } : createChildProfile(input);
+          return {
+            parent: null,
+            authedAsParent: false,
+            familyParents: [],
+            childAccount: {
+              childId: dto.childId,
+              familyId: dto.familyId,
+              email: dto.email,
+              token: dto.token,
+              linked: dto.linked,
+              parents: dto.parents ?? [],
+            },
+            children: [profile],
+            activeChildId: profile.localId,
+          };
+        }),
+
+      applyMe: (me) =>
+        set((s) => {
+          if (me.kind === 'child') {
+            const acc = s.childAccount;
+            if (!acc || acc.childId !== me.childId) return {};
+            const input = childInputFromDto(me.child);
+            return {
+              childAccount: { ...acc, familyId: me.familyId, email: me.email, linked: me.linked, parents: me.parents ?? [] },
+              children: s.children.map((c) => (c.childId === me.childId ? { ...c, ...input } : c)),
+            };
+          }
+          if (!s.parent || s.childAccount || s.parent.parentId !== me.parentId) return {};
+          const backend = me.children.map(childInputFromDto);
+          // Profiles with no backend account stay; every backend child comes
+          // from the server (a link adds one, an unlink removes one).
+          const localOnly = s.children.filter((c) => !c.childId);
+          const children = [
+            ...backend.map((input) => {
+              const known = s.children.find((c) => c.childId === input.childId);
+              return known ? { ...known, ...input } : createChildProfile(input);
+            }),
+            ...localOnly,
+          ];
+          const activeStillPresent = children.some((c) => c.localId === s.activeChildId);
+          return {
+            parent: { ...s.parent, familyId: me.familyId, name: me.fullName, email: me.email, token: me.token || s.parent.token },
+            familyParents: me.parents ?? [],
+            children,
+            activeChildId: activeStillPresent ? s.activeChildId : (children[0]?.localId ?? null),
+          };
+        }),
 
       setChildren: (incoming) =>
         set((s) => {
@@ -363,13 +471,16 @@ export const useAppStore = create<AppState>()(
 
       setPin: (pin) => set({ pin }),
       tryPin: (pin) => {
+        if (get().childAccount) return false;
         const ok = pin === get().pin;
         if (ok) set({ authedAsParent: true });
         return ok;
       },
 
       verifyPinAsync: async (pin) => {
-        const { parent } = get();
+        const { parent, childAccount } = get();
+        // A child account never opens parent pages, whatever PIN it types.
+        if (childAccount) return false;
         if (parent?.token) {
           const ok = await verifyPinApi(pin, parent.token);
           if (ok) set({ authedAsParent: true });
@@ -391,15 +502,15 @@ export const useAppStore = create<AppState>()(
       },
 
       verifyChildPinAsync: async (childId, pin) => {
-        const { parent } = get();
-        if (!parent?.token) return true;
-        return verifyChildPinApi(childId, pin, parent.token);
+        const token = getFamilySession()?.token;
+        if (!token) return true;
+        return verifyChildPinApi(childId, pin, token);
       },
 
-      setChildPinAsync: async (childId, newPin) => {
-        const { parent } = get();
-        if (!parent?.token) return;
-        await setChildPinApi(childId, newPin, parent.token);
+      setChildPinAsync: async (childId, newPin, currentPin) => {
+        const token = getFamilySession()?.token;
+        if (!token) return;
+        await setChildPinApi(childId, newPin, token, currentPin);
         set((s) => ({
           children: s.children.map((c) => (c.childId === childId ? { ...c, hasPin: newPin !== null } : c)),
         }));
@@ -413,6 +524,8 @@ export const useAppStore = create<AppState>()(
           activeChildId: null,
           pin: '1234',
           authedAsParent: false,
+          childAccount: null,
+          familyParents: [],
         }),
 
       addXp: (amount) =>
@@ -522,16 +635,27 @@ export const useAppStore = create<AppState>()(
       // used to be created with theme 'default', so a stored 'default' (or no
       // theme at all) can't be told apart from a deliberate pick — both move
       // to the new default. Any other theme a child chose is kept.
-      version: 8,
+      //
+      // v9: child accounts. A device holds either a parent session (`parent`)
+      // or a child-account session (`childAccount`). Every stored session
+      // from before is a parent session, so it is kept as is; the two new
+      // fields start empty.
+      version: 9,
       migrate: (persisted, version) => {
-        const state = version < 7 ? migrateToV7(persisted) : (persisted as AppState | null);
-        if (!state || version >= 8) return state as AppState;
-        return {
-          ...state,
-          children: (state.children ?? []).map((c) =>
-            !c.theme || c.theme === DEFAULT_THEME ? { ...c, theme: CHILD_DEFAULT_THEME } : c,
-          ),
-        };
+        let state = version < 7 ? migrateToV7(persisted) : (persisted as AppState | null);
+        if (!state) return state as unknown as AppState;
+        if (version < 8) {
+          state = {
+            ...state,
+            children: (state.children ?? []).map((c) =>
+              !c.theme || c.theme === DEFAULT_THEME ? { ...c, theme: CHILD_DEFAULT_THEME } : c,
+            ),
+          };
+        }
+        if (version < 9) {
+          state = { ...state, childAccount: null, familyParents: [] };
+        }
+        return state as AppState;
       },
     },
   ),
@@ -600,6 +724,90 @@ export function useActiveChild(): ChildProfile | null {
 export function getActiveChild(): ChildProfile | null {
   const s = useAppStore.getState();
   return s.children.find((c) => c.localId === s.activeChildId) ?? null;
+}
+
+/** A backend child (from login, signup or `/me`) as the store's input shape. */
+export function childInputFromDto(c: ChildAccount): ChildProfileInput {
+  const { day, month, year } = fromIsoDate(c.dateOfBirth);
+  return {
+    childId: c.childId,
+    name: c.name,
+    // "" is «Heç biri» (no avatar): kept as is, shown as initials.
+    avatar: c.avatarEmoji ?? '',
+    gender: c.gender === 'girl' ? 'girl' : 'boy',
+    dobDay: day,
+    dobMonth: month,
+    dobYear: year,
+    city: c.city,
+    school: c.school ?? null,
+    age: ageFromYear(year),
+    hasPin: c.hasPin,
+    hasLogin: !!c.hasLogin,
+  };
+}
+
+/** Who is logged in on this device, as the family-side API sees it: the
+ *  token to send and the family it belongs to. `kind` is 'child' for a child
+ *  account (its own token, which only opens that child's data) and 'parent'
+ *  otherwise. Every child page should take its token from here, never from
+ *  `parent.token`, so a child account's calls carry the child's token.
+ *  `familyId`/`token` are '' for a profile with no backend account. */
+export interface FamilySession {
+  kind: AccountKind;
+  familyId: string;
+  token: string;
+}
+
+function sessionKind(s: AppState): AccountKind | null {
+  return s.childAccount ? 'child' : s.parent ? 'parent' : null;
+}
+function sessionFamilyId(s: AppState): string {
+  return s.childAccount ? s.childAccount.familyId : (s.parent?.familyId ?? '');
+}
+function sessionToken(s: AppState): string {
+  return s.childAccount ? s.childAccount.token : (s.parent?.token ?? '');
+}
+
+export function useFamilySession(): FamilySession | null {
+  const kind = useAppStore(sessionKind);
+  const familyId = useAppStore(sessionFamilyId);
+  const token = useAppStore(sessionToken);
+  return useMemo(() => (kind ? { kind, familyId, token } : null), [kind, familyId, token]);
+}
+
+export function getFamilySession(): FamilySession | null {
+  const s = useAppStore.getState();
+  const kind = sessionKind(s);
+  return kind ? { kind, familyId: sessionFamilyId(s), token: sessionToken(s) } : null;
+}
+
+/** True while a child account (not a parent) is logged in on this device. */
+export function useIsChildAccount(): boolean {
+  return useAppStore((s) => !!s.childAccount);
+}
+
+/** The viewer's side of a link (see `linkOutcomeText`), from the store:
+ *  a child account's parent count, or whether a parent's family already has
+ *  other members (a child or a second parent). */
+function linkParentCount(s: AppState): number {
+  const acc = s.childAccount;
+  if (!acc) return 0;
+  // `linked` is the source of truth; `parents` may lag behind it until the
+  // next `/me`, so a linked child counts at least one parent.
+  return acc.linked ? Math.max(1, acc.parents.length) : 0;
+}
+function linkFamilyHasOthers(s: AppState): boolean {
+  return s.children.length + s.familyParents.filter((p) => p.parentId !== s.parent?.parentId).length > 0;
+}
+
+export function useLinkContext(): LinkContext {
+  const isChild = useAppStore((s) => !!s.childAccount);
+  const parentCount = useAppStore(linkParentCount);
+  const familyHasOthers = useAppStore(linkFamilyHasOthers);
+  return useMemo(
+    () => (isChild ? { viewer: 'child', parentCount } : { viewer: 'parent', familyHasOthers }),
+    [isChild, parentCount, familyHasOthers],
+  );
 }
 
 export const GAME_CATALOG: { id: string; title: string; icon: string; iconBg: string; axis: GameResult['axis']; description: string }[] = [

@@ -3,13 +3,13 @@ import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar from '../components/Topbar';
 import Card from '../components/ui/Card';
 import ChatView from '../components/chat/ChatView';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useActiveChild, useFamilySession } from '../store/useAppStore';
 import type { Viewer } from '../lib/chatService';
 
 /** /mesajlar — the child's chats with their teachers and class groups. */
 export default function MessagesPage() {
   const openMenu = useOpenMobileMenu();
-  const token = useAppStore((s) => s.parent?.token);
+  const token = useFamilySession()?.token;
   const childId = useActiveChild()?.childId;
   const viewer = useMemo<Viewer | null>(
     () => (token && childId ? { kind: 'child', token, id: childId } : null),

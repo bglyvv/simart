@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Lock } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,6 +7,7 @@ import LogoMark from '../components/LogoMark';
 import PinPad from '../components/ui/PinPad';
 import { DUR, EASE_OUT } from '../components/ui/motion';
 import { useAppStore } from '../store/useAppStore';
+import AvatarGlyph from '../components/ui/AvatarGlyph';
 
 export default function FamilyGatePage() {
   const navigate = useNavigate();
@@ -96,6 +97,13 @@ export default function FamilyGatePage() {
     gateRef.current.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   }, [selected]);
 
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
+
+  // A child account has no family gate: it is its own profile.
+  if (isChildAccount) return <Navigate to="/ana-sehife" replace />;
+  if (!parent) return <Navigate to="/giris" replace />;
+  if (children.length === 0) return <Navigate to="/usaq-elave-et" replace />;
+
   const gateOpen = selected !== null;
   const selectedChild = selected?.kind === 'child' ? children.find((c) => c.localId === selected.localId) : undefined;
 
@@ -135,7 +143,7 @@ export default function FamilyGatePage() {
                   }`}
                 >
                   <div aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl">
-                    {c.avatar}
+                    <AvatarGlyph emoji={c.avatar} name={c.name} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-body-lg font-bold break-words text-text-900">{c.name} (Uşaq Profili)</p>
@@ -205,7 +213,7 @@ export default function FamilyGatePage() {
               className="rounded-md border border-border bg-surface p-6 text-center sm:p-8"
             >
               <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-primary text-2xl">
-                {selectedChild.avatar}
+                <AvatarGlyph emoji={selectedChild.avatar} name={selectedChild.name} />
               </div>
               <h2 className="font-display text-h4 font-semibold text-text-900">{selectedChild.name} üçün PIN</h2>
               <p className="mb-6 mt-3 text-body-sm leading-relaxed text-text-500">

@@ -9,7 +9,7 @@ import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
 import { isOffline } from '../lib/net';
 import { LessonHistory } from '../components/lesson/LessonParts';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useActiveChild, useFamilySession } from '../store/useAppStore';
 import { listLessons, type Lesson, type Viewer } from '../lib/lessonService';
 
 /** /dersler — the child's live lessons (join) and past lessons with the
@@ -17,7 +17,7 @@ import { listLessons, type Lesson, type Viewer } from '../lib/lessonService';
 export default function LessonsPage() {
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
-  const token = useAppStore((s) => s.parent?.token);
+  const token = useFamilySession()?.token;
   const childId = useActiveChild()?.childId;
   const viewer = useMemo<Viewer | null>(
     () => (token && childId ? { kind: 'child', token, id: childId } : null),

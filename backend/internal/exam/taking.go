@@ -2,6 +2,7 @@ package exam
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -10,7 +11,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"simart/internal/platform/auth"
 	"simart/internal/platform/db"
 	"simart/internal/platform/httpx"
 )
@@ -452,10 +452,19 @@ type resultQuestionDTO struct {
 	Feedback          string      `json:"feedback"`
 }
 
+// nullableString is a field that is either left out (a nil pointer with
+// omitempty) or sent as a string or an explicit null.
+type nullableString struct{ v *string }
+
+func (n nullableString) MarshalJSON() ([]byte, error) { return json.Marshal(n.v) }
+
 type attemptResultDTO struct {
-	AttemptID   uuid.UUID           `json:"attemptId"`
-	ExamTitle   string              `json:"examTitle"`
-	ChildName   string              `json:"childName,omitempty"`
+	AttemptID uuid.UUID `json:"attemptId"`
+	ExamTitle string    `json:"examTitle"`
+	ChildName string    `json:"childName,omitempty"`
+	// School is sent only to the author (with childName); the child's own
+	// view leaves both out. Null when the child gave no school.
+	School      *nullableString     `json:"school,omitempty"`
 	Status      string              `json:"status"`
 	Score       *float64            `json:"score"`
 	MaxScore    int                 `json:"maxScore"`
@@ -469,15 +478,15 @@ type attemptResultDTO struct {
 	FocusViolations int  `json:"focusViolations"`
 }
 
-// getAttempt is a submitted attempt's result, for the child's family or the
-// exam's author.
+// getAttempt is a submitted attempt's result, for the child's family, the
+// child's own account, or the exam's author.
 func (s *Service) getAttempt(w http.ResponseWriter, r *http.Request) {
 	a, ok := s.loadAttempt(w, r)
 	if !ok {
 		return
 	}
 	asAuthor := false
-	if _, isFamily := auth.FamilyID(r); isFamily {
+	if isFamilySide(r) {
 		if _, ok := s.ownedChild(w, r, a.ChildID); !ok {
 			return
 		}
@@ -518,17 +527,21 @@ func (s *Service) writeAttemptResult(w http.ResponseWriter, r *http.Request, att
 	}
 	out := attemptResultDTO{AttemptID: a.ID, ExamTitle: a.ExamTitle, Status: a.Status, MaxScore: a.MaxScore,
 		StartedAt: a.StartedAt, Questions: []resultQuestionDTO{}}
+	var school *string
 	if err := s.pool.QueryRow(ctx,
-		`SELECT t.score::float8, t.xp_awarded, t.submitted_at, coalesce(ch.name, '?')
+		`SELECT t.score::float8, t.xp_awarded, t.submitted_at, coalesce(ch.name, '?'), ch.school
 		 FROM exam_attempts t LEFT JOIN children ch ON ch.id = t.child_id WHERE t.id = $1`, a.ID).
-		Scan(&out.Score, &out.XPAwarded, &out.SubmittedAt, &out.ChildName); err != nil {
+		Scan(&out.Score, &out.XPAwarded, &out.SubmittedAt, &out.ChildName, &school); err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
 	if !asAuthor {
 		out.ChildName = ""
-	} else if a.OwnerType == ownerTeacher {
-		out.ChildName = firstName(out.ChildName)
+	} else {
+		out.School = &nullableString{school}
+		if a.OwnerType == ownerTeacher {
+			out.ChildName = firstName(out.ChildName)
+		}
 	}
 	out.FocusViolations = a.FocusViolations
 	out.ResultsVisible = asAuthor || a.resultsVisible()
@@ -599,10 +612,12 @@ type gradingAnswerDTO struct {
 }
 
 type gradingItemDTO struct {
-	AttemptID   uuid.UUID          `json:"attemptId"`
-	ExamID      uuid.UUID          `json:"examId"`
-	ExamTitle   string             `json:"examTitle"`
-	ChildName   string             `json:"childName"`
+	AttemptID uuid.UUID `json:"attemptId"`
+	ExamID    uuid.UUID `json:"examId"`
+	ExamTitle string    `json:"examTitle"`
+	ChildName string    `json:"childName"`
+	// School is the child's school (children.school), null when not given.
+	School      *string            `json:"school"`
 	ClassName   *string            `json:"className"`
 	SubmittedAt time.Time          `json:"submittedAt"`
 	Answers     []gradingAnswerDTO `json:"answers"`
@@ -618,7 +633,7 @@ func (s *Service) gradingQueue(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	s.finalizeExpired(ctx, "e.owner_type = $1 AND e.owner_id = $2", o.Type, o.ID)
 	rows, err := s.pool.Query(ctx,
-		`SELECT t.id, e.id, e.title, coalesce(ch.name, '?'), c.name, t.submitted_at
+		`SELECT t.id, e.id, e.title, coalesce(ch.name, '?'), ch.school, c.name, t.submitted_at
 		 FROM exam_attempts t
 		 JOIN exam_assignments a ON a.id = t.assignment_id
 		 JOIN exams e ON e.id = a.exam_id
@@ -632,7 +647,7 @@ func (s *Service) gradingQueue(w http.ResponseWriter, r *http.Request) {
 	}
 	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (gradingItemDTO, error) {
 		var x gradingItemDTO
-		err := row.Scan(&x.AttemptID, &x.ExamID, &x.ExamTitle, &x.ChildName, &x.ClassName, &x.SubmittedAt)
+		err := row.Scan(&x.AttemptID, &x.ExamID, &x.ExamTitle, &x.ChildName, &x.School, &x.ClassName, &x.SubmittedAt)
 		if o.Type == ownerTeacher {
 			x.ChildName = firstName(x.ChildName)
 		}

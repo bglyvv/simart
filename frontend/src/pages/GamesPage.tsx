@@ -11,7 +11,7 @@ import RadarChart from '../components/RadarChart';
 import InfoTip from '../components/ui/InfoTip';
 import SkillRadarInfo from '../components/SkillRadarInfo';
 import { Icon } from '../lib/icons';
-import { useAppStore, useActiveChild, GAME_CATALOG, EMPTY_ARRAY } from '../store/useAppStore';
+import { useAppStore, useActiveChild, GAME_CATALOG, EMPTY_ARRAY, useFamilySession } from '../store/useAppStore';
 import { celebrate, bigCelebrate } from '../lib/confetti';
 import { fetchGameLevels, fetchGamePlays, fetchOpenGameSessions, GameApiError, recordGamePlay, startGameSession, type GamePlay } from '../lib/gamesService';
 import { formatTime } from '../lib/formatTime';
@@ -51,7 +51,7 @@ const GAME_COMPONENTS: Record<string, ComponentType<GameProps>> = {
 
 export default function GamesPage() {
   const openMenu = useOpenMobileMenu();
-  const parent = useAppStore((s) => s.parent);
+  const fam = useFamilySession();
   const child = useActiveChild();
   const xp = child?.xp ?? 0;
   const addXp = useAppStore((s) => s.addXp);
@@ -64,7 +64,7 @@ export default function GamesPage() {
   // to. A child added via the standalone "davam edə bilərsən" path keeps the
   // exact old local-only Zustand behavior, same split every other
   // backend-wired feature in this app already has.
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(fam?.familyId && child?.childId);
 
   const [activeGameId, setActiveGameId] = useState<string | null>(null);
   // the round being played: its level and seed are fixed when it opens, and
@@ -84,19 +84,19 @@ export default function GamesPage() {
   // blocking the page on a slow/failed fetch.
   const [backendPlays, setBackendPlays] = useState<GamePlay[]>([]);
   useEffect(() => {
-    if (!useBackend || !child?.childId || !parent) return;
+    if (!useBackend || !child?.childId || !fam) return;
     let cancelled = false;
-    fetchGamePlays(child.childId, parent.token, 300)
+    fetchGamePlays(child.childId, fam.token, 300)
       .then((plays) => {
         if (!cancelled) setBackendPlays(plays);
       })
       .catch((err) => console.error('Oyun tarixçəsi yüklənmədi:', err));
-    fetchGameLevels(child.childId, parent.token)
+    fetchGameLevels(child.childId, fam.token)
       .then((levels) => {
         if (!cancelled) setServerLevels(levels);
       })
       .catch((err) => console.error('Oyun səviyyələri yüklənmədi:', err));
-    fetchOpenGameSessions(child.childId, parent.token)
+    fetchOpenGameSessions(child.childId, fam.token)
       .then((list) => {
         if (cancelled) return;
         const at = Date.now();
@@ -106,7 +106,7 @@ export default function GamesPage() {
     return () => {
       cancelled = true;
     };
-  }, [useBackend, child?.childId, parent?.token]);
+  }, [useBackend, child?.childId, fam?.token]);
 
   const activeGame = GAME_CATALOG.find((g) => g.id === activeGameId);
   const ActiveComponent = activeGameId ? GAME_COMPONENTS[activeGameId] : null;
@@ -148,7 +148,7 @@ export default function GamesPage() {
   }
 
   function refreshPlays() {
-    if (child?.childId && parent) fetchGamePlays(child.childId, parent.token, 300).then(setBackendPlays).catch(() => {});
+    if (child?.childId && fam) fetchGamePlays(child.childId, fam.token, 300).then(setBackendPlays).catch(() => {});
   }
 
   // this week's numbers and skill map, from the same history the page plays from
@@ -182,11 +182,11 @@ export default function GamesPage() {
       toast('Bu oyunu bu gün artıq oynamısan. Sabah yeni tapşırıq olacaq.');
       return;
     }
-    if (useBackend && child?.childId && parent) {
+    if (useBackend && child?.childId && fam) {
       if (opening) return;
       setOpening(id);
       try {
-        const gs = await startGameSession(child.childId, id, parent.token);
+        const gs = await startGameSession(child.childId, id, fam.token);
         const game: OpenGame = { sessionId: gs.id, difficulty: gs.difficulty, base: Date.now() - gs.elapsedSeconds * 1000 };
         setServerOpen((prev) => ({ ...prev, [id]: game }));
         begin(id, game);
@@ -234,9 +234,9 @@ export default function GamesPage() {
     const seconds = Math.max(0, Math.round((Date.now() - session.base) / 1000));
     const gameId = activeGame.id;
 
-    if (useBackend && child?.childId && parent) {
+    if (useBackend && child?.childId && fam) {
       try {
-        const play = await recordGamePlay(child.childId, gameId, score, session.difficulty, parent.token, session.sessionId);
+        const play = await recordGamePlay(child.childId, gameId, score, session.difficulty, fam.token, session.sessionId);
         addXp(play.xpAwarded);
         setBackendPlays((prev) => [play, ...prev]);
         setServerOpen((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== gameId)));

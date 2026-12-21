@@ -46,7 +46,7 @@ export default function QuizPlayPage() {
   const shielded = useScreenshotShield(!!token);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-grad-focus text-white">
+    <div className="flex min-h-dvh flex-col bg-grad-focus text-white [overflow-wrap:anywhere]">
       <ConnectionBanner show={!!token && offline} message="Bağlantı kəsildi, yenidən qoşulur… Xalların saxlanılıb." />
       <header className="flex items-center justify-center px-4 py-4">
         <LogoMark height={30} variant="dark" />

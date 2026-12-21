@@ -11,7 +11,7 @@ import Button from '../components/ui/Button';
 import IconTile from '../components/ui/IconTile';
 import VoucherQrModal from '../components/ui/VoucherQrModal';
 import { Icon } from '../lib/icons';
-import { useAppStore, useActiveChild, LEAGUE_TIERS, EMPTY_ARRAY } from '../store/useAppStore';
+import { useAppStore, useActiveChild, LEAGUE_TIERS, EMPTY_ARRAY, useFamilySession } from '../store/useAppStore';
 import { celebrate } from '../lib/confetti';
 import {
   fetchDonationCampaigns,
@@ -36,7 +36,7 @@ function azerbaijaniDonateError(err: unknown): string {
 export default function WalletPage() {
   const illustrated = useIsIllustratedTheme();
   const openMenu = useOpenMobileMenu();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const xp = child?.xp ?? 0;
   const addXp = useAppStore((s) => s.addXp);
@@ -48,7 +48,7 @@ export default function WalletPage() {
   // a childId — only then does a real balance/transaction history exist to
   // read from/write to. A child added via the standalone "davam edə bilərsən"
   // path keeps the exact old local-only Zustand behavior.
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(session?.familyId && child?.childId);
 
   // The donation campaign catalog is a real, open (unauthenticated) backend
   // read now for every child, backend-synced or not — replaces
@@ -72,8 +72,8 @@ export default function WalletPage() {
   // One donation at a time: a double tap must never spend XP twice.
   const [donatingId, setDonatingId] = useState<string | null>(null);
   function loadBackendWallet() {
-    if (!child?.childId || !parent) return;
-    Promise.all([fetchWalletBalance(child.childId, parent.token), fetchWalletTransactions(child.childId, parent.token)])
+    if (!child?.childId || !session) return;
+    Promise.all([fetchWalletBalance(child.childId, session.token), fetchWalletTransactions(child.childId, session.token)])
       .then(([balanceAzn, transactions]) => {
         setBackendBalance(balanceAzn);
         setBackendTransactions(transactions);
@@ -83,7 +83,7 @@ export default function WalletPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (useBackend) loadBackendWallet();
-  }, [useBackend, child?.childId, parent?.familyId]);
+  }, [useBackend, child?.childId, session?.familyId]);
 
   const diamondThreshold = LEAGUE_TIERS[3].threshold;
   const progressToDiamond = Math.min(100, (xp / diamondThreshold) * 100);
@@ -100,11 +100,11 @@ export default function WalletPage() {
   }, [transactions]);
 
   async function handleDonate(campaign: DonationCampaign) {
-    if (useBackend && child?.childId && parent) {
+    if (useBackend && child?.childId && session) {
       if (donatingId) return;
       setDonatingId(campaign.id);
       try {
-        const result = await donateRequest(child.childId, campaign.id, parent.token);
+        const result = await donateRequest(child.childId, campaign.id, session.token);
         setBackendBalance(result.newBalanceAzn);
         setBackendTransactions((prev) => [
           { id: result.transactionId, title: result.campaignTitle, direction: 'out', amountAzn: result.aznAmount, occurredAt: new Date().toISOString() },
@@ -149,7 +149,7 @@ export default function WalletPage() {
                   <ThemeArt name="wallet" className="h-24 w-auto drop-shadow-lg sm:h-28" />
                   <ThemeArt name="coins" className="-ml-6 h-12 w-auto drop-shadow-lg sm:h-14" />
                 </div>
-              ) : (
+              ) : child?.avatar === '' ? null : (
                 <div className="absolute -right-8 -top-8 flex size-32 items-center justify-center rounded-full border border-white/20 text-5xl">
                   {child?.avatar ?? '🐰'}
                 </div>

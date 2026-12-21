@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { useAppStore, useActiveChild } from '../../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession, getFamilySession, type FamilySession } from '../../store/useAppStore';
+import { fetchMe } from '../../lib/identityService';
 import { useUiStore } from '../../store/useUiStore';
 import { useGuideStore, type GuideTourId } from '../../store/useGuideStore';
 import {
+  GuideApiError,
   fetchGuideState,
   readLocalGuide,
   saveGuideState,
@@ -223,11 +225,29 @@ function remoteEntry(
   return tour === 'parent' ? remote.state.parent : remote.state.children.find((c) => c.childId === childId) ?? null;
 }
 
+/** A guide call answered 403 or 404: the account may have moved to another
+ *  family (a link made on this or another device moves a child into the
+ *  parent's family, or a lone parent into the child's), so the familyId (and
+ *  a parent's token) on this device is stale. The moved child gets 403; the
+ *  moved parent's old token names its retired family, which gets 404.
+ *  Re-reads `/me` into the store and returns the new session when the family
+ *  changed, else null. */
+async function sessionAfterMove(err: unknown, familyId: string, token: string): Promise<FamilySession | null> {
+  if (!(err instanceof GuideApiError) || (err.status !== 403 && err.status !== 404)) return null;
+  try {
+    useAppStore.getState().applyMe(await fetchMe(token));
+  } catch {
+    return null;
+  }
+  const next = getFamilySession();
+  return next?.familyId && next.token && next.familyId !== familyId ? next : null;
+}
+
 export default function GuideTour() {
   const location = useLocation();
   const navigate = useNavigate();
   const path = decodePath(location.pathname);
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const authedAsParent = useAppStore((s) => s.authedAsParent);
   const multiChild = useAppStore((s) => s.children.length > 1);
@@ -237,10 +257,10 @@ export default function GuideTour() {
   const reduceMotion = useReducedMotion();
 
   const mode: GuideTourId = authedAsParent ? 'parent' : 'child';
-  const familyId = parent?.familyId || null;
-  const token = parent?.token || null;
+  const familyId = session?.familyId || null;
+  const token = session?.token || null;
   const backendFamily = !!(familyId && token);
-  const subjectKey = !parent || !child ? null : mode === 'parent' ? `parent:${familyId ?? 'local'}` : `child:${child.childId ?? child.localId}`;
+  const subjectKey = !session || !child ? null : mode === 'parent' ? `parent:${familyId ?? 'local'}` : `child:${child.childId ?? child.localId}`;
   const usesBackend = backendFamily && (mode === 'parent' || !!child?.childId);
 
   // ---- "already seen" state ----
@@ -263,7 +283,10 @@ export default function GuideTour() {
     const timer = setTimeout(() => {
       fetchGuideState(familyId, token)
         .then((state) => !cancelled && setRemote({ familyId, state, failed: false, attempts: tries + 1 }))
-        .catch((err) => {
+        .catch(async (err) => {
+          // The family moved under us: the store now has the new familyId,
+          // which starts a fresh read of the new family's state.
+          if (await sessionAfterMove(err, familyId, token)) return;
           // Don't auto-start on a backend error: nobody gets trapped by it.
           console.error('Bələdçi vəziyyəti yüklənmədi:', err);
           if (!cancelled) setRemote({ familyId, state: null, failed: true, attempts: tries + 1 });
@@ -283,7 +306,8 @@ export default function GuideTour() {
     if (syncedFor.current === familyId) return;
     syncedFor.current = familyId;
     const subjects: { key: string; who: GuideSubject }[] = [
-      { key: `parent:${familyId}`, who: { subject: 'parent' } },
+      // A child account may only write its own entry.
+      ...(session?.kind === 'parent' ? [{ key: `parent:${familyId}`, who: { subject: 'parent' } as GuideSubject }] : []),
       ...kids
         .filter((k) => k.childId)
         .map((k) => ({ key: `child:${k.childId}`, who: { subject: 'child', childId: k.childId! } as GuideSubject })),
@@ -295,7 +319,7 @@ export default function GuideTour() {
         .then(() => writeLocalGuide(key, { ...entry, pending: false }))
         .catch((err) => console.error('Bələdçi vəziyyəti saxlanmadı:', err));
     }
-  }, [remote, familyId, token, kids]);
+  }, [remote, familyId, token, kids, session?.kind]);
 
   /** The stored version for whoever is using the app now; undefined = unknown. */
   const storedVersion = useMemo((): number | undefined => {
@@ -326,12 +350,16 @@ export default function GuideTour() {
 
   // ---- the running tour ----
   const backendChild = !!(familyId && child?.childId);
+  // An unlinked child account sees "add a parent" in place of the feed.
+  const socialLocked = useAppStore((s) => !!s.childAccount && !s.childAccount.linked);
   const steps = useMemo(() => {
     if (!tour) return [];
     return TOURS[tour].steps.filter(
-      (s) => !s.requires || (s.requires === 'multiChild' ? multiChild : backendChild),
+      (s) =>
+        !s.requires ||
+        (s.requires === 'multiChild' ? multiChild : s.requires === 'socialOpen' ? !socialLocked : backendChild),
     );
-  }, [tour, multiChild, backendChild]);
+  }, [tour, multiChild, backendChild, socialLocked]);
   const step: GuideStep | undefined = steps[index];
   const active = !!tour && !!step;
   const stepKey = active ? `${tour}:${index}` : null;
@@ -355,14 +383,16 @@ export default function GuideTour() {
         else state.children = [...state.children.filter((c) => c.childId !== childId), { ...entry, childId: childId ?? '' }];
         return { ...r, state };
       });
+      const who: GuideSubject = t === 'parent' ? { subject: 'parent' } : { subject: 'child', childId: childId ?? '' };
       try {
-        await saveGuideState(
-          familyId,
-          token,
-          t === 'parent' ? { subject: 'parent' } : { subject: 'child', childId: childId ?? '' },
-          version,
-          status,
-        );
+        try {
+          await saveGuideState(familyId, token, who, version, status);
+        } catch (err) {
+          // Moved to another family: save there instead (the row moved too).
+          const moved = await sessionAfterMove(err, familyId, token);
+          if (!moved) throw err;
+          await saveGuideState(moved.familyId, moved.token, who, version, status);
+        }
       } catch (err) {
         console.error('Bələdçi vəziyyəti saxlanmadı:', err);
         // Kept locally and re-sent after the next successful GET.
@@ -376,8 +406,8 @@ export default function GuideTour() {
 
   // Stop (without saving) if the person changes.
   useEffect(() => {
-    if (tour && (tour !== mode || !parent || !child)) stop();
-  }, [tour, mode, parent, child, stop]);
+    if (tour && (tour !== mode || !session || !child)) stop();
+  }, [tour, mode, session, child, stop]);
 
   function next() {
     if (!active) return;

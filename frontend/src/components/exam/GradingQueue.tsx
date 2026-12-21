@@ -77,11 +77,12 @@ export default function GradingQueue({ token }: { token: string }) {
   return (
     <div className="flex flex-col gap-4">
       {items.map((item) => (
-        <Card key={item.attemptId} padding="lg" className="flex flex-col gap-4">
+        <Card key={item.attemptId} padding="lg" className="flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]">
           <div>
             <h3 className="font-display text-body-lg font-semibold text-text-900">{item.examTitle}</h3>
-            <p className="text-body-sm text-text-500">
+            <p className="text-body-sm text-text-500 [overflow-wrap:anywhere]">
               {item.childName}
+              {item.school ? ` (${item.school})` : ''}
               {item.className ? ` · ${item.className}` : ''} · {formatDateTime(item.submittedAt)}
             </p>
           </div>
@@ -93,7 +94,7 @@ export default function GradingQueue({ token }: { token: string }) {
                   <span className="font-semibold">Nümunə cavab:</span> {a.modelAnswer}
                 </p>
               )}
-              <p className="mt-3 whitespace-pre-wrap rounded-sm bg-surface p-3 text-body text-text-900">{a.textAnswer}</p>
+              <p className="mt-3 whitespace-pre-wrap rounded-sm bg-surface p-3 text-body text-text-900 [overflow-wrap:anywhere]">{a.textAnswer}</p>
               {a.pointsAwarded != null ? (
                 <p className="mt-2 text-body-sm text-text-500">Qiymətləndirilib: {formatScore(a.pointsAwarded)} / {a.maxPoints}</p>
               ) : (

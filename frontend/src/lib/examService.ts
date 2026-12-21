@@ -126,6 +126,8 @@ export type AttemptStatus = 'in_progress' | 'pending_review' | 'graded';
 export interface ResultRow {
   attemptId: string;
   childName: string;
+  /** The student's school (author views only), null when none. */
+  school?: string | null;
   className: string | null;
   status: AttemptStatus;
   score: number | null;
@@ -151,6 +153,8 @@ export interface GradingItem {
   examId: string;
   examTitle: string;
   childName: string;
+  /** The student's school (author views only), null when none. */
+  school?: string | null;
   className: string | null;
   submittedAt: string;
   answers: GradingAnswer[];
@@ -168,6 +172,8 @@ export interface AttemptResult {
   attemptId: string;
   examTitle: string;
   childName?: string;
+  /** The student's school (author views only), null when none. */
+  school?: string | null;
   status: AttemptStatus;
   score: number | null;
   maxScore: number;
@@ -186,7 +192,7 @@ export interface ClassSummary {
   joinCode: string;
   createdAt: string;
   memberCount: number;
-  members?: { childId: string; name: string; age: number | null; joinedAt: string }[];
+  members?: { childId: string; name: string; age: number | null; school?: string | null; joinedAt: string }[];
 }
 
 export interface ChildClass {
@@ -304,6 +310,8 @@ export const removeClassMember = (classId: string, childId: string, token: strin
 // parent side
 export const joinClass = (code: string, childId: string, token: string) =>
   post<ChildClass>('/api/classes/join', token, { code, childId });
+/** A child account joining a class for itself (its own token; no childId). */
+export const joinClassSelf = (code: string, token: string) => post<ChildClass>('/api/classes/join', token, { code });
 export const childClasses = (childId: string, token: string) =>
   request<ChildClass[]>(`/api/classes/children/${childId}`, { token });
 export const leaveClass = (classId: string, childId: string, token: string) =>

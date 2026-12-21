@@ -10,8 +10,9 @@ import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import IconTile from '../components/ui/IconTile';
 import StartCountdown from '../components/exam/StartCountdown';
+import ChildClassJoin from '../components/exam/ChildClassJoin';
 import { Icon } from '../lib/icons';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useActiveChild, useFamilySession } from '../store/useAppStore';
 import { childExams, formatDateTime, formatScore, STATUS_LABEL, type ChildExam } from '../lib/examService';
 
 const GROUPS: { key: string; title: string; match: (e: ChildExam) => boolean }[] = [
@@ -27,10 +28,10 @@ const GROUPS: { key: string; title: string; match: (e: ChildExam) => boolean }[]
 export default function ExamsPage() {
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const childId = child?.childId;
-  const token = parent?.token;
+  const token = session?.token;
   const [exams, setExams] = useState<ChildExam[] | null>(null);
   const [error, setError] = useState('');
   const [receivedAt, setReceivedAt] = useState(0); // when `exams` arrived (for start countdowns)
@@ -55,6 +56,9 @@ export default function ExamsPage() {
     <AppShell>
       <Topbar title="İmtahanlar" subtitle="Müəllimlərinin və SİMART-ın imtahanları" onMenuClick={openMenu} />
       <div className="flex flex-col gap-6 p-4 sm:p-8">
+        {session?.kind === 'child' && childId && token && (
+          <ChildClassJoin childId={childId} token={token} onJoined={() => setReload((n) => n + 1)} />
+        )}
         {!childId || !token ? (
           <Card padding="lg" className="text-center text-body text-text-700">
             İmtahanlar qeydiyyatdan keçmiş uşaq profili üçündür. Valideyn hesabı ilə daxil olun.
@@ -76,7 +80,9 @@ export default function ExamsPage() {
             <IconTile icon={<Icon name="exam" size={24} />} tint="purple-100" size="lg" />
             <p className="font-display text-body-lg font-semibold text-text-900">Hələ imtahan yoxdur</p>
             <p className="max-w-md text-body-sm text-text-500">
-              Müəllimin sinif kodunu valideyn "Tənzimləmələr" bölməsində daxil edəndə, sinfin imtahanları burada görünəcək.
+              {session?.kind === 'child'
+                ? 'Sinfə qoşulanda sinfin imtahanları burada görünəcək.'
+                : 'Müəllimin sinif kodunu valideyn "Tənzimləmələr" bölməsində daxil edəndə, sinfin imtahanları burada görünəcək.'}
             </p>
           </Card>
         ) : (

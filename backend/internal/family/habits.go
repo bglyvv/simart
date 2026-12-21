@@ -86,6 +86,7 @@ type streakDTO struct {
 // habitCategories is open (the admin's catalog view), but a familyId must be
 // the caller's own; with it, the family's own tasks are included too, and with
 // childId only the custom tasks assigned to that child (or to nobody in particular).
+// A child token may pass its own current familyId; its childId is always itself.
 func (s *Service) habitCategories(w http.ResponseWriter, r *http.Request) {
 	familyID, ok := optionalUUID(w, r, "familyId")
 	if !ok {
@@ -95,7 +96,27 @@ func (s *Service) habitCategories(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if familyID != nil {
+	if childToken, isChild := auth.ChildID(r); isChild {
+		// A child account sees its own custom tasks: childId (if given) must
+		// be itself, and familyId its current family (read now, since
+		// linking moves a child between families).
+		if childID != nil && *childID != childToken {
+			httpx.Status(w, http.StatusForbidden)
+			return
+		}
+		childID = &childToken
+		if familyID != nil {
+			c, err := s.childByID(r.Context(), childToken)
+			if err != nil {
+				httpx.Internal(w, r, err)
+				return
+			}
+			if c == nil || c.FamilyID != *familyID {
+				httpx.Status(w, http.StatusForbidden)
+				return
+			}
+		}
+	} else if familyID != nil {
 		if caller, ok := auth.FamilyID(r); !ok || caller != *familyID {
 			httpx.Status(w, http.StatusForbidden)
 			return

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession } from '../store/useAppStore';
 import { useAdminStore } from '../store/useAdminStore';
 import { usePartnerStore } from '../store/usePartnerStore';
 import { useTeacherStore } from '../store/useTeacherStore';
@@ -14,19 +14,33 @@ import { appEntryPath } from '../lib/appEntry';
  *  add-child) — same two-step logic as RootRedirect below, now applied
  *  consistently at every entry point. */
 export function RequireFamily({ children }: { children: ReactNode }) {
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
   const childCount = useAppStore((s) => s.children.length);
-  if (!parent) return <Navigate to="/giris" replace />;
+  // A child account is its own (only) child: straight into the child pages.
+  if (isChildAccount) return <>{children}</>;
+  if (!session) return <Navigate to="/giris" replace />;
   if (childCount === 0) return <Navigate to="/usaq-elave-et" replace />;
   return <>{children}</>;
 }
 
-/** Routes gated behind the parent PIN (analytics, settings). */
+/** Pages only a parent account uses (Ailə Üzvləri, a child's profile card),
+ *  even without the PIN. A child account is sent to its home page. */
+export function RequireParentAccount({ children }: { children: ReactNode }) {
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
+  if (isChildAccount) return <Navigate to="/ana-sehife" replace />;
+  return <RequireFamily>{children}</RequireFamily>;
+}
+
+/** Routes gated behind the parent PIN (analytics, the parent's messages
+ *  view). A child account never opens them, whatever it does. */
 export function RequireParentAuth({ children }: { children: ReactNode }) {
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
   const childCount = useAppStore((s) => s.children.length);
   const authed = useAppStore((s) => s.authedAsParent);
-  if (!parent) return <Navigate to="/giris" replace />;
+  if (isChildAccount) return <Navigate to="/ana-sehife" replace />;
+  if (!session) return <Navigate to="/giris" replace />;
   if (childCount === 0) return <Navigate to="/usaq-elave-et" replace />;
   if (!authed) return <Navigate to="/aile-qapisi" replace />;
   return <>{children}</>;
@@ -41,17 +55,17 @@ export function RequireParentAuth({ children }: { children: ReactNode }) {
  *  the active child's own local `focusLockUntil` the same way FocusModePage
  *  already did. */
 export function RequireNotFocusLocked({ children }: { children: ReactNode }) {
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const syncFocusLockUntil = useAppStore((s) => s.syncFocusLockUntil);
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(session?.familyId && child?.childId);
   const [checked, setChecked] = useState(!useBackend);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!useBackend || !parent || !child?.childId) return;
+    if (!useBackend || !session || !child?.childId) return;
     let cancelled = false;
-    fetchActiveFocusLock(child.childId, parent.token)
+    fetchActiveFocusLock(child.childId, session.token)
       .then((lock) => {
         if (cancelled) return;
         syncFocusLockUntil(lock ? new Date(lock.lockedUntil).getTime() : null);
@@ -67,7 +81,7 @@ export function RequireNotFocusLocked({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [useBackend, parent?.familyId, child?.childId]);
+  }, [useBackend, session?.familyId, child?.childId]);
 
   if (!checked) return null;
 
@@ -92,19 +106,15 @@ export function RequirePartnerAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** An exam-panel exam needs the family logged in and a child chosen in the
- *  panel on this tab; otherwise back to the panel's start. */
+/** An exam-panel exam is for child accounts only: a logged-out visitor goes
+ *  to the panel's login, a parent session to the panel (which explains
+ *  that it's for children). */
 export function PanelExamRoute({ children }: { children: ReactNode }) {
-  const parent = useAppStore((s) => s.parent);
-  let chosen: string | null = null;
-  try {
-    chosen = sessionStorage.getItem('simart-exam-panel-child');
-  } catch {
-    chosen = null;
-  }
-  if (!parent) return <Navigate to="/giris?next=/imtahan-paneli" replace />;
-  if (!chosen) return <Navigate to="/imtahan-paneli" replace />;
-  return <>{children}</>;
+  const session = useFamilySession();
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
+  if (isChildAccount) return <>{children}</>;
+  if (!session) return <Navigate to="/giris?next=/imtahan-paneli" replace />;
+  return <Navigate to="/imtahan-paneli" replace />;
 }
 
 export function RequireTeacherAuth({ children }: { children: ReactNode }) {
@@ -118,9 +128,10 @@ export function RequireTeacherAuth({ children }: { children: ReactNode }) {
  *  — a logged-in family can still visit it, and its "Daxil ol" button takes
  *  them straight into the app instead of to the login form. */
 export function RootRedirect() {
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
   const childCount = useAppStore((s) => s.children.length);
-  const entry = appEntryPath(!!parent, childCount);
+  const entry = appEntryPath(!!session, childCount, isChildAccount);
   if (!entry) return <LandingPage />;
   return <Navigate to={entry} replace />;
 }

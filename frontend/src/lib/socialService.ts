@@ -47,6 +47,24 @@ export interface LeaderboardEntry {
 }
 
 export const MAX_CAPTION_LENGTH = 280;
+
+/** A social API error with its status and the optional `code`. */
+export class SocialApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'SocialApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** True for the 403 every /api/social endpoint gives a child account (or a
+ *  child) with no parent in its family: Social opens once a parent is linked. */
+export function isParentRequired(err: unknown): boolean {
+  return err instanceof SocialApiError && err.status === 403 && err.code === 'parent_required';
+}
 export const MAX_COMMENT_LENGTH = 280;
 
 async function requestJson<TResult>(path: string, init?: RequestInit): Promise<TResult> {
@@ -56,8 +74,12 @@ async function requestJson<TResult>(path: string, init?: RequestInit): Promise<T
 
   const response = await fetch(new URL(path, API_BASE_URL), init);
   if (!response.ok) {
-    const problem = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(problem?.error ?? `${init?.method ?? 'GET'} ${path} failed: ${response.status} ${response.statusText}`);
+    const problem = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
+    throw new SocialApiError(
+      problem?.error ?? `${init?.method ?? 'GET'} ${path} failed: ${response.status} ${response.statusText}`,
+      response.status,
+      problem?.code,
+    );
   }
 
   return (await response.json()) as TResult;
@@ -70,8 +92,12 @@ async function requestVoid(path: string, init?: RequestInit): Promise<void> {
 
   const response = await fetch(new URL(path, API_BASE_URL), init);
   if (!response.ok) {
-    const problem = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(problem?.error ?? `${init?.method ?? 'GET'} ${path} failed: ${response.status} ${response.statusText}`);
+    const problem = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
+    throw new SocialApiError(
+      problem?.error ?? `${init?.method ?? 'GET'} ${path} failed: ${response.status} ${response.statusText}`,
+      response.status,
+      problem?.code,
+    );
   }
 }
 

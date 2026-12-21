@@ -6,7 +6,7 @@ import Whiteboard from '../components/lesson/Whiteboard';
 import { Elapsed, ParticipantList, RoomHeader } from '../components/lesson/LessonParts';
 import ConnectionBanner from '../components/ui/ConnectionBanner';
 import BetaBanner from '../components/BetaBanner';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useActiveChild, useFamilySession } from '../store/useAppStore';
 import {
   fetchBoardCopy,
   iceServers,
@@ -32,7 +32,7 @@ type LinkStatus = 'idle' | 'connecting' | 'connected' | 'failed';
 export default function LessonRoomPage() {
   const { lessonId } = useParams();
   const navigate = useNavigate();
-  const token = useAppStore((s) => s.parent?.token);
+  const token = useFamilySession()?.token;
   const child = useActiveChild();
   const childId = child?.childId;
   const viewer = useMemo<Viewer | null>(

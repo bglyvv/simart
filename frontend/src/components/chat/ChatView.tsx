@@ -40,7 +40,7 @@ function isMine(m: ChatMessage, v: Viewer) {
 
 function ConversationAvatar({ c, viewer, size = 'md' }: { c: Conversation; viewer: Viewer; size?: 'sm' | 'md' }) {
   if (c.kind === 'group') return <GroupAvatar size={size} />;
-  if (viewer.kind === 'teacher') return <ChildAvatar emoji={c.members[0]?.avatarEmoji ?? ''} size={size} />;
+  if (viewer.kind === 'teacher') return <ChildAvatar emoji={c.members[0]?.avatarEmoji ?? ''} name={c.members[0]?.name} size={size} />;
   return <TeacherAvatar size={size} />;
 }
 
@@ -455,7 +455,7 @@ function Thread({
                 <div className={`group flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${firstOfRun ? 'mt-3' : 'mt-1'}`}>
                   {conv.kind === 'group' && !mine && (
                     <span className="w-8 shrink-0">
-                      {showSender && (m.senderType === 'teacher' ? <TeacherAvatar size="sm" /> : <ChildAvatar emoji={m.senderAvatar} size="sm" />)}
+                      {showSender && (m.senderType === 'teacher' ? <TeacherAvatar size="sm" /> : <ChildAvatar emoji={m.senderAvatar} name={m.senderName} size="sm" />)}
                     </span>
                   )}
                   {mine && isTeacher && !readOnly && !m.deleted && (

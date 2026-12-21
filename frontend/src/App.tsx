@@ -7,12 +7,14 @@ import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 import PanelChooserPage from './pages/PanelChooserPage';
 import AdminMessagesPage from './pages/AdminMessagesPage';
-import { RequireFamily, RequireParentAuth, RequireAdminAuth, RequirePartnerAuth, RequireTeacherAuth, RequireNotFocusLocked, RootRedirect } from './routes/Guards';
+import { RequireFamily, RequireParentAccount, RequireParentAuth, RequireAdminAuth, RequirePartnerAuth, RequireTeacherAuth, RequireNotFocusLocked, RootRedirect } from './routes/Guards';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import SignupPage from './pages/SignupPage';
 import AddChildPage from './pages/AddChildPage';
+import JoinByCodePage from './pages/JoinByCodePage';
+import FamilySessionSync from './components/FamilySessionSync';
 import FamilyGatePage from './pages/FamilyGatePage';
 import FamilyPage from './pages/FamilyPage';
 import ChildProfilePage from './pages/ChildProfilePage';
@@ -81,10 +83,11 @@ export default function App() {
           <Route path="/qeydiyyat" element={<SignupPage />} />
           <Route path="/usaq-elave-et" element={<AddChildPage />} />
           <Route path="/aile-qapisi" element={<FamilyGatePage />} />
+          <Route path="/qosul/:code" element={<JoinByCodePage />} />
 
           <Route path="/ana-sehife" element={<RequireFamily><HomePage /></RequireFamily>} />
-          <Route path="/ailə-üzvləri" element={<RequireFamily><FamilyPage /></RequireFamily>} />
-          <Route path="/uşaq-profili/:localId" element={<RequireFamily><ChildProfilePage /></RequireFamily>} />
+          <Route path="/ailə-üzvləri" element={<RequireParentAccount><FamilyPage /></RequireParentAccount>} />
+          <Route path="/uşaq-profili/:localId" element={<RequireParentAccount><ChildProfilePage /></RequireParentAccount>} />
           <Route path="/vərdişlər" element={<RequireFamily><HabitsPage /></RequireFamily>} />
           <Route
             path="/animasiya"
@@ -148,6 +151,7 @@ export default function App() {
           <Route path="*" element={<RootRedirect />} />
         </Routes>
         <GuideTour />
+        <FamilySessionSync />
       </BrowserRouter>
     </MotionConfig>
   );

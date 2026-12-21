@@ -55,6 +55,8 @@ export interface FamilyChildSummary {
   gender: string;
   dateOfBirth: string;
   city: string;
+  /** The child's school name, or null for none. */
+  school?: string | null;
 }
 
 export interface FamilySummary {
@@ -132,12 +134,19 @@ export function updateParent(parentId: string, fullName: string, token: string):
   });
 }
 
-/** Admin edit — a child's name and city only. */
-export function updateChild(childId: string, name: string, city: string, token: string): Promise<void> {
+/** Admin edit — a child's name, city and school. `school`: undefined leaves
+ *  it alone, null clears it. */
+export function updateChild(
+  childId: string,
+  name: string,
+  city: string,
+  token: string,
+  school?: string | null,
+): Promise<void> {
   return requestVoid(`/api/admin/children/${childId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ name, city }),
+    body: JSON.stringify(school === undefined ? { name, city } : { name, city, school }),
   });
 }
 

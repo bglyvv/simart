@@ -118,3 +118,79 @@ func TestTeacherTokenIsDisjoint(t *testing.T) {
 		t.Fatalf("teacher token carries another account claim: %+v", c)
 	}
 }
+
+func TestChildTokenIsDisjoint(t *testing.T) {
+	tk, err := NewTokens(testKey, "SimartBackend", "SimartFrontend")
+	if err != nil {
+		t.Fatal(err)
+	}
+	child := uuid.New()
+	raw, err := tk.IssueChild(child, "c@b.az")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	payload, _ := base64.RawURLEncoding.DecodeString(strings.Split(raw, ".")[1])
+	var m map[string]any
+	_ = json.Unmarshal(payload, &m)
+	if m["sub"] != child.String() || m["childId"] != child.String() || m["email"] != "c@b.az" {
+		t.Fatalf("unexpected payload %v", m)
+	}
+	for _, k := range []string{"familyId", "adminId", "partnerId", "teacherId"} {
+		if _, has := m[k]; has {
+			t.Fatalf("child token must not carry %s: %v", k, m)
+		}
+	}
+
+	c, err := tk.Parse(raw)
+	if err != nil || c.ChildID != child.String() || c.Subject != child.String() {
+		t.Fatalf("parse: %v %+v", err, c)
+	}
+
+	// Through Require: only ChildID (and Subject) resolve.
+	var got struct {
+		child, family, admin, partner, teacher, isAdmin bool
+		childID                                         uuid.UUID
+	}
+	h := tk.Require(func(w http.ResponseWriter, r *http.Request) {
+		got.childID, got.child = ChildID(r)
+		_, got.family = FamilyID(r)
+		_, got.admin = AdminID(r)
+		_, got.partner = PartnerID(r)
+		_, got.teacher = TeacherID(r)
+		got.isAdmin = IsAdmin(r)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+raw)
+	rec := httptest.NewRecorder()
+	h(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("child token rejected by Require: %d", rec.Code)
+	}
+	if !got.child || got.childID != child {
+		t.Errorf("ChildID: %v %v", got.childID, got.child)
+	}
+	if got.family || got.admin || got.partner || got.teacher || got.isAdmin {
+		t.Errorf("child token passed another account check: %+v", got)
+	}
+
+	// And the other way: no other token type yields a ChildID.
+	others := []func() (string, error){
+		func() (string, error) { return tk.IssueFamily(uuid.New(), uuid.New(), "p@x.az") },
+		func() (string, error) { return tk.IssueAdmin(uuid.New(), "a@x.az") },
+		func() (string, error) { return tk.IssuePartner(uuid.New(), "pa@x.az") },
+		func() (string, error) { return tk.IssueTeacher(uuid.New(), "t@x.az") },
+	}
+	for i, issue := range others {
+		tok, _ := issue()
+		var ok bool
+		h := tk.Require(func(w http.ResponseWriter, r *http.Request) { _, ok = ChildID(r) })
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Header.Set("Authorization", "Bearer "+tok)
+		h(httptest.NewRecorder(), req)
+		if ok {
+			t.Errorf("token type %d yields a ChildID", i)
+		}
+	}
+}

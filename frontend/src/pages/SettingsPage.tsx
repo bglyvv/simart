@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { LogOut, Trash2, KeyRound, Check, X, Wallet, Lock, Unlock, Palette, UserCog, Clock } from 'lucide-react';
+import { LogOut, Trash2, KeyRound, Check, X, Wallet, Lock, Unlock, Palette, UserCog, Clock, Users, Unlink } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
@@ -11,7 +11,11 @@ import Input from '../components/ui/Input';
 import Switch from '../components/ui/Switch';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ErrorState from '../components/ui/ErrorState';
-import { useAppStore, useActiveChild, type ChildProfile } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession, useLinkContext, type ChildProfile } from '../store/useAppStore';
+import Badge from '../components/ui/Badge';
+import InviteCard from '../components/InviteCard';
+import SchoolField from '../components/SchoolField';
+import { schoolText } from '../lib/schools';
 import { useActivityStore } from '../store/useActivityStore';
 import {
   fetchPendingRedemptions,
@@ -28,10 +32,16 @@ import {
   fetchPendingProfileChangeRequests,
   approveProfileChangeRequest,
   rejectProfileChangeRequest,
+  unlinkChild,
+  fetchMe,
+  linkErrorText,
+  linkBlockedText,
   type ChildProfileChangeRequest,
 } from '../lib/identityService';
 import { THEME_OPTIONS, CHILD_DEFAULT_THEME } from '../lib/themes';
 import familyAuthData from '../data/familyAuth.json';
+import AvatarGlyph, { NoAvatarTileContent } from '../components/ui/AvatarGlyph';
+import { avatarLabel } from '../components/ui/initials';
 
 const AVATAR_OPTIONS = familyAuthData.addChild.form.avatarOptions;
 
@@ -116,25 +126,36 @@ export default function SettingsPage() {
                     <Row label="Valideyn" value={parent?.name ?? '—'} />
                     <Row label="Əlaqə" value={parent?.email ?? '—'} />
                     <Row label="Şəhər" value={child?.city ?? '—'} />
+                    <Row label="Məktəb" value={schoolText(child?.school)} />
                   </div>
                 </Card>
               </SettingsSection>
 
-              {backendChildren.length > 0 && (
+              {(backendChildren.length > 0 || !!parent?.token) && (
                 <SettingsSection title="Uşaqlar">
+                  {parent?.familyId && parent.token && (
+                    <div data-tour="settings-family">
+                      <FamilyMembersCard familyId={parent.familyId} token={parent.token} />
+                    </div>
+                  )}
+
                   {parent?.familyId && <ProfileChangeRequestsCard familyId={parent.familyId} token={parent.token} />}
 
                   {parent?.familyId && <RewardApprovalsCard familyId={parent.familyId} token={parent.token} />}
 
-                  {WALLET_ENABLED && parent?.familyId && (
+                  {WALLET_ENABLED && parent?.familyId && backendChildren.length > 0 && (
                     <AllowanceCard childOptions={backendChildren} token={parent.token} />
                   )}
 
-                  {parent?.familyId && <ClassesCard childOptions={backendChildren} token={parent.token} />}
+                  {parent?.familyId && backendChildren.length > 0 && (
+                    <ClassesCard childOptions={backendChildren} token={parent.token} />
+                  )}
 
-                  <div data-tour="settings-child-pins">
-                    <ChildPinsCard childOptions={backendChildren} />
-                  </div>
+                  {backendChildren.length > 0 && (
+                    <div data-tour="settings-child-pins">
+                      <ChildPinsCard childOptions={backendChildren} />
+                    </div>
+                  )}
                 </SettingsSection>
               )}
 
@@ -404,7 +425,7 @@ function AllowanceCard({ childOptions, token }: { childOptions: ChildProfile[]; 
             <Select variant="bold"
               value={selectedLocalId}
               onChange={setSelectedLocalId}
-              options={childOptions.map((c) => ({ value: c.localId, label: `${c.avatar} ${c.name}` }))}
+              options={childOptions.map((c) => ({ value: c.localId, label: avatarLabel(c.avatar, c.name) }))}
             />
           </label>
         )}
@@ -427,6 +448,94 @@ function AllowanceCard({ childOptions, token }: { childOptions: ChildProfile[]; 
           </Button>
         </div>
       </form>
+    </Card>
+  );
+}
+
+/** Parent-only, "Uşaqlar": who is in the family — the children (with a
+ *  badge for those with their own login, and an unlink button for them only)
+ *  and the parents (at most two) — plus the parent's own invite code and a
+ *  field for a child's code. A second parent joins with a child's code. */
+function FamilyMembersCard({ familyId, token }: { familyId: string; token: string }) {
+  const kids = useAppStore((s) => s.children);
+  const parents = useAppStore((s) => s.familyParents);
+  const selfId = useAppStore((s) => s.parent?.parentId);
+  const applyMe = useAppStore((s) => s.applyMe);
+  const [unlinkTarget, setUnlinkTarget] = useState<ChildProfile | null>(null);
+  const [unlinking, setUnlinking] = useState(false);
+  const backendKids = kids.filter((k) => !!k.childId);
+
+  async function confirmUnlink() {
+    if (!unlinkTarget?.childId) return;
+    setUnlinking(true);
+    try {
+      const me = await unlinkChild(familyId, unlinkTarget.childId, token);
+      applyMe(me);
+      toast.success(`${unlinkTarget.name} ailədən ayrıldı.`);
+      setUnlinkTarget(null);
+    } catch (err) {
+      toast.error(linkErrorText(err));
+    } finally {
+      setUnlinking(false);
+    }
+  }
+
+  return (
+    <Card padding="lg">
+      <CardTitle icon={<Users size={18} aria-hidden />}>Ailə üzvləri</CardTitle>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">
+        Uşaqlar öz hesablarını özləri yaradır və kodla ailəyə qoşulur. İkinci valideyn uşağın kodu ilə qoşula bilər.
+      </p>
+
+      <div className="flex flex-col gap-2">
+        {backendKids.length === 0 && (
+          <p className="rounded-xl bg-surface-alt px-4 py-3 text-body-sm text-text-500">Hələ bağlı uşaq yoxdur.</p>
+        )}
+        {backendKids.map((c) => (
+          <div key={c.localId} className="flex flex-wrap items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-base"><AvatarGlyph emoji={c.avatar} name={c.name} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-body-sm font-bold text-text-900">{c.name}</p>
+              <Badge tone={c.hasLogin ? 'green' : 'purple'} className="mt-1">
+                {c.hasLogin ? 'Öz hesabı var' : 'Hesabsız profil'}
+              </Badge>
+            </div>
+            {c.hasLogin && (
+              <Button size="sm" variant="outline" onClick={() => setUnlinkTarget(c)}>
+                <Unlink size={14} aria-hidden /> Ayır
+              </Button>
+            )}
+          </div>
+        ))}
+
+        {parents.map((p) => (
+          <div key={p.parentId} className="flex items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-base" aria-hidden>
+              👤
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-body-sm font-bold text-text-900">{p.fullName}</p>
+              <p className="text-caption text-text-500">Valideyn{p.parentId === selfId ? ' · Siz' : ''}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 border-t border-border-soft pt-6">
+        <h4 className="mb-4 font-display text-body-lg font-semibold text-text-900">Uşaq əlavə et</h4>
+        <InviteCard token={token} kind="parent" />
+      </div>
+
+      <ConfirmDialog
+        open={!!unlinkTarget}
+        onClose={() => setUnlinkTarget(null)}
+        onConfirm={confirmUnlink}
+        loading={unlinking}
+        tone="danger"
+        title={unlinkTarget ? `${unlinkTarget.name} ailədən ayrılsın?` : ''}
+        text="Uşaq öz hesabında qalır və bütün tərəqqisi saxlanılır, amma bu ailədən çıxır və Sosial bölmə onun üçün bağlanır. Yenidən kodla bağlamaq olar."
+        confirmLabel="Ayır"
+      />
     </Card>
   );
 }
@@ -496,7 +605,7 @@ function ChildPinsCard({ childOptions }: { childOptions: ChildProfile[] }) {
           <div key={c.localId} className="rounded-xl bg-surface-alt px-4 py-3">
             <div className="flex items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-base">
-                {c.avatar}
+                <AvatarGlyph emoji={c.avatar} name={c.name} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body-sm font-bold text-text-900">{c.name}</p>
@@ -556,6 +665,7 @@ function ChildPinsCard({ childOptions }: { childOptions: ChildProfile[] }) {
  * leaves the child's profile untouched. Either way the request leaves this
  * queue — there's no "undo" once resolved. */
 function ProfileChangeRequestsCard({ familyId, token }: { familyId: string; token: string }) {
+  const applyMe = useAppStore((s) => s.applyMe);
   const [pending, setPending] = useState<ChildProfileChangeRequest[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
@@ -579,6 +689,11 @@ function ProfileChangeRequestsCard({ familyId, token }: { familyId: string; toke
       await (approve ? approveProfileChangeRequest : rejectProfileChangeRequest)(requestId, token);
       toast.success(approve ? 'Profil dəyişikliyi təsdiqləndi.' : 'Profil dəyişikliyi ləğv edildi.');
       setPending((rows) => rows?.filter((r) => r.id !== requestId) ?? rows);
+      // An approval changed the child's name/avatar/school: pull them in.
+      if (approve)
+        fetchMe(token)
+          .then(applyMe)
+          .catch(() => {});
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       toast.error(
@@ -597,7 +712,7 @@ function ProfileChangeRequestsCard({ familyId, token }: { familyId: string; toke
     <Card padding="lg">
       <CardTitle>Profil Dəyişiklik Sorğuları</CardTitle>
       <p className="mb-4 mt-1 text-body-sm text-text-500">
-        Uşağınızın təklif etdiyi ad/avatar dəyişiklikləri — təsdiqlədikdə profilə tətbiq olunur.
+        Uşağınızın təklif etdiyi ad, avatar və məktəb dəyişiklikləri — təsdiqlədikdə profilə tətbiq olunur.
       </p>
 
       {loadError && <ErrorState inline message="Sorğular yüklənmədi." onRetry={load} className="mb-3" />}
@@ -605,36 +720,44 @@ function ProfileChangeRequestsCard({ familyId, token }: { familyId: string; toke
       {(pending ?? []).length > 0 && (
         <div className="flex flex-col gap-2">
           {(pending ?? []).map((r) => (
-            <div key={r.id} className="flex items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
+            <div key={r.id} className="flex flex-wrap items-start gap-3 rounded-xl bg-surface-alt px-4 py-3 sm:flex-nowrap sm:items-center">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-base">
-                {r.newAvatarEmoji}
+                <AvatarGlyph emoji={r.newAvatarEmoji} name={r.newName} />
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body-sm font-bold text-text-900">
+              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <p className="text-body-sm font-bold text-text-900">
                   {r.currentName} → {r.newName}
                 </p>
-                <p className="truncate text-caption text-text-500">Yeni avatar: {r.newAvatarEmoji}</p>
+                <p className="text-caption text-text-500">Yeni avatar: {r.newAvatarEmoji || 'Heç biri'}</p>
+                {r.changesSchool && (
+                  <p className="text-caption text-text-500">
+                    Məktəb: {schoolText(r.currentSchool)} → {r.newSchool?.trim() ? r.newSchool : 'silinir'}
+                  </p>
+                )}
               </div>
-              <Button
-                size="sm"
-                variant="success"
-                disabled={resolvingId === r.id}
-                onClick={() => resolve(r.id, true)}
-                aria-label="Təsdiqlə"
-                title="Təsdiqlə"
-              >
-                <Check size={14} />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={resolvingId === r.id}
-                onClick={() => resolve(r.id, false)}
-                aria-label="Ləğv et"
-                title="Ləğv et"
-              >
-                <X size={14} />
-              </Button>
+              {/* On a phone the buttons drop below the text so it gets the full width. */}
+              <div className="flex w-full shrink-0 justify-end gap-2 sm:w-auto">
+                <Button
+                  size="sm"
+                  variant="success"
+                  disabled={resolvingId === r.id}
+                  onClick={() => resolve(r.id, true)}
+                  aria-label="Təsdiqlə"
+                  title="Təsdiqlə"
+                >
+                  <Check size={14} />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={resolvingId === r.id}
+                  onClick={() => resolve(r.id, false)}
+                  aria-label="Ləğv et"
+                  title="Ləğv et"
+                >
+                  <X size={14} />
+                </Button>
+              </div>
             </div>
           ))}
         </div>
@@ -650,31 +773,107 @@ function ProfileChangeRequestsCard({ familyId, token }: { familyId: string; toke
 function ChildSettingsView() {
   const navigate = useNavigate();
   const child = useActiveChild();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
+  const childAccount = useAppStore((s) => s.childAccount);
+  const resetAll = useAppStore((s) => s.resetAll);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
+  // A child account signs out of this device; a child profile in a parent's
+  // session goes back to the family gate (the parent stays signed in).
   function handleLogout() {
-    navigate('/aile-qapisi');
+    if (childAccount) {
+      // Leave first: clearing the session while still here would let the
+      // route guard redirect to plain /giris before this navigate runs.
+      navigate('/giris?kind=child', { replace: true });
+      resetAll();
+    } else {
+      navigate('/aile-qapisi');
+    }
   }
 
   if (!child) return null;
 
   return (
     <div className="flex flex-col gap-6">
-      {child.childId && parent?.token && (
-        <ProfileEditSection childId={child.childId} name={child.name} avatar={child.avatar} token={parent.token} />
+      {childAccount && <MyParentsCard />}
+
+      {child.childId && session?.token && (
+        <ProfileEditSection
+          childId={child.childId}
+          name={child.name}
+          avatar={child.avatar}
+          city={child.city}
+          school={child.school ?? ''}
+          token={session.token}
+          appliesAtOnce={!!childAccount && !childAccount.linked}
+        />
       )}
 
-      {child.childId && <ChildOwnPinSection childId={child.childId} hasPin={!!child.hasPin} />}
+      {child.childId && (
+        <ChildOwnPinSection childId={child.childId} hasPin={!!child.hasPin} needsCurrent={!!childAccount && !!child.hasPin} />
+      )}
 
       <ThemeSection />
 
       <Card padding="lg" className="flex flex-col gap-3">
         <CardTitle>Hesab</CardTitle>
-        <Button variant="outline" full onClick={handleLogout}>
-          <LogOut size={16} /> Çıxış
+        {childAccount && <Row label="E-poçt" value={childAccount.email} />}
+        <Button variant="outline" full onClick={() => (childAccount ? setConfirmLogout(true) : handleLogout())}>
+          <LogOut size={16} /> {childAccount ? 'Hesabdan çıx' : 'Çıxış'}
         </Button>
       </Card>
+
+      <ConfirmDialog
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+        title="Hesabdan çıxılsın?"
+        text="Yenidən daxil olmaq üçün e-poçtun və şifrən lazım olacaq."
+        confirmLabel="Çıx"
+      />
     </div>
+  );
+}
+
+/** A child account's "Valideynlərim": the parents linked to it (if any) and
+ *  its own code/link/QR — a second parent can still join with it. */
+function MyParentsCard() {
+  const childAccount = useAppStore((s) => s.childAccount);
+  const linkCtx = useLinkContext();
+  if (!childAccount) return null;
+  const { parents, token, linked } = childAccount;
+  // The same rule the link confirm uses: entering a parent's code is only
+  // offered while unlinked, and sharing the own code until the family is full.
+  const parentCount = linkCtx.viewer === 'child' ? linkCtx.parentCount : 0;
+  const full = !!linkBlockedText(linkCtx);
+  return (
+    <Card padding="lg" data-tour="settings-my-parents">
+      <CardTitle icon={<Users size={18} aria-hidden />}>Valideynlərim</CardTitle>
+      {linked ? (
+        <div className="mt-4 flex flex-col gap-2">
+          {parents.map((p) => (
+            <div key={p.parentId} className="flex items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-base" aria-hidden>
+                👤
+              </span>
+              <p className="min-w-0 flex-1 truncate text-body-sm font-bold text-text-900">{p.fullName}</p>
+            </div>
+          ))}
+          {!full && (
+            <p className="mt-2 text-body-sm text-text-500">İkinci valideynin də qoşula bilər: kodunu ona göndər.</p>
+          )}
+        </div>
+      ) : (
+        <p className="mt-1 text-body-sm text-text-500">
+          Hələ valideyn bağlanmayıb. Sosial bölməni açmaq üçün kodunu valideyninə göndər, ya da onun kodunu daxil et.
+        </p>
+      )}
+      {!full && (
+        <div className="mt-6 border-t border-border-soft pt-6">
+          <InviteCard token={token} kind="child" showEnterCode={parentCount === 0} />
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -683,11 +882,48 @@ function ChildSettingsView() {
  * backend has no way to report *why* a request left the pending queue (only
  * "still pending" or not), so once it's no longer pending this just quietly
  * returns to the edit form rather than guessing approved/rejected. */
-function ProfileEditSection({ childId, name, avatar, token }: { childId: string; name: string; avatar: string; token: string }) {
+function ProfileEditSection({
+  childId,
+  name,
+  avatar,
+  city,
+  school,
+  token,
+  appliesAtOnce = false,
+}: {
+  childId: string;
+  name: string;
+  avatar: string;
+  city: string;
+  /** The current school ('' for none). */
+  school: string;
+  token: string;
+  /** A child account with no parent: the backend applies the change at once. */
+  appliesAtOnce?: boolean;
+}) {
+  const applyMe = useAppStore((s) => s.applyMe);
   const [pending, setPending] = useState<ChildProfileChangeRequest | null | undefined>(undefined);
   const [draftName, setDraftName] = useState(name);
   const [draftAvatar, setDraftAvatar] = useState(avatar);
+  const [draftSchool, setDraftSchool] = useState(school);
   const [submitting, setSubmitting] = useState(false);
+  // The drafts follow the saved profile (e.g. `/me` arriving after a reload,
+  // or a parent's approval) until the child edits them. Adjusted during
+  // render, React's pattern for state derived from changing props.
+  const [dirty, setDirty] = useState(false);
+  const [synced, setSynced] = useState({ name, avatar, school });
+  if (!dirty && (synced.name !== name || synced.avatar !== avatar || synced.school !== school)) {
+    setSynced({ name, avatar, school });
+    setDraftName(name);
+    setDraftAvatar(avatar);
+    setDraftSchool(school);
+  }
+  const edit =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      setDirty(true);
+      set(v);
+    };
 
   useEffect(() => {
     fetchPendingProfileChangeRequest(childId, token)
@@ -702,17 +938,40 @@ function ProfileEditSection({ childId, name, avatar, token }: { childId: string;
       toast.error('Ad boş ola bilməz.');
       return;
     }
+    const nextSchool = draftSchool.trim();
+    // Only send the school when it changes: a missing key leaves it alone.
+    const schoolChange = nextSchool !== school.trim() ? nextSchool || null : undefined;
     setSubmitting(true);
     try {
-      const result = await requestProfileChange(childId, draftName.trim(), draftAvatar, token);
-      setPending(result);
-      toast.success('Sorğu göndərildi — valideyninizin təsdiqini gözləyir.');
+      const result = await requestProfileChange(childId, draftName.trim(), draftAvatar, token, schoolChange);
+      // Saved: the drafts follow the profile again.
+      setDirty(false);
+      if (result.status === 'approved') {
+        // No parent to approve it: already applied. Pull the new name/avatar.
+        setPending(null);
+        toast.success('Profil yeniləndi.');
+        fetchMe(token)
+          .then(applyMe)
+          .catch(() => {});
+      } else {
+        setPending(result);
+        // Until the parent decides, the form shows the saved profile again.
+        setDraftName(name);
+        setDraftAvatar(avatar);
+        setDraftSchool(school);
+        toast.success('Sorğu göndərildi — valideyninin təsdiqini gözləyir.');
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
+      // The 409 is English ("… is already pending for this child."); the
+      // 400s (e.g. «Ad tələb olunur.», the school's 200-character
+      // limit) are already Azerbaijani.
       toast.error(
-        message.includes('already has a pending')
-          ? 'Artıq gözləyən bir sorğunuz var.'
-          : 'Sorğu göndərilə bilmədi.',
+        /already (has a )?pending|already pending/i.test(message)
+          ? 'Artıq gözləyən bir sorğun var.'
+          : /[əğıöüşçİ]/i.test(message)
+            ? message
+            : 'Sorğu göndərilə bilmədi.',
       );
     } finally {
       setSubmitting(false);
@@ -721,16 +980,29 @@ function ProfileEditSection({ childId, name, avatar, token }: { childId: string;
 
   return (
     <Card padding="lg">
-      <CardTitle icon={<UserCog size={18} aria-hidden />}>Ad və Avatar</CardTitle>
+      <CardTitle icon={<UserCog size={18} aria-hidden />}>Profilim</CardTitle>
       <p className="mb-4 mt-1 text-body-sm text-text-500">
-        Dəyişiklik birbaşa tətbiq olunmur — valideyninizin təsdiqini gözləyir.
+        {appliesAtOnce
+          ? 'Dəyişiklik dərhal tətbiq olunur.'
+          : 'Dəyişiklik birbaşa tətbiq olunmur — valideyninin təsdiqini gözləyir.'}
       </p>
+
+      <div className="mb-4 flex flex-col gap-3 text-body-sm">
+        <Row label="Şəhər" value={city || '—'} />
+        {pending && <Row label="Məktəb" value={schoolText(school)} />}
+      </div>
 
       {pending === undefined ? null : pending ? (
         <div className="flex items-center gap-3 rounded-xl bg-surface-alt px-4 py-3">
           <Clock size={18} aria-hidden className="shrink-0 text-text-500" />
           <p className="text-body-sm text-text-700">
-            <span className="font-bold">{pending.newName}</span> ({pending.newAvatarEmoji}) — valideyn təsdiqini gözləyir.
+            <span className="font-bold">{pending.newName}</span> (avatar: {pending.newAvatarEmoji || 'Heç biri'})
+            {pending.changesSchool && (
+              <>
+                , məktəb: <span className="font-bold">{pending.newSchool?.trim() ? pending.newSchool : 'seçilməyib'}</span>
+              </>
+            )}{' '}
+            — valideyn təsdiqini gözləyir.
           </p>
         </div>
       ) : (
@@ -738,17 +1010,29 @@ function ProfileEditSection({ childId, name, avatar, token }: { childId: string;
           <Input
             variant="bold"
             value={draftName}
-            onChange={(e) => setDraftName(e.target.value)}
+            onChange={(e) => edit(setDraftName)(e.target.value)}
             placeholder="Ad"
             aria-label="Ad"
             autoComplete="off"
           />
-          <div className="grid grid-cols-6 gap-2" role="group" aria-label="Avatar">
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-7" role="group" aria-label="Avatar">
+            <button
+              type="button"
+              onClick={() => edit(setDraftAvatar)('')}
+              aria-pressed={draftAvatar === ''}
+              aria-label="Heç biri"
+              title="Avatarsız — adının baş hərfləri göstərilir"
+              className={`press-deep flex aspect-square items-center justify-center rounded-xl border-2 transition-colors ${
+                draftAvatar === '' ? 'border-primary bg-surface-alt' : 'border-transparent bg-surface-alt hover:bg-border-soft'
+              }`}
+            >
+              <NoAvatarTileContent />
+            </button>
             {AVATAR_OPTIONS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
-                onClick={() => setDraftAvatar(emoji)}
+                onClick={() => edit(setDraftAvatar)(emoji)}
                 aria-pressed={draftAvatar === emoji}
                 className={`press-deep flex aspect-square items-center justify-center rounded-xl border-2 text-xl transition-colors ${
                   draftAvatar === emoji ? 'border-primary bg-surface-alt' : 'border-transparent bg-surface-alt hover:bg-border-soft'
@@ -758,8 +1042,9 @@ function ProfileEditSection({ childId, name, avatar, token }: { childId: string;
               </button>
             ))}
           </div>
+          <SchoolField value={draftSchool} onChange={edit(setDraftSchool)} variant="bold" />
           <Button type="submit" variant="primary" size="sm" loading={submitting}>
-            Təsdiq üçün Göndər
+            {appliesAtOnce ? 'Yadda Saxla' : 'Təsdiq üçün Göndər'}
           </Button>
         </form>
       )}
@@ -772,11 +1057,15 @@ function ProfileEditSection({ childId, name, avatar, token }: { childId: string;
  * bearer token this session already holds is proof enough it's a
  * legitimate member of the family). Mirrors ChildPinsCard's form, just
  * self-service instead of parent-administered. */
-function ChildOwnPinSection({ childId, hasPin }: { childId: string; hasPin: boolean }) {
+function ChildOwnPinSection({ childId, hasPin, needsCurrent = false }: { childId: string; hasPin: boolean; needsCurrent?: boolean }) {
   const setChildPinAsync = useAppStore((s) => s.setChildPinAsync);
+  const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [saving, setSaving] = useState(false);
+  // A child account with no parent linked is alone in its family: no
+  // siblings to keep out, so the hint doesn't mention them.
+  const alone = useAppStore((s) => !!s.childAccount && !s.childAccount.linked);
 
   async function save() {
     if (!/^\d{4}$/.test(newPin)) {
@@ -787,10 +1076,15 @@ function ChildOwnPinSection({ childId, hasPin }: { childId: string; hasPin: bool
       toast.error('PIN təsdiqi uyğun gəlmir.');
       return;
     }
+    if (needsCurrent && !/^\d{4}$/.test(currentPin)) {
+      toast.error('Hazırkı PIN-i daxil et.');
+      return;
+    }
     setSaving(true);
     try {
-      await setChildPinAsync(childId, newPin);
+      await setChildPinAsync(childId, newPin, needsCurrent ? currentPin : undefined);
       toast.success('PIN yeniləndi.');
+      setCurrentPin('');
       setNewPin('');
       setConfirmPin('');
     } catch (err) {
@@ -804,11 +1098,16 @@ function ChildOwnPinSection({ childId, hasPin }: { childId: string; hasPin: bool
     <Card padding="lg">
       <CardTitle icon={<KeyRound size={18} aria-hidden />}>Mənim PIN-im</CardTitle>
       <p className="mb-4 mt-1 text-body-sm text-text-500">
-        {hasPin
-          ? 'Bacı-qardaşlarınızın profilinizə keçməsinin qarşısını alan PIN-i dəyişin.'
-          : 'Bacı-qardaşlarınızın profilinizə keçməsinin qarşısını almaq üçün bir PIN qoyun.'}
+        {alone
+          ? hasPin
+            ? 'Profilini başqalarından qorumaq üçün PIN-i dəyiş.'
+            : 'Profilini başqalarından qorumaq üçün PIN qoy.'
+          : hasPin
+            ? 'Bacı-qardaşlarının sənin profilinə keçməsinin qarşısını alan PIN-i dəyiş.'
+            : 'Bacı-qardaşlarının sənin profilinə keçməsinin qarşısını almaq üçün bir PIN qoy.'}
       </p>
       <div className="flex flex-col gap-3">
+        {needsCurrent && <PinInput value={currentPin} onChange={setCurrentPin} placeholder="Hazırkı PIN" autoComplete="off" />}
         <PinInput value={newPin} onChange={setNewPin} placeholder="Yeni PIN" />
         <PinInput value={confirmPin} onChange={setConfirmPin} placeholder="Yeni PIN-i təsdiqlə" />
         <Button variant="primary" size="sm" onClick={save} loading={saving}>
@@ -837,7 +1136,7 @@ function ThemeSection() {
   return (
     <Card padding="lg">
       <CardTitle icon={<Palette size={18} aria-hidden />}>Tema</CardTitle>
-      <p className="mb-4 mt-1 text-body-sm text-text-500">Tətbiqin görünüşünü özünüzə uyğun seçin.</p>
+      <p className="mb-4 mt-1 text-body-sm text-text-500">Tətbiqin görünüşünü özünə uyğun seç.</p>
 
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {THEME_OPTIONS.map((t) => {

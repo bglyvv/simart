@@ -3311,6 +3311,372 @@ highlighted part is dimmed black. Decided with the user:
     parent steps that need a backend or two children, and a real OS
     reduced-motion setting.
 
+## Separate child and parent accounts, linked by code, link or QR (2026-12-21)
+
+User's request: separate the family login into child and parent accounts. Signup
+and login get a "Uşaq | Valideyn" switch at the top. Each account has its own
+email, password and master PIN. A child with no linked parent can use every
+feature except Social. Linking works from either side with a unique code, link
+or QR, and the app only shows them; sending them is up to the user.
+
+**Decided by the user:**
+- **Shape:** a child belongs to one family. A family has at most 2 parents and
+  any number of children.
+- **Codes:** one permanent code per account, which its owner can regenerate
+  (the old code stops working at once). A parent can unlink a child that has
+  its own login. The child keeps its data and is unlinked again, so Social
+  locks.
+- **PINs:** the parent PIN opens parent pages, as before. The child PIN, now
+  set at child signup, locks the child's profile on a shared device. A child
+  account never opens parent pages.
+- **Old flow removed:** a parent can no longer create a child profile without a
+  login. Children sign up themselves and get linked. Existing child profiles
+  without a login keep working in their family ("Hesabsız profil").
+
+**Backend.** The contracts are in `backend/README.md`: "Child accounts and
+linking (identity)", "Child account tokens and the Social gate (family)", and
+"Exam module" → "Who acts for a child".
+- **Tokens:** `auth.IssueChild` / `auth.ChildID` issue a child token: sub = the
+  child id, a `childId` claim, and **no familyId**. A child's family changes
+  when it is linked, so every service reads it from the database on each
+  request. `auth.FamilyID` is false for a child token, so parent-only
+  endpoints refuse it with no extra code.
+- **Identity:** migration `identity/0003_child_accounts.sql` (applied to Neon
+  on 2026-12-21) adds:
+  - `children.email`, `password_hash`, `invite_code`;
+  - `parents.invite_code`;
+  - `families.retired_at`, `merged_into`;
+  - a `child_id` on `password_reset_tokens`.
+- **Identity endpoints:**
+  - `child/signup` and `child/login`;
+  - `/me` for both kinds;
+  - `invite`, `invite/regenerate`, the `invite/{code}` preview, `link`, and
+    `.../children/{id}/unlink`.
+  - `forgot-password` takes `kind`.
+  - The old add-child POST is gone (405).
+- **Codes and emails:**
+  - Codes are `XXXX-XXXX` from an alphabet without 0/O/1/I/L.
+  - The link is `{FRONTEND_BASE_URL}/qosul/CODE`, and the QR encodes it.
+  - An email is unique across parents and children, case-insensitive. Both
+    signups take an advisory lock on the email.
+- **Link rules:**
+  - A child with no parent moves into the parent's family.
+  - A lone parent (no children) joins a child's one-parent family as the
+    second parent.
+  - Otherwise 409, with `already_linked`, `family_full`, `both_have_families`
+    or `wrong_code_kind`.
+  - Both families are locked, in id order. Two parents linking at once still
+    end with 2 parents.
+  - An emptied family is retired (soft-deleted, `merged_into` set).
+  - Only the person's own row and their `guide_progress` move. Everything else
+    is keyed by `child_id`. A parent's custom habits (`habit_tasks.family_id`)
+    stay with the family.
+- **Parent token refresh:** parent `/me`, link and unlink responses carry a
+  fresh `token`, because a parent who moves gets a new familyId. The frontend
+  stores it.
+- **Rate limit:** preview and link share 20 per 10 min per account and 60 per
+  10 min per IP, then 429.
+- **Unlinked child:** a profile change applies at once, since there is no
+  parent to approve it.
+- **Family, exam, chat, lesson:** every child-scoped route accepts the child's
+  own token (any other childId gets 403). Parent-only routes refuse it:
+  allowance, reward approvals, custom habits, exam authoring, teacher routes.
+  An unlinked child's reward redemption just stays pending.
+- **Social gate:** every `/api/social` call by or for a child with no parent
+  gets 403 `{"error":"Sosial bölməyə daxil olmaq üçün valideynini əlavə et.","code":"parent_required"}`.
+  It is checked on each request, so linking opens Social at once.
+- **Joining a class:** a child token can join with `POST /api/classes/join
+  {code}` alone. New cross-service read: family reads `parents`.
+
+**Frontend:**
+- **Auth pages:** `components/AccountKindSwitch.tsx` puts the switch on
+  `/giris`, `/qeydiyyat` and `/sifre-unutdum`. `?kind=` and `?next=` are
+  carried between them. From an invite link (`next=/qosul/…`) neither kind is
+  preselected (`lib/authNext.ts`).
+- **Store:** persist v9 adds `childAccount` and `familyParents`; the migrate
+  step keeps v8 parent sessions. `useFamilySession()` / `getFamilySession()`
+  give every child page the right token for either account kind.
+  `FamilySessionSync` refreshes `/me` on load and on focus.
+- **Guards:** a child account is sent from every parent route to
+  `/ana-sehife`. `/tənzimləmələr` shows a child only its own sections
+  (Valideynlərim, code, profile, PIN, theme, sign out).
+- **Linking:** `components/InviteCard.tsx` has the code, copy, share, QR and
+  regenerate (with a ConfirmDialog), plus entering or scanning the other
+  side's code, a preview, and link.
+  - `/usaq-elave-et` is now this link page. A parent with no children lands
+    there.
+  - Parent Settings has an "Ailə üzvləri" card with badges and unlink.
+  - `/qosul/:code` (`JoinByCodePage`) shows a preview and a confirm, and sends
+    a logged-out visitor through login or signup and back.
+- **Unlinked child:** Social is locked in the nav, `/sosial` shows
+  `AddParentCard`, and the home page has a prompt card. The guide tour's
+  social step is skipped (`requires: "socialOpen"`).
+- **Other pages:**
+  - `/imtahanlar` has "Sinfə qoşul" for a child account.
+  - The İmtahan paneli skips the child picker for a child account, and its
+    exit button now says «Paneldən çıx».
+  - `/daxil-ol` treats a child account as signed in.
+
+**Verified** by `simart-test` against its own backend on other ports and Neon,
+with throwaway data deleted afterwards (0 left):
+- **Automated:** `go test ./internal/...`, the build and lint.
+- **API:**
+  - signup and login validation, and the case-insensitive cross-kind email
+    409, including 4 parallel signups;
+  - `/me`, codes and regeneration;
+  - every link rule, unlink and the token refresh;
+  - the 429;
+  - parent-only 403s, and 403 for another child's id in all five services;
+  - the Social gate before linking, after linking and after unlinking;
+  - an unlinked child using habits, games, redeem (pending), wallet, videos,
+    exams with class join, chat and lessons;
+  - the parent seeing the child's data after linking;
+  - a child's password reset (with a token inserted into the database).
+- **Browser,** at desktop and 375px, in the default and illustrated themes:
+  - both signups and logins, and the switch's keyboard use;
+  - InviteCard, and linking from both sides and through `/qosul` (logged in
+    and out);
+  - Social opening on focus without a reload, and Settings unlink;
+  - a child bounced from parent pages;
+  - `/daxil-ol` and the İmtahan paneli for a child;
+  - the family gate with 2 children, the v8 → v9 store upgrade, and the guide
+    tour.
+
+The fixes from that test (no preselected kind on invite links, the preview
+wording, the theme button covering «Skan et», the exam panel's exit label, and
+Azerbaijani error texts) were retested, and passed.
+Two more rounds followed, each retested and passed:
+- **The link preview now depends on who is linking.** For a child the text
+  differs by how many parents it has:
+  - none: «…sən onun ailəsinə qoşulacaqsan…»;
+  - one: «X ailənə ikinci valideyn kimi qoşulacaq»;
+  - two: «Sənin ailəndə artıq iki valideyn var.», with «Bağla» disabled.
+  `linkOutcomeText` and `useLinkContext` hold this logic, and `linkErrorText`
+  gives each 409 its own child and parent wording.
+- **«sən» for child screens, «siz» for parent screens.** Screens shown before
+  the account kind is picked are neutral.
+- **Keyboard:** the switch works with nothing picked.
+- **Forgot password from an invite link** keeps `next` and asks which account
+  kind first.
+
+**Small known gaps:**
+- The `/qosul` preview doesn't know when the code's owner is already in your
+  family. It describes a new link until the server answers «artıq bağlıdır».
+- A linked child's PIN hint mentions siblings even when there are none.
+
+**Not verified:**
+- admin endpoints and the admin directory with child accounts (no admin
+  password);
+- real email delivery, since Resend rejects `example.com`;
+- a real clipboard and a camera scan of the QR;
+- Safari and Firefox, real phones, two machines.
+
+**Deploy:** the schema is already on Neon. Deploy the backend and frontend
+together. The new backend refuses the old add-child call, and the new
+frontend needs the new endpoints.
+
+**Left as found (older than this change):**
+- the Social feed shows pending posts from every family (no approval filter in
+  `social.go`), and a post left pending by a child who is later unlinked can't
+  be approved;
+- the home page shows sample "4 / 7" and "7 gün" stats to new child accounts;
+- the leaderboard still ranks an unlinked child by XP;
+- some identity texts are still English (signup and change-pin PIN errors,
+  "Incorrect current PIN.", the profile-change 409, and the platform's
+  "Invalid JSON body.");
+- the admin accounts page shows child accounts with a login like any other
+  child.
+
+**Follow-ups the same day:**
+- **City/region dropdown.** The user asked: "in seher/region part add
+  dropdown and add all the regions".
+  - **Data:** `src/data/regions.json` (via `lib/regions.ts`). It has 11
+    cities, 59 rayons written as "X rayonu", and Naxçıvan MR (the city plus 7
+    rayons), in Azerbaijani alphabetical order, checked against ISO 3166-2:AZ.
+  - **Şuşa** is listed both as a city and as a rayon.
+  - **Unknown values:** a stored value not in the list shows under «Hazırkı
+    dəyər».
+  - **Where:** child signup and the admin child edit.
+- **Auth-page art panels.** The user asked for the child mockup, then "this
+  one for the family", then "add animation like this"
+  (`SIMART-switch.html`), and finally "for mobile part you can disable these
+  banners".
+  - **Desktop (`lg` and up):** `/giris`, `/qeydiyyat` and `/sifre-unutdum`
+    show the user's art: `assets/auth/child-reading.webp` for «Uşaq» and
+    `family-reading.webp` for «Valideyn» and for no kind picked. Each kind
+    has its own greeting: «sən» for the child, «siz» for the parent, neutral
+    when nothing is picked. The signup child greeting uses the first name on
+    one line and shrinks to fit (70% floor, then an ellipsis).
+  - **How it's built:** `AuthLayout`'s `artPanel` prop, with copy in
+    `familyAuth.json` (`childPanel`/`familyPanel`).
+  - **Placement:** the art is bottom-anchored and capped so the heads stay at
+    least 24px below the subtitle. The subtitle always reserves 2 lines, and
+    the box is rounded to whole pixels, so switching never moves or rescales
+    the art. The form column is top-aligned there, so the switch stays under
+    the pointer.
+  - **The switch reveal** (`authArtReveal.ts`) follows the user's reference.
+    The family image appears through a radial CSS mask that grows from the
+    book (1150 ms, smoothstep, reversible mid-way). A canvas draws only the
+    gold ring and sparkles. There's no rAF loop when idle, and the swap is
+    instant under reduced motion.
+  - **Bug fixed:** the user saw the art "zoom, then animate" on a MacBook.
+    The art box moved when the subtitle wrapped, and a lower-resolution
+    canvas copy took over from the real image. Both causes are fixed.
+  - **Below `lg`:** only a slim logo row, with no art, no canvas and no image
+    downloads.
+  - **Other pages:** reset password, `/usaq-elave-et` and `/qosul` keep the
+    old purple panel.
+  - **Not verified:** real Safari, Firefox and Retina hardware, and frame
+    times of the final mask version (the test pane was throttled).
+  - **Looks empty:** tall, narrow screens (1024×1440) show a lot of plain sky
+    above the family art.
+- **Guide after linking:** a device that didn't make the link kept the old
+  familyId until `/me` refreshed it, so guide calls got 403/404. Now
+  `GuideTour` re-reads `/me` on a 403/404 and retries for the new family.
+
+## Child's school (2026-12-21)
+
+User's request: "add all the schools and add other option when other selected
+there should be input field to enter the school for children".
+
+**Decided by the user:**
+- **List:** compiled from official sources.
+- **Signup field:** filtered by the picked region, and optional.
+- **Where:** shown and editable in the child profile and parent Settings,
+  editable on the admin accounts page, and shown to teachers.
+
+**Data:** `src/data/schools.json` holds 4,291 schools under the same 78 keys
+as `regions.json`.
+- **Sources:** the edu.gov.az lists, the 12 regional education offices'
+  lists, the Bakı school sites, and for Naxçıvan the 2024 polling-station
+  list (its ministry site was down). The sources and gaps are in the leader's
+  notes, `schools-contract.md`.
+- **Cleanup:** only obvious spacing and typo fixes; nothing was invented.
+- **Gaps:**
+  - no private schools;
+  - small Naxçıvan primary schools are probably missing;
+  - 15 Bakı numbers are missing;
+  - Abşeron and Sumqayıt look low;
+  - 165 names are cut short in the source (mostly Goranboy and Balakən).
+  
+  «Digər» plus free text covers anything missing.
+- **Loading:** `lib/schools.ts` loads the list lazily, as its own 39 kB gzip
+  chunk, only when the field shows.
+
+**Backend:**
+- **identity:** migration `0004_child_school.sql` (applied to Neon on
+  2026-12-21) adds `children.school` and the request columns
+  `school_change`/`new_school`.
+  - Signup takes `school`, and `childDTO.school` is returned everywhere.
+  - Profile-change requests take `newSchool?`: a missing key keeps the
+    school, `null` or `""` clears it. Requests carry
+    `currentSchool`/`newSchool`/`changesSchool`.
+  - The admin PATCH child takes `school?`.
+  - Max 200 characters, with an Azerbaijani 400.
+- **exam:** `school` appears on the class roster, results rows, grading items
+  and the author's attempt view; the child's own view doesn't have it.
+- **Contracts:** "Child's school (identity)" and "Exam module → Students'
+  school" in `backend/README.md`.
+- **Deploy:** exam's queries need the identity migration to have run first.
+  `cmd/all` runs it at start-up.
+
+**Frontend:**
+- **`components/SchoolField.tsx`:** after the user's follow-up ("dont make
+  it dependant from city"), the field no longer depends on the city.
+  - It always shows every school, grouped by region, with «Seçilməyib» first
+    and «Digər» last; «Digər» opens «Məktəbin adı».
+  - A city change never resets the school.
+  - A saved name that isn't in the list opens as «Digər».
+  - The list loads on idle or within 2 s; until then the saved value shows.
+- **`ui/Select.tsx`:** gained optional search (`searchable`).
+  - **Matching:** it ignores diacritics and matches group names and
+    `keywords` too («Naxçıvan MR» on the MR rayons).
+  - **Ranking:** label matches beat group matches, and groups are sorted by
+    best match, then by match count.
+  - **Virtualized:** every one of the 4,291 schools can be reached by
+    scrolling.
+  - **Keyboard:** typing «diger»/«secilmeyib» highlights the sticky entry.
+  - The city/region select uses it too (signup and the admin edit).
+- **Where it's used:**
+  - signup;
+  - Settings «Profilim» (via approval, applied at once when unlinked). Its
+    drafts follow the props until edited, so an approved change shows on
+    reload;
+  - the parent's request card;
+  - FamilyPage, ChildProfilePage and the «Ailə Profili» card;
+  - the admin accounts edit;
+  - the teacher's class roster, ResultsModal and GradingQueue.
+
+**Verified** by `simart-test` with throwaway data, deleted (0 left):
+- **API:** the contract and the teacher views, using a throwaway teacher DB
+  row.
+- **Browser:** signup search and «Digər», the unlinked and linked changes,
+  375px layouts, and the lazy chunk.
+
+**Not verified:**
+- a real admin save (no admin password);
+- Safari, Firefox and real phones.
+
+## No avatar, exam-panel login, new auth art (2026-12-21)
+
+**«Heç biri» avatar.** The user wanted an option to choose no avatar in the
+child avatar grid.
+- **Backend (identity):** child signup's `avatarEmoji` and profile-change
+  `newAvatarEmoji` may be ""/null/missing, stored as "" (no migration).
+  - A profile change must send the current avatar to keep it.
+  - A blank name gets 400 «Ad tələb olunur.».
+  - Contract: "No avatar (2026-12-21)" in `backend/README.md`.
+- **Frontend:**
+  - a «Heç biri» tile first in the signup and Settings «Profilim» grids (🐰
+    stays the default);
+  - `ui/AvatarGlyph.tsx` draws the child's initials on a tinted circle when
+    the avatar is "". `ThemeAvatar`, `ChildAvatar` (chat/lesson) and every
+    other avatar spot use it;
+  - `avatarLabel()` keeps select labels free of a leading space.
+- **Verified** by `simart-test` with a throwaway teacher row:
+  - the API;
+  - signup and Settings, linked and unlinked;
+  - fallbacks in both themes at 375 and desktop, including social, chat,
+    lessons and parent pages;
+  - no regression for children with an avatar.
+
+**Auth banner follow-ups:**
+- **New child art:** the boy on a stack of books
+  (`assets/auth/child-reading.webp`). The reveal now grows from his book
+  (690, 850) in both directions, and the head constant is 0.278.
+- **Text animation:** the banner text animates on a kind switch, at the
+  user's request, then made slower: out 290 ms; in 520 ms after a 120 ms
+  delay, with the subtitle 100 ms behind. It uses lift, blur and fade, the
+  leaving text is `aria-hidden`, and reduced motion is opacity only.
+
+**İmtahan paneli is for children only.** The user wanted: "in that page
+login should be avaliable for children only … registration also".
+- **The entry pages:** login, signup and forgot password with
+  `next=/imtahan-paneli` show the exam art (`assets/auth/exam-child.webp`)
+  and the `examPanel` copy.
+- **Child only:** the kind is locked to child (`authNext.ts`), and the switch
+  is replaced by `ChildOnlyBadge`. A parent's credentials fail there.
+- **A parent session on `/imtahan-paneli`:** it gets a card «İmtahan paneli
+  yalnız uşaq hesabları üçündür.», which offers to sign out and log in as a
+  child. The parent's child picker and PIN step are gone, and
+  `PanelExamRoute` admits child accounts only.
+- **Not changed:** the `/daxil-ol` card text («SİMART imtahanları — tam
+  ekranda»), which is the public agent's.
+
+**Exam text wrapping:** long unbroken words in exam and quiz text now wrap
+with `[overflow-wrap:anywhere]`. That covers questions, options, open
+answers, feedback and nicknames, in GradingQueue, AttemptReview, QuizHost,
+QuizPlayPage and ExamTakePage. Ranking nicknames truncate.
+
+**Verified** by `simart-test`:
+- the art gaps at 12 sizes;
+- first and last frames identical to the resting images;
+- the exam-panel flows, including a parent refused and the parent card;
+- the Select fixes.
+
+**Not verified:** Safari, Firefox and real phones, admin pages (no
+password), and a full exam run in the panel.
+
 ## SİMART LLM — fine-tuned Qwen, data drafted by an open model (in progress)
 
 Started 2026-12-14. Everything lives in `llm/` (owner: `simart-llm`); start
@@ -3561,3 +3927,13 @@ with `llm/README.md`.
     - the 209 drafts still waiting for full-text corrections;
     - an approach for child chat and safety data.
     See "SİMART LLM" above.
+25. Separate child and parent accounts (own email, password and PIN; an
+    unlinked child is locked out of Social only; linking by code, link or QR
+    from either side; at most 2 parents per family) — done. See "Separate child
+    and parent accounts" above.
+26. A child's school (an official list filtered by region, plus «Digər» with
+    free text; shown to parents, admin and teachers) — done. See "Child's
+    school" above.
+27. A «Heç biri» (no avatar) option, a children-only İmtahan paneli login
+    and signup, and new auth art — done. See "No avatar, exam-panel login,
+    new auth art" above.

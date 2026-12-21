@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"simart/internal/platform/auth"
 )
@@ -24,6 +25,9 @@ func TestRoutesRegister(t *testing.T) {
 
 	family, _ := tokens.IssueFamily(uuid.New(), uuid.New(), "p@example.com")
 	teacher, _ := tokens.IssueTeacher(uuid.New(), "t@example.com")
+	child, _ := tokens.IssueChild(uuid.New(), "c@example.com")
+	admin, _ := tokens.IssueAdmin(uuid.New(), "a@example.com")
+	other := "/api/chat/children/" + uuid.NewString()
 	for _, tc := range []struct {
 		name, method, path, token string
 		want                      int
@@ -33,6 +37,17 @@ func TestRoutesRegister(t *testing.T) {
 		{"family token can't make groups", "POST", "/api/chat/teacher/groups", family, http.StatusForbidden},
 		{"teacher token on child routes", "GET", "/api/chat/children/" + uuid.NewString() + "/conversations", teacher, http.StatusForbidden},
 		{"bad child id", "GET", "/api/chat/children/x/conversations", family, http.StatusNotFound},
+		{"admin token on child routes", "GET", other + "/conversations", admin, http.StatusForbidden},
+		{"child token on teacher routes", "GET", "/api/chat/teacher/conversations", child, http.StatusForbidden},
+		{"child token can't make groups", "POST", "/api/chat/teacher/groups", child, http.StatusForbidden},
+		{"child token can't delete messages", "DELETE", "/api/chat/teacher/messages/" + uuid.NewString(), child, http.StatusForbidden},
+		{"child token, another child's inbox", "GET", other + "/conversations", child, http.StatusForbidden},
+		{"child token, another child's sync", "GET", other + "/sync", child, http.StatusForbidden},
+		{"child token, another child's send", "POST", other + "/conversations/" + uuid.NewString() + "/messages", child, http.StatusForbidden},
+		{"child token, another child's read", "POST", other + "/conversations/" + uuid.NewString() + "/read", child, http.StatusForbidden},
+		{"child token, another child's direct", "POST", other + "/direct", child, http.StatusForbidden},
+		{"child token, another child's teachers", "GET", other + "/teachers", child, http.StatusForbidden},
+		{"child token, bad child id", "GET", "/api/chat/children/x/conversations", child, http.StatusNotFound},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, nil)
 		if tc.token != "" {
@@ -119,6 +134,59 @@ func TestGroupValidation(t *testing.T) {
 	} {
 		if g.clean() == "" {
 			t.Errorf("%s accepted", name)
+		}
+	}
+}
+
+// TestAsChild covers who may act as a student: the child's own token (its
+// family isn't checked, so an unlinked child passes), or the token of the
+// family that owns the child.
+func TestAsChild(t *testing.T) {
+	tokens, err := auth.NewTokens(strings.Repeat("k", 32), "i", "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := New(nil, tokens)
+	childID, familyID, gone := uuid.New(), uuid.New(), uuid.New()
+	s.childFamily = func(_ context.Context, id uuid.UUID) (uuid.UUID, error) {
+		if id == childID {
+			return familyID, nil
+		}
+		return uuid.Nil, pgx.ErrNoRows
+	}
+	var got viewer
+	h := tokens.Require(s.asChild(func(w http.ResponseWriter, _ *http.Request, v viewer) {
+		got = v
+		w.WriteHeader(http.StatusOK)
+	}))
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /c/{childId}", h)
+
+	own, _ := tokens.IssueChild(childID, "c@example.com")
+	goneTok, _ := tokens.IssueChild(gone, "g@example.com")
+	parent, _ := tokens.IssueFamily(familyID, uuid.New(), "p@example.com")
+	stranger, _ := tokens.IssueFamily(uuid.New(), uuid.New(), "x@example.com")
+	for _, tc := range []struct {
+		name, child, token string
+		want               int
+	}{
+		{"own child token", childID.String(), own, http.StatusOK},
+		{"child token, another child", uuid.NewString(), own, http.StatusForbidden},
+		{"child token, deleted child", gone.String(), goneTok, http.StatusNotFound},
+		{"parent of the child", childID.String(), parent, http.StatusOK},
+		{"another family's parent", childID.String(), stranger, http.StatusForbidden},
+		{"parent, unknown child", uuid.NewString(), parent, http.StatusNotFound},
+	} {
+		got = viewer{}
+		req := httptest.NewRequest("GET", "/c/"+tc.child, nil)
+		req.Header.Set("Authorization", "Bearer "+tc.token)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != tc.want {
+			t.Errorf("%s: got %d, want %d", tc.name, rec.Code, tc.want)
+		}
+		if tc.want == http.StatusOK && (got.childID != childID || got.isTeacher()) {
+			t.Errorf("%s: viewer %+v", tc.name, got)
 		}
 	}
 }

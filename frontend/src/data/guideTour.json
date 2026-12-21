@@ -78,6 +78,7 @@
         "pose": "explain",
         "route": "/sosial",
         "target": "social-actions",
+        "requires": "socialOpen",
         "placement": "bottom",
         "title": "Sosial",
         "text": "Uğurlarını paylaş, dostlarının paylaşımlarını bəyən və şərh yaz. Həmişə nəzakətli ol!"

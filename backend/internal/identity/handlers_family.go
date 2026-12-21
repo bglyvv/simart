@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -51,16 +52,6 @@ func (s *Service) signup(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	email := normalizeEmail(body.Email)
-	exists, err := s.store.parentEmailExists(ctx, email)
-	if err != nil {
-		httpx.Internal(w, r, err)
-		return
-	}
-	if exists {
-		httpx.Error(w, http.StatusConflict, fmt.Sprintf("Email '%s' is already registered.", email))
-		return
-	}
-
 	passwordHash, err := password.Hash(body.Password)
 	if err != nil {
 		httpx.Internal(w, r, err)
@@ -74,7 +65,15 @@ func (s *Service) signup(w http.ResponseWriter, r *http.Request) {
 	familyID := uuid.New()
 	p := parent{ID: uuid.New(), FamilyID: familyID, FullName: strings.TrimSpace(body.FullName), Email: email,
 		PasswordHash: passwordHash, PinHash: pinHash}
-	if err := s.store.createFamily(ctx, familyID, p); err != nil {
+	// The email must be free among parents AND child accounts; checked under
+	// a per-email lock inside the transaction, so two signups can't race.
+	err = s.store.createFamily(ctx, familyID, p)
+	if errors.Is(err, errEmailTaken) {
+		// English on purpose: the frontend maps "already registered".
+		httpx.Error(w, http.StatusConflict, fmt.Sprintf("Email '%s' is already registered.", email))
+		return
+	}
+	if err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
@@ -120,9 +119,15 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 
 // forgotPassword always answers 204, whether or not the email has an
 // account, so it can't be used to find out which emails are registered.
+// kind "child" resets a child account's password; missing or "parent" a
+// parent's (as before).
 func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
-	var body struct{ Email string }
+	var body struct{ Email, Kind string }
 	if !httpx.Decode(w, r, &body) {
+		return
+	}
+	if body.Kind != "" && body.Kind != "parent" && body.Kind != "child" {
+		httpx.Error(w, http.StatusBadRequest, msgKindInvalid)
 		return
 	}
 	if blank(body.Email) || !strings.Contains(body.Email, "@") {
@@ -130,12 +135,29 @@ func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	p, err := s.store.parentByEmail(ctx, normalizeEmail(body.Email))
-	if err != nil {
-		httpx.Internal(w, r, err)
-		return
+	email := normalizeEmail(body.Email)
+	var parentID, childID *uuid.UUID
+	var toEmail, name string
+	if body.Kind == "child" {
+		c, err := s.store.childAccountByEmail(ctx, email)
+		if err != nil {
+			httpx.Internal(w, r, err)
+			return
+		}
+		if c != nil {
+			childID, toEmail, name = &c.ID, *c.Email, c.Name
+		}
+	} else {
+		p, err := s.store.parentByEmail(ctx, email)
+		if err != nil {
+			httpx.Internal(w, r, err)
+			return
+		}
+		if p != nil {
+			parentID, toEmail, name = &p.ID, p.Email, p.FullName
+		}
 	}
-	if p == nil {
+	if parentID == nil && childID == nil {
 		httpx.NoContent(w)
 		return
 	}
@@ -144,11 +166,11 @@ func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w, r, err)
 		return
 	}
-	if err := s.store.insertResetToken(ctx, p.ID, hashResetToken(raw), now().Add(resetTokenLifetime)); err != nil {
+	if err := s.store.insertResetToken(ctx, parentID, childID, hashResetToken(raw), now().Add(resetTokenLifetime)); err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
-	if err := s.mailer.send(ctx, p.Email, p.FullName, raw); err != nil {
+	if err := s.mailer.send(ctx, toEmail, name, raw); err != nil {
 		httpx.Internal(w, r, fmt.Errorf("send reset email: %w", err))
 		return
 	}
@@ -209,62 +231,6 @@ func hashResetToken(raw string) string {
 
 // ---------------------------------------------------------------- children
 
-func (s *Service) addChild(w http.ResponseWriter, r *http.Request) {
-	familyID, ok := httpx.PathUUID(w, r, "familyId")
-	if !ok {
-		return
-	}
-	if caller, ok := auth.FamilyID(r); !ok || caller != familyID {
-		httpx.Status(w, http.StatusForbidden)
-		return
-	}
-	var body struct {
-		Name        string `json:"name"`
-		AvatarEmoji string `json:"avatarEmoji"`
-		Gender      string `json:"gender"`
-		DateOfBirth Date   `json:"dateOfBirth"`
-		City        string `json:"city"`
-	}
-	if !httpx.Decode(w, r, &body) {
-		return
-	}
-	switch {
-	case blank(body.Name):
-		httpx.Error(w, http.StatusBadRequest, "name is required.")
-		return
-	case blank(body.AvatarEmoji):
-		httpx.Error(w, http.StatusBadRequest, "avatarEmoji is required.")
-		return
-	case body.Gender != "boy" && body.Gender != "girl":
-		httpx.Error(w, http.StatusBadRequest, "gender must be 'boy' or 'girl'.")
-		return
-	case blank(body.City):
-		httpx.Error(w, http.StatusBadRequest, "city is required.")
-		return
-	}
-	ctx := r.Context()
-	exists, err := s.store.familyExists(ctx, familyID)
-	if err != nil {
-		httpx.Internal(w, r, err)
-		return
-	}
-	if !exists {
-		httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Family '%s' was not found.", familyID))
-		return
-	}
-	dob := body.DateOfBirth.Time
-	if dob.IsZero() {
-		dob = time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC) // .NET's default(DateOnly)
-	}
-	c := child{ID: uuid.New(), FamilyID: familyID, Name: strings.TrimSpace(body.Name), AvatarEmoji: body.AvatarEmoji,
-		Gender: body.Gender, DateOfBirth: dob, City: strings.TrimSpace(body.City)}
-	if err := s.store.insertChild(ctx, c); err != nil {
-		httpx.Internal(w, r, err)
-		return
-	}
-	httpx.Created(w, "/api/identity/children/"+c.ID.String(), c.dto())
-}
-
 func (s *Service) getChildren(w http.ResponseWriter, r *http.Request) {
 	familyID, ok := httpx.PathUUID(w, r, "familyId")
 	if !ok {
@@ -287,8 +253,29 @@ func (s *Service) getChildren(w http.ResponseWriter, r *http.Request) {
 }
 
 // ownedChild loads an active child and checks it belongs to the caller's
-// family, writing 403/404 the way the .NET handlers did.
+// family, writing 403/404 the way the .NET handlers did. A child account's
+// token passes for its own child id only.
 func (s *Service) ownedChild(w http.ResponseWriter, r *http.Request) (*child, bool) {
+	if self, ok := auth.ChildID(r); ok {
+		childID, ok := httpx.PathUUID(w, r, "childId")
+		if !ok {
+			return nil, false
+		}
+		if childID != self {
+			httpx.Status(w, http.StatusForbidden)
+			return nil, false
+		}
+		c, err := s.store.childByID(r.Context(), childID)
+		if err != nil {
+			httpx.Internal(w, r, err)
+			return nil, false
+		}
+		if c == nil {
+			httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Child '%s' was not found.", childID))
+			return nil, false
+		}
+		return c, true
+	}
 	familyID, ok := auth.FamilyID(r)
 	if !ok {
 		httpx.Status(w, http.StatusForbidden)
@@ -316,11 +303,12 @@ func (s *Service) ownedChild(w http.ResponseWriter, r *http.Request) (*child, bo
 
 // ---------------------------------------------------------------- PINs
 
-// verifyPin checks the caller's own parent PIN. A wrong PIN is a normal
+// verifyPin checks the caller's own parent PIN (parent tokens only: a child
+// account's token never opens parent pages). A wrong PIN is a normal
 // 200 {"valid": false}, not an error.
 func (s *Service) verifyPin(w http.ResponseWriter, r *http.Request) {
 	parentID, ok := auth.Subject(r)
-	if !ok {
+	if _, isParent := auth.FamilyID(r); !ok || !isParent {
 		httpx.Status(w, http.StatusForbidden)
 		return
 	}
@@ -338,7 +326,7 @@ func (s *Service) verifyPin(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) changePin(w http.ResponseWriter, r *http.Request) {
 	parentID, ok := auth.Subject(r)
-	if !ok {
+	if _, isParent := auth.FamilyID(r); !ok || !isParent {
 		httpx.Status(w, http.StatusForbidden)
 		return
 	}
@@ -386,19 +374,31 @@ func (s *Service) verifyChildPin(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]bool{"valid": c.PinHash == nil || password.Verify(*c.PinHash, body.Pin)})
 }
 
-// setChildPin: newPin null clears the PIN.
+// setChildPin: newPin null clears the PIN (parents only). A child account
+// changing its own PIN must send its currentPin, and can't clear it.
 func (s *Service) setChildPin(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		NewPin *string `json:"newPin"`
+		NewPin     *string `json:"newPin"`
+		CurrentPin string  `json:"currentPin"`
 	}
 	c, ok := s.ownedChild(w, r)
 	if !ok || !httpx.Decode(w, r, &body) {
 		return
 	}
+	if _, isChild := auth.ChildID(r); isChild {
+		if body.NewPin == nil {
+			httpx.Error(w, http.StatusBadRequest, msgPinInvalid)
+			return
+		}
+		if c.PinHash != nil && !password.Verify(*c.PinHash, body.CurrentPin) {
+			httpx.Error(w, http.StatusBadRequest, msgCurrentPinWrong)
+			return
+		}
+	}
 	var hash *string
 	if body.NewPin != nil {
 		if !fourDigits.MatchString(*body.NewPin) {
-			httpx.Error(w, http.StatusBadRequest, "PIN must be exactly 4 digits.")
+			httpx.Error(w, http.StatusBadRequest, msgPinInvalid)
 			return
 		}
 		h, err := password.Hash(*body.NewPin)
@@ -418,17 +418,35 @@ func (s *Service) setChildPin(w http.ResponseWriter, r *http.Request) {
 // ---------------------------------------------------------------- profile-change requests
 
 func (s *Service) requestProfileChange(w http.ResponseWriter, r *http.Request) {
-	var body struct{ NewName, NewAvatarEmoji string }
+	var body profileChangeBody
 	c, ok := s.ownedChild(w, r)
 	if !ok || !httpx.Decode(w, r, &body) {
 		return
 	}
-	newName, newAvatar := strings.TrimSpace(body.NewName), strings.TrimSpace(body.NewAvatarEmoji)
-	if newName == "" || newAvatar == "" {
-		httpx.Error(w, http.StatusBadRequest, "Name and avatar are required.")
+	newName, newAvatar, newSchool, msg := body.normalize()
+	if msg != "" {
+		httpx.Error(w, http.StatusBadRequest, msg)
 		return
 	}
+	changesSchool := body.NewSchool.Set
 	ctx := r.Context()
+	hasParent, err := s.store.familyHasParent(ctx, c.FamilyID)
+	if err != nil {
+		httpx.Internal(w, r, err)
+		return
+	}
+	if !hasParent {
+		// An unlinked child has no parent to approve: applied at once.
+		d := profileChangeRequestDTO{ID: uuid.New(), ChildID: c.ID, CurrentName: c.Name, NewName: newName,
+			NewAvatarEmoji: newAvatar, ChangesSchool: changesSchool, CurrentSchool: c.School, NewSchool: newSchool,
+			Status: "approved", RequestedAt: now()}
+		if err := s.store.applyProfileChangeNow(ctx, d); err != nil {
+			httpx.Internal(w, r, err)
+			return
+		}
+		httpx.Created(w, "/api/identity/profile-change-requests/"+d.ID.String(), d)
+		return
+	}
 	pending, err := s.store.pendingRequestForChild(ctx, c.ID)
 	if err != nil {
 		httpx.Internal(w, r, err)
@@ -439,12 +457,35 @@ func (s *Service) requestProfileChange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := profileChangeRequestDTO{ID: uuid.New(), ChildID: c.ID, CurrentName: c.Name, NewName: newName,
-		NewAvatarEmoji: newAvatar, Status: "pending", RequestedAt: now()}
+		NewAvatarEmoji: newAvatar, ChangesSchool: changesSchool, CurrentSchool: c.School, NewSchool: newSchool,
+		Status: "pending", RequestedAt: now()}
 	if err := s.store.insertProfileRequest(ctx, d); err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
 	httpx.Created(w, "/api/identity/profile-change-requests/"+d.ID.String(), d)
+}
+
+// profileChangeBody: the name is required; newAvatarEmoji may be empty,
+// missing or null, which removes the avatar ("" is stored). newSchool is
+// optional, and only a present key changes the school (null or "" clears it).
+type profileChangeBody struct {
+	NewName        string         `json:"newName"`
+	NewAvatarEmoji string         `json:"newAvatarEmoji"`
+	NewSchool      optionalSchool `json:"newSchool"`
+}
+
+func (b profileChangeBody) normalize() (name, avatar string, school *string, msg string) {
+	name, avatar = strings.TrimSpace(b.NewName), strings.TrimSpace(b.NewAvatarEmoji)
+	if name == "" {
+		return "", "", nil, msgNameRequired
+	}
+	if b.NewSchool.Set {
+		if school, msg = normalizeSchool(b.NewSchool.Value); msg != "" {
+			return "", "", nil, msg
+		}
+	}
+	return name, avatar, school, ""
 }
 
 // pendingProfileChangeForChild: 204 when nothing is pending.

@@ -2,6 +2,7 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -129,6 +130,11 @@ func (s *Service) adminReactivateFamily(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	found, err := s.store.reactivateFamily(r.Context(), familyID)
+	if errors.Is(err, errEmailTaken) {
+		httpx.Error(w, http.StatusConflict,
+			"Ailəni bərpa etmək olmur: üzvlərindən birinin e-poçtu artıq başqa hesabda istifadə olunur.")
+		return
+	}
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
@@ -177,7 +183,12 @@ func (s *Service) adminUpdateChild(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var body struct{ Name, City string }
+	// school is optional: only a present key changes it (null or "" clears it).
+	var body struct {
+		Name   string         `json:"name"`
+		City   string         `json:"city"`
+		School optionalSchool `json:"school"`
+	}
 	if !httpx.Decode(w, r, &body) {
 		return
 	}
@@ -186,7 +197,12 @@ func (s *Service) adminUpdateChild(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "Name and city are required.")
 		return
 	}
-	updated, err := s.store.updateChildInfo(r.Context(), childID, name, city)
+	school, msg := normalizeSchool(body.School.Value)
+	if msg != "" {
+		httpx.Error(w, http.StatusBadRequest, msg)
+		return
+	}
+	updated, err := s.store.updateChildInfo(r.Context(), childID, name, city, body.School.Set, school)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return

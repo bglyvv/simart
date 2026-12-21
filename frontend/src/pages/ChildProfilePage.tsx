@@ -10,6 +10,8 @@ import ProgressBar from '../components/ui/ProgressBar';
 import Tabs from '../components/ui/Tabs';
 import { useAppStore, LEAGUE_TIERS } from '../store/useAppStore';
 import { formatAzTime } from '../lib/date';
+import { schoolText } from '../lib/schools';
+import AvatarGlyph from '../components/ui/AvatarGlyph';
 
 type TabKey = 'overview' | 'activity' | 'goals' | 'settings';
 
@@ -77,7 +79,7 @@ export default function ChildProfilePage() {
         <div className="mx-auto max-w-3xl">
           <Card padding="lg" className="mb-6 flex flex-wrap items-center gap-4">
             <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary text-3xl">
-              {child.avatar}
+              <AvatarGlyph emoji={child.avatar} name={child.name} />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-h4 font-display font-semibold text-text-900">{child.name}</p>
@@ -147,6 +149,7 @@ export default function ChildProfilePage() {
               <Row label="Yaş" value={`${child.age}`} />
               <Row label="Cins" value={child.gender === 'boy' ? 'Oğlan' : 'Qız'} />
               <Row label="Şəhər" value={child.city} />
+              <Row label="Məktəb" value={schoolText(child.school)} />
               <Row label="Hesab növü" value={child.childId ? 'Real hesab' : 'Lokal profil'} />
             </Card>
           )}
@@ -168,9 +171,9 @@ function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; va
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between border-b border-border-soft pb-2.5 last:border-0">
-      <span className="text-text-500">{label}</span>
-      <span className="font-semibold text-text-900">{value}</span>
+    <div className="flex items-baseline justify-between gap-4 border-b border-border-soft pb-2.5 last:border-0">
+      <span className="shrink-0 text-text-500">{label}</span>
+      <span className="min-w-0 break-words text-right font-semibold text-text-900 [overflow-wrap:anywhere]">{value}</span>
     </div>
   );
 }

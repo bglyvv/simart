@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Star, ArrowRight } from 'lucide-react';
+import { Flame, Star, ArrowRight, UserPlus, X } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { XpPill } from '../components/Topbar';
 import Card from '../components/ui/Card';
@@ -8,7 +8,7 @@ import ThemeArt from '../components/illustrations/ThemeArt';
 import { useIsIllustratedTheme } from '../lib/useActiveTheme';
 import ProgressBar from '../components/ui/ProgressBar';
 import { Icon } from '../lib/icons';
-import { useActiveChild, EMPTY_RECORD } from '../store/useAppStore';
+import { useAppStore, useActiveChild, EMPTY_RECORD } from '../store/useAppStore';
 import habitsData from '../data/habits.json';
 import { isPathEnabled } from '../lib/features';
 
@@ -20,6 +20,61 @@ const QUICK_LINKS = [
   { to: '/liqalar', icon: 'trophy', label: 'Liqalar' },
   { to: '/cüzdan', icon: 'wallet', label: 'Cüzdan' },
 ].filter((link) => isPathEnabled(link.to));
+
+const ADD_PARENT_DISMISSED_KEY = 'simart-add-parent-dismissed';
+
+/** A gentle nudge for a child account with no parent yet. Closing it hides it
+ *  until this tab is closed (sessionStorage), so it comes back next time. */
+function AddParentPrompt() {
+  const navigate = useNavigate();
+  const unlinked = useAppStore((s) => !!s.childAccount && !s.childAccount.linked);
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return sessionStorage.getItem(ADD_PARENT_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (!unlinked || dismissed) return null;
+
+  function dismiss() {
+    setDismissed(true);
+    try {
+      sessionStorage.setItem(ADD_PARENT_DISMISSED_KEY, '1');
+    } catch {
+      /* ignore */
+    }
+  }
+
+  return (
+    <Card padding="md" className="relative mb-5 flex flex-col gap-4 pr-14 sm:flex-row sm:items-center">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text-700">
+        <UserPlus size={20} aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-body-lg font-semibold text-text-900">Valideynini əlavə et</p>
+        <p className="mt-0.5 text-body-sm text-text-500">
+          Sosial bölməni açmaq üçün kodunu valideyninə göndər, ya da onun kodunu daxil et.
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => navigate('/sosial')}
+        className="press inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-primary px-4 text-body-sm font-semibold text-white sm:self-center"
+      >
+        Kodu göstər <ArrowRight size={14} aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label="Bağla"
+        className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-full text-text-400 transition-colors hover:bg-surface-alt hover:text-text-900"
+      >
+        <X size={18} aria-hidden />
+      </button>
+    </Card>
+  );
+}
 
 export default function HomePage() {
   const illustrated = useIsIllustratedTheme();
@@ -53,6 +108,7 @@ export default function HomePage() {
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-6xl">
+          <AddParentPrompt />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <div className="sm:col-span-2 lg:col-span-2">
               <Card className="th-dark-card relative h-full overflow-hidden bg-primary text-white" padding="lg">

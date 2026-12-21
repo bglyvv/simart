@@ -15,8 +15,9 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import ThemeArt from '../components/illustrations/ThemeArt';
 import ThemeAvatar from '../components/illustrations/ThemeAvatar';
+import AddParentCard from '../components/AddParentCard';
 import { useIsIllustratedTheme } from '../lib/useActiveTheme';
-import { useAppStore, useActiveChild, EMPTY_RECORD } from '../store/useAppStore';
+import { useAppStore, useActiveChild, EMPTY_RECORD, useFamilySession } from '../store/useAppStore';
 import {
   fetchPosts,
   createPost,
@@ -26,12 +27,19 @@ import {
   createComment,
   fetchLeaderboard,
   approvePost,
+  isParentRequired,
   MAX_CAPTION_LENGTH,
   type SocialPost,
   type SocialComment,
   type LeaderboardEntry,
 } from '../lib/socialService';
 import data from '../data/social.json';
+
+/** A handle like "@UlduzKəşfiyyatçı_44" as words ("Ulduz Kəşfiyyatçı"), so
+ *  an empty avatar falls back to sensible initials ("UK"). */
+function handleName(handle: string): string {
+  return handle.replace(/^@/, '').replace(/_\d+$/, '').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2');
+}
 
 type StatusFilter = 'all' | 'pending' | 'approved';
 const STATUS_FILTER_LABEL: Record<StatusFilter, string> = {
@@ -49,12 +57,12 @@ export default function SocialPage() {
   const illustrated = useIsIllustratedTheme();
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const xp = child?.xp ?? 0;
   const likedPosts = child?.likedPosts ?? EMPTY_RECORD;
   const toggleLike = useAppStore((s) => s.toggleLike);
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(session?.familyId && child?.childId);
   const allChildren = useAppStore((s) => s.children);
   // Approving is a parent action — Sosial itself isn't PIN-gated (a child
   // browses it every day), so the real "Təsdiqlə" control only ever renders
@@ -77,6 +85,20 @@ export default function SocialPage() {
   const [mediaEmoji, setMediaEmoji] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  // A child account with no parent can't use Social: the backend refuses
+  // every call with `parent_required`. Known up front from the account's link
+  // state, and also caught from any call's 403 (the link state may be stale);
+  // that one is remembered for the family it happened in, so linking (which
+  // moves the child into the parent's family) clears it.
+  const childAccountLinked = useAppStore((s) => (s.childAccount ? s.childAccount.linked : null));
+  const [gateHitFor, setGateHitFor] = useState<string | null>(null);
+  const parentRequired =
+    childAccountLinked === false || (gateHitFor !== null && gateHitFor === (session?.familyId ?? ''));
+  function noteGate(err: unknown): boolean {
+    if (!isParentRequired(err)) return false;
+    setGateHitFor(session?.familyId ?? '');
+    return true;
+  }
 
   const filteredPosts = useMemo(() => {
     if (!posts || statusFilter === 'all') return posts ?? [];
@@ -96,14 +118,15 @@ export default function SocialPage() {
   }, [posts]);
 
   function load() {
-    if (!parent?.familyId || !child?.childId) return;
+    if (!session?.familyId || !child?.childId) return;
     setLoadError(false);
-    Promise.all([fetchPosts(child.childId, parent.token), fetchLeaderboard(parent.token)])
+    Promise.all([fetchPosts(child.childId, session.token), fetchLeaderboard(session.token)])
       .then(([postsResult, leaderboardResult]) => {
         setPosts(postsResult);
         setLeaderboard(leaderboardResult);
       })
       .catch((err) => {
+        if (noteGate(err)) return;
         console.error('Sosial lenta yüklənmədi:', err);
         setLoadError(true);
       });
@@ -111,11 +134,11 @@ export default function SocialPage() {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (useBackend) load();
-  }, [useBackend, parent?.familyId, child?.childId]);
+    if (useBackend && childAccountLinked !== false) load();
+  }, [useBackend, session?.familyId, child?.childId, childAccountLinked]);
 
   async function handleToggleLike(post: SocialPost) {
-    if (!parent || !child?.childId) return;
+    if (!session || !child?.childId) return;
     const wasLiked = post.likedByMe;
     setPosts((rows) =>
       rows?.map((p) =>
@@ -125,7 +148,7 @@ export default function SocialPage() {
       ) ?? rows,
     );
     try {
-      await (wasLiked ? unlikePost : likePost)(child.childId, post.id, parent.token);
+      await (wasLiked ? unlikePost : likePost)(child.childId, post.id, session.token);
     } catch (err) {
       // Roll back the optimistic flip on failure.
       setPosts((rows) =>
@@ -133,16 +156,16 @@ export default function SocialPage() {
           p.id === post.id ? { ...p, likedByMe: wasLiked, likeCount: post.likeCount } : p,
         ) ?? rows,
       );
-      toast.error(isOffline(err) ? (err as Error).message : 'Bəyənmə göndərilə bilmədi.');
+      if (!noteGate(err)) toast.error(isOffline(err) ? (err as Error).message : 'Bəyənmə göndərilə bilmədi.');
     }
   }
 
   async function handleApprove(post: SocialPost) {
-    if (!parent) return;
+    if (!session) return;
     const previous = post.approvalStatus;
     setPosts((rows) => rows?.map((p) => (p.id === post.id ? { ...p, approvalStatus: 'approved' } : p)) ?? rows);
     try {
-      await approvePost(post.id, parent.token);
+      await approvePost(post.id, session.token);
     } catch (err) {
       // Never claim it's approved if the call actually failed.
       setPosts((rows) => rows?.map((p) => (p.id === post.id ? { ...p, approvalStatus: previous } : p)) ?? rows);
@@ -151,7 +174,7 @@ export default function SocialPage() {
   }
 
   async function handleSubmitPost() {
-    if (!parent || !child?.childId) return;
+    if (!session || !child?.childId) return;
     const trimmed = caption.trim();
     if (!trimmed) {
       toast.error('Paylaşım üçün mətn yazın.');
@@ -159,14 +182,14 @@ export default function SocialPage() {
     }
     setPosting(true);
     try {
-      const created = await createPost(child.childId, trimmed, mediaEmoji, parent.token);
+      const created = await createPost(child.childId, trimmed, mediaEmoji, session.token);
       setPosts((rows) => (rows ? [created, ...rows] : [created]));
       setCaption('');
       setMediaEmoji(null);
       setComposing(false);
       toast.success('Paylaşım dərc edildi!');
     } catch (err) {
-      toast.error(isOffline(err) ? (err as Error).message : 'Paylaşım göndərilə bilmədi.');
+      if (!noteGate(err)) toast.error(isOffline(err) ? (err as Error).message : 'Paylaşım göndərilə bilmədi.');
     } finally {
       setPosting(false);
     }
@@ -189,6 +212,9 @@ export default function SocialPage() {
       />
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        {parentRequired && session ? (
+          <AddParentCard token={session.token} onLinked={() => setGateHitFor(null)} />
+        ) : (
         <div className="mx-auto max-w-6xl">
           {/* The greeting banner belongs to the "İllüstrasiyalı" theme only. */}
           {illustrated && (
@@ -298,7 +324,7 @@ export default function SocialPage() {
                       )
                     }
                     childId={child!.childId!}
-                    token={parent!.token}
+                    token={session!.token}
                   />
                 ))
               : data.posts.map((post, postIndex) => {
@@ -311,7 +337,7 @@ export default function SocialPage() {
                       <Card key={post.handle} padding="lg">
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-3">
-                            <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-lg"><ThemeAvatar emoji={post.avatarEmoji} /></span>
+                            <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-lg"><ThemeAvatar emoji={post.avatarEmoji} name={handleName(post.handle)} /></span>
                             <div className="min-w-0">
                               <p className="truncate font-bold text-text-900">{post.handle}</p>
                               <p className="text-caption text-text-500">{post.timeAgo}</p>
@@ -371,7 +397,7 @@ export default function SocialPage() {
                         {i + 1}
                       </span>
                       <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-base">
-                        <ThemeAvatar emoji={row.avatarEmoji} />
+                        <ThemeAvatar emoji={row.avatarEmoji} name={handleName(row.handle)} />
                       </span>
                       <span className="min-w-0 flex-1 truncate text-body-sm font-bold text-text-900">{row.handle}</span>
                       <span className="shrink-0 text-body-sm font-bold tabular-nums text-sand-text">{row.totalXp} XP</span>
@@ -387,7 +413,7 @@ export default function SocialPage() {
                           {row.rank}
                         </span>
                         <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-base">
-                          <ThemeAvatar emoji={row.avatarEmoji} />
+                          <ThemeAvatar emoji={row.avatarEmoji} name={row.name} />
                         </span>
                         <span className="min-w-0 flex-1 truncate text-body-sm font-bold text-text-900">{row.name}</span>
                         <span className="shrink-0 text-body-sm font-bold text-sand-text">{row.xp}</span>
@@ -399,6 +425,7 @@ export default function SocialPage() {
           )}
           </div>
         </div>
+        )}
       </main>
     </AppShell>
   );
@@ -466,7 +493,7 @@ function PostCard({
       <Card padding="lg">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-lg"><ThemeAvatar emoji={post.avatarEmoji} /></span>
+            <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-lg"><ThemeAvatar emoji={post.avatarEmoji} name={handleName(post.handle)} /></span>
             <div className="min-w-0">
               <p className="truncate font-bold text-text-900">{post.handle}</p>
             </div>
@@ -516,7 +543,7 @@ function PostCard({
             {comments === null && <LoadingState inline />}
             {comments?.map((c) => (
               <div key={c.id} className="flex items-start gap-2.5">
-                <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-sm"><ThemeAvatar emoji={c.avatarEmoji} /></span>
+                <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-sm"><ThemeAvatar emoji={c.avatarEmoji} name={handleName(c.handle)} /></span>
                 <div className="min-w-0">
                   <p className="text-caption font-bold text-text-900">{c.handle}</p>
                   <p className="text-body-sm text-text-700">{c.body}</p>

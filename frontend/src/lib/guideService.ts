@@ -29,6 +29,17 @@ export interface FamilyGuideState {
 
 export type GuideSubject = { subject: 'parent' } | { subject: 'child'; childId: string };
 
+/** A failed guide-state call, with the HTTP status (403 can mean the account
+ *  moved to another family through a link, see `GuideTour`). */
+export class GuideApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'GuideApiError';
+    this.status = status;
+  }
+}
+
 function guideUrl(familyId: string): URL {
   if (!API_BASE_URL) throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   return new URL(`/api/identity/families/${encodeURIComponent(familyId)}/guide`, API_BASE_URL);
@@ -36,7 +47,7 @@ function guideUrl(familyId: string): URL {
 
 export async function fetchGuideState(familyId: string, token: string): Promise<FamilyGuideState> {
   const res = await fetchOrOffline(guideUrl(familyId), { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error(`Bələdçi vəziyyəti yüklənmədi (${res.status}).`);
+  if (!res.ok) throw new GuideApiError(`Bələdçi vəziyyəti yüklənmədi (${res.status}).`, res.status);
   const body = (await res.json()) as Partial<FamilyGuideState>;
   return { parent: body.parent ?? null, children: Array.isArray(body.children) ? body.children : [] };
 }
@@ -53,7 +64,7 @@ export async function saveGuideState(
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ ...who, version, status }),
   });
-  if (!res.ok) throw new Error(`Bələdçi vəziyyəti saxlanmadı (${res.status}).`);
+  if (!res.ok) throw new GuideApiError(`Bələdçi vəziyyəti saxlanmadı (${res.status}).`, res.status);
 }
 
 // ---- localStorage (local-only people, and a fallback when a PUT fails) ----

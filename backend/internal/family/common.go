@@ -28,6 +28,53 @@ type querier interface {
 
 // ---------------------------------------------------------------- child ownership
 
+// caller is who a family-side request acts as: a parent (a family token,
+// familyId claim) or a child account (a child token, childId claim). Exactly
+// one of the two ids is set. A child token carries no family: a child's family
+// changes when it is linked or unlinked, so it is always read from the
+// database (children.family_id), never cached here.
+type caller struct {
+	family uuid.UUID // parent token: the parent's family
+	child  uuid.UUID // child token: the child itself
+}
+
+// callerOf reads the caller from the token; ok is false for any other account
+// type (admin, partner, teacher).
+func callerOf(r *http.Request) (caller, bool) {
+	if f, ok := auth.FamilyID(r); ok {
+		return caller{family: f}, true
+	}
+	if c, ok := auth.ChildID(r); ok {
+		return caller{child: c}, true
+	}
+	return caller{}, false
+}
+
+func (c caller) isChild() bool { return c.child != uuid.Nil }
+
+// mayAct is the check that needs no database: a child token may act only for
+// itself; a parent may name any child (owns decides).
+func (c caller) mayAct(childID uuid.UUID) bool { return !c.isChild() || c.child == childID }
+
+// owns: the child (whose current family is family) is the caller's — the
+// child itself for a child token, a child of the parent's family otherwise.
+func (c caller) owns(childID, family uuid.UUID) bool {
+	if c.isChild() {
+		return c.child == childID
+	}
+	return c.family == family
+}
+
+// requireParent answers an empty 403 unless the caller is a parent (family
+// token). For parent-only actions: a child token never passes.
+func requireParent(w http.ResponseWriter, r *http.Request) bool {
+	if _, ok := auth.FamilyID(r); !ok {
+		httpx.Status(w, http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
 // childInfo is the slice of a child (identity's table, read-only here) this
 // service needs: whose child it is, and how it appears on the social feed.
 type childInfo struct {
@@ -35,25 +82,35 @@ type childInfo struct {
 	FamilyID    uuid.UUID
 	Name        string
 	AvatarEmoji string
+	// HasParent: the child's family has a non-deleted parent. A parentless
+	// child (a child account not linked yet) can't use Social.
+	HasParent bool
 }
 
 func (s *Service) childByID(ctx context.Context, id uuid.UUID) (*childInfo, error) {
+	if s.lookupChild != nil {
+		return s.lookupChild(ctx, id)
+	}
 	var c childInfo
 	err := s.pool.QueryRow(ctx,
-		`SELECT id, family_id, name, avatar_emoji FROM children WHERE id = $1 AND NOT is_deleted`, id).
-		Scan(&c.ID, &c.FamilyID, &c.Name, &c.AvatarEmoji)
+		`SELECT c.id, c.family_id, c.name, c.avatar_emoji,
+		        EXISTS(SELECT 1 FROM parents p WHERE p.family_id = c.family_id AND NOT p.is_deleted)
+		 FROM children c WHERE c.id = $1 AND NOT c.is_deleted`, id).
+		Scan(&c.ID, &c.FamilyID, &c.Name, &c.AvatarEmoji, &c.HasParent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	return &c, err
 }
 
-// ownedChildID checks that child id (an active child) belongs to the caller's
-// family: 404 {"error": "Child '…' was not found."} or an empty 403 otherwise,
-// exactly like the .NET *ChildOwnership helpers.
+// ownedChildID checks that child id (an active child) is the caller's: for a
+// parent token a child of their family, for a child token the child itself.
+// A child token naming another child gets an empty 403 before any lookup;
+// otherwise 404 {"error": "Child '…' was not found."} or an empty 403, exactly
+// like the .NET *ChildOwnership helpers.
 func (s *Service) ownedChildID(w http.ResponseWriter, r *http.Request, id uuid.UUID) (*childInfo, bool) {
-	familyID, ok := auth.FamilyID(r)
-	if !ok {
+	who, ok := callerOf(r)
+	if !ok || !who.mayAct(id) {
 		httpx.Status(w, http.StatusForbidden)
 		return nil, false
 	}
@@ -66,7 +123,7 @@ func (s *Service) ownedChildID(w http.ResponseWriter, r *http.Request, id uuid.U
 		httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Child '%s' was not found.", id))
 		return nil, false
 	}
-	if c.FamilyID != familyID {
+	if !who.owns(c.ID, c.FamilyID) {
 		httpx.Status(w, http.StatusForbidden)
 		return nil, false
 	}
@@ -75,7 +132,7 @@ func (s *Service) ownedChildID(w http.ResponseWriter, r *http.Request, id uuid.U
 
 // ownedChild is ownedChildID for the {childId} path segment.
 func (s *Service) ownedChild(w http.ResponseWriter, r *http.Request) (*childInfo, bool) {
-	if _, ok := auth.FamilyID(r); !ok {
+	if _, ok := callerOf(r); !ok {
 		httpx.Status(w, http.StatusForbidden)
 		return nil, false
 	}

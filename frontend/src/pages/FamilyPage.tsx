@@ -5,6 +5,7 @@ import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
 import EmptyState from '../components/ui/EmptyState';
 import { useAppStore } from '../store/useAppStore';
+import AvatarGlyph from '../components/ui/AvatarGlyph';
 
 /** The real multi-member roster (UI_UX_SPEC.md Screen 05 — Family): every
  *  child the family has, each with a real wellbeing summary (XP + streak)
@@ -45,11 +46,14 @@ export default function FamilyPage() {
                 className="flex items-center gap-4 text-left"
               >
                 <div aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl">
-                  {c.avatar}
+                  <AvatarGlyph emoji={c.avatar} name={c.name} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-bold text-text-900">{c.name}</p>
                   <p className="text-body-sm text-text-500">{c.age} yaş · {c.city}</p>
+                  {c.school && (
+                    <p className="break-words text-caption text-text-500 [overflow-wrap:anywhere]">{c.school}</p>
+                  )}
                   <div className="mt-2 flex items-center gap-4 text-body-sm">
                     <span className="flex items-center gap-1.5 font-semibold text-text-700">
                       <Star size={14} aria-hidden /> <span className="tabular-nums">{c.xp.toLocaleString('az-AZ')} XP</span>
@@ -78,7 +82,7 @@ export default function FamilyPage() {
             <div aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text-700">
               <UserPlus size={18} />
             </div>
-            <p className="font-bold text-text-900">Yeni Ailə Üzvü Əlavə Et</p>
+            <div className="min-w-0"><p className="font-bold text-text-900">Uşaq əlavə et</p><p className="text-body-sm text-text-500">Uşağın kodu, linki və ya QR ilə</p></div>
           </button>
           </div>
         </div>

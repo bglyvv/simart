@@ -31,6 +31,9 @@ func TestRoutesRegister(t *testing.T) {
 	h := New(nil, tokens, Config{}).Routes()
 	family, _ := tokens.IssueFamily(uuid.New(), uuid.New(), "p@example.com")
 	teacher, _ := tokens.IssueTeacher(uuid.New(), "t@example.com")
+	childID := uuid.New()
+	child, _ := tokens.IssueChild(childID, "c@example.com")
+	other := "/api/lessons/children/" + uuid.NewString()
 	for _, tc := range []struct {
 		name, method, path, token string
 		want                      int
@@ -39,6 +42,14 @@ func TestRoutesRegister(t *testing.T) {
 		{"family token can't start lessons", "POST", "/api/lessons/teacher/lessons", family, http.StatusForbidden},
 		{"family token can't save boards", "POST", "/api/lessons/teacher/lessons/" + uuid.NewString() + "/boards", family, http.StatusForbidden},
 		{"teacher token on child routes", "GET", "/api/lessons/children/" + uuid.NewString() + "/lessons", teacher, http.StatusForbidden},
+		{"child token for another child: lessons", "GET", other + "/lessons", child, http.StatusForbidden},
+		{"child token for another child: ICE", "GET", other + "/ice", child, http.StatusForbidden},
+		{"child token for another child: state", "GET", other + "/lessons/" + uuid.NewString() + "/state", child, http.StatusForbidden},
+		{"child token for another child: signal", "POST", other + "/lessons/" + uuid.NewString() + "/signal", child, http.StatusForbidden},
+		{"child token for another child: hand", "POST", other + "/lessons/" + uuid.NewString() + "/hand", child, http.StatusForbidden},
+		{"child token for another child: board picture", "GET", other + "/lessons/" + uuid.NewString() + "/boards/" + uuid.NewString(), child, http.StatusForbidden},
+		{"child token can't start lessons", "POST", "/api/lessons/teacher/lessons", child, http.StatusForbidden},
+		{"child token can't use teacher ICE", "GET", "/api/lessons/teacher/ice", child, http.StatusForbidden},
 		{"teacher gets the ICE servers", "GET", "/api/lessons/teacher/ice", teacher, http.StatusOK},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, nil)
@@ -49,6 +60,42 @@ func TestRoutesRegister(t *testing.T) {
 		h.ServeHTTP(rec, req)
 		if rec.Code != tc.want {
 			t.Errorf("%s: got %d, want %d", tc.name, rec.Code, tc.want)
+		}
+	}
+}
+
+func TestStudentAccess(t *testing.T) {
+	tokens, err := auth.NewTokens(strings.Repeat("k", 32), "i", "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	familyID, childID := uuid.New(), uuid.New()
+	family, _ := tokens.IssueFamily(familyID, uuid.New(), "p@example.com")
+	child, _ := tokens.IssueChild(childID, "c@example.com")
+	teacher, _ := tokens.IssueTeacher(uuid.New(), "t@example.com")
+	for _, tc := range []struct {
+		name, token         string
+		target              uuid.UUID
+		allowed, mustOwnFam bool
+	}{
+		{"child acting as itself", child, childID, true, false},
+		{"child acting for another child", child, uuid.New(), false, false},
+		{"parent token (family checked against the row)", family, childID, true, true},
+		{"teacher token", teacher, childID, false, false},
+	} {
+		var gotFam uuid.UUID
+		var isFam, allowed bool
+		h := tokens.Require(func(w http.ResponseWriter, r *http.Request) {
+			gotFam, isFam, allowed = studentAccess(r, tc.target)
+		})
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("Authorization", "Bearer "+tc.token)
+		h.ServeHTTP(httptest.NewRecorder(), req)
+		if allowed != tc.allowed || isFam != tc.mustOwnFam {
+			t.Errorf("%s: allowed=%v isFamily=%v, want %v %v", tc.name, allowed, isFam, tc.allowed, tc.mustOwnFam)
+		}
+		if tc.mustOwnFam && gotFam != familyID {
+			t.Errorf("%s: family %v, want %v", tc.name, gotFam, familyID)
 		}
 	}
 }

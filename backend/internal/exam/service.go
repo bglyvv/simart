@@ -10,7 +10,8 @@
 // exam_assignments, exam_attempts, exam_answers, quiz_sessions, quiz_players
 // (created by its own migrations, see Migrations).
 //
-// Deliberate cross-service exceptions: reads children (ownership, name, age)
+// Deliberate cross-service exceptions: reads children (ownership, name, age,
+// school)
 // and teachers (a class's teacher name for parents); writes xp_transactions
 // (exam XP, in the same transaction that finishes the attempt).
 package exam
@@ -84,7 +85,7 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("GET /api/exam-grading", need(s.gradingQueue))
 	mux.HandleFunc("POST /api/exam-attempts/{attemptId}/grade", need(s.gradeAttempt))
 
-	// taking (family token, the child must be the caller's)
+	// taking (parent token for its family's child, or the child's own token)
 	mux.HandleFunc("GET /api/exam-children/{childId}", need(s.childExams))
 	mux.HandleFunc("POST /api/exam-assignments/{assignmentId}/start", need(s.startAttempt))
 	mux.HandleFunc("PUT /api/exam-attempts/{attemptId}/answers", need(s.saveAnswers))
@@ -100,7 +101,7 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/classes/{classId}", need(s.deleteClass))
 	mux.HandleFunc("POST /api/classes/{classId}/code", need(s.regenerateCode))
 	mux.HandleFunc("DELETE /api/classes/{classId}/members/{childId}", need(s.removeMember))
-	// classes: parent side
+	// classes: family side (parent token, or the child's own token)
 	mux.HandleFunc("POST /api/classes/join", need(s.joinClass))
 	mux.HandleFunc("GET /api/classes/children/{childId}", need(s.childClasses))
 	mux.HandleFunc("DELETE /api/classes/{classId}/children/{childId}", need(s.leaveClass))
@@ -179,11 +180,49 @@ func (s *Service) childByID(ctx context.Context, id uuid.UUID) (*childInfo, erro
 	return &c, err
 }
 
-// ownedChild loads a child that must belong to the caller's family: 403 for a
-// non-family token or another family's child, 404 for an unknown child.
+// childAccess is how a caller may reach a child, decided from the token alone.
+type childAccess int
+
+const (
+	accessDenied childAccess = iota // not a family-side token, or another child's token
+	accessSelf                      // a child account token for this very child
+	accessFamily                    // a parent token: the child must be in its family
+)
+
+// childAccessOf decides, before any database read, how the caller may act for
+// childID. A child account token reaches only its own child id; it carries no
+// familyId, and the child's family is never needed (an unlinked child has no
+// restriction in exams). A parent token reaches children of its family, which
+// the caller checks against the database.
+func childAccessOf(r *http.Request, childID uuid.UUID) (childAccess, uuid.UUID) {
+	if id, ok := auth.ChildID(r); ok {
+		if id == childID {
+			return accessSelf, uuid.Nil
+		}
+		return accessDenied, uuid.Nil
+	}
+	if familyID, ok := auth.FamilyID(r); ok {
+		return accessFamily, familyID
+	}
+	return accessDenied, uuid.Nil
+}
+
+// isFamilySide: is the caller a parent or a child account (not an author)?
+func isFamilySide(r *http.Request) bool {
+	if _, ok := auth.FamilyID(r); ok {
+		return true
+	}
+	_, ok := auth.ChildID(r)
+	return ok
+}
+
+// ownedChild loads a child the caller may act for: a parent token's own
+// family's child, or the child account itself. 403 for any other token or
+// child, 404 for an unknown child. The family is read from the database every
+// time (a child's family changes when it is linked or unlinked).
 func (s *Service) ownedChild(w http.ResponseWriter, r *http.Request, id uuid.UUID) (*childInfo, bool) {
-	familyID, ok := auth.FamilyID(r)
-	if !ok {
+	access, familyID := childAccessOf(r, id)
+	if access == accessDenied {
 		httpx.Status(w, http.StatusForbidden)
 		return nil, false
 	}
@@ -196,7 +235,7 @@ func (s *Service) ownedChild(w http.ResponseWriter, r *http.Request, id uuid.UUI
 		httpx.Error(w, http.StatusNotFound, "Uşaq tapılmadı.")
 		return nil, false
 	}
-	if c.FamilyID != familyID {
+	if access == accessFamily && c.FamilyID != familyID {
 		httpx.Status(w, http.StatusForbidden)
 		return nil, false
 	}

@@ -122,7 +122,7 @@ export function NewChatModal({
                 aria-busy={busy === p.id || undefined}
                 className="focus-ring-inset flex w-full items-center gap-3 rounded-sm px-2 py-2.5 text-left transition-colors hover:bg-surface-alt disabled:opacity-60"
               >
-                {isTeacher ? <ChildAvatar emoji={p.avatar} /> : <TeacherAvatar />}
+                {isTeacher ? <ChildAvatar emoji={p.avatar} name={p.name} /> : <TeacherAvatar />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body font-semibold text-text-900">{p.name}</span>
                   {p.sub && <span className="block truncate text-caption text-text-500">{p.sub}</span>}
@@ -264,7 +264,7 @@ export function GroupModal({
                         on ? 'border-primary bg-surface-alt' : 'border-transparent hover:bg-surface-alt'
                       }`}
                     >
-                      <ChildAvatar emoji={s.avatarEmoji} size="sm" />
+                      <ChildAvatar emoji={s.avatarEmoji} name={s.name} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-body-sm font-semibold text-text-900">{s.name}</span>
                         <span className="block truncate text-caption text-text-500">{s.classNames.join(', ')}</span>

@@ -21,7 +21,22 @@
       "title": "Hesaba Daxil Olun",
       "subtitle": "Valideyn e-poçtu və şifrənizi daxil edin",
       "cta": "Daxil Ol →",
-      "switchText": "Hesabınız yoxdur? Qeydiyyatdan keçin"
+      "switchText": "Hesabınız yoxdur? Qeydiyyatdan keçin",
+      "subtitleChild": "Öz e-poçtunu və şifrəni daxil et",
+      "titleChild": "Hesabına Daxil Ol",
+      "titleNeutral": "Hesaba Giriş",
+      "switchTextChild": "Hesabın yoxdur? Qeydiyyatdan keç",
+      "switchTextNeutral": "Hesab yoxdur? Qeydiyyat"
+    },
+    "childPanel": {
+      "greeting": "Salam!",
+      "subtitle": "Yenidən xoş gəldin!"
+    },
+    "familyPanel": {
+      "greeting": "Xoş gəlmisiniz!",
+      "subtitle": "Ailənizlə birlikdə davam edin.",
+      "neutralGreeting": "Xoş gəlmisiniz!",
+      "neutralSubtitle": "Uşaq, yoxsa valideyn? Hesab növünü seçin."
     }
   },
   "signup": {
@@ -44,16 +59,30 @@
     ],
     "form": {
       "title": "Ailə Hesabının Yaradılması",
-      "subtitle": "Valideyn məlumatlarını daxil edin — Addım 1/2",
+      "subtitle": "Valideyn hesabı yaradın",
       "termsText": "İstifadəçi razılaşmasını və Məxfilik Siyasətini qəbul edirəm.",
-      "cta": "Növbəti: Uşaq Profili Əlavə Et →",
-      "switchText": "Artıq hesabınız var? Daxil olun"
+      "switchText": "Artıq hesabınız var? Daxil olun",
+      "switchTextChild": "Artıq hesabın var? Daxil ol",
+      "switchTextNeutral": "Artıq hesab var? Giriş"
+    },
+    "childPanel": {
+      "greeting": "Salam!",
+      "greetingNamed": "Salam, {name}!",
+      "subtitle": "Macəraya hazırsan?"
+    },
+    "familyPanel": {
+      "greeting": "Xoş gəlmisiniz!",
+      "subtitle": "Ailənizin SİMART macərası buradan başlayır.",
+      "neutralGreeting": "Xoş gəlmisiniz!",
+      "neutralSubtitle": "Uşaq, yoxsa valideyn? Hesab növünü seçin."
     }
   },
   "forgotPassword": {
     "eyebrow": "Sağlam İnkişaf Platforması",
     "title": "Şifrənizi unutmusunuz? Problem deyil.",
     "description": "E-poçt ünvanınızı daxil edin — hesabınız varsa, şifrəni sıfırlamaq üçün link göndəririk.",
+    "neutralTitle": "Şifrə yadda deyil? Problem deyil.",
+    "neutralDescription": "Hesab növü seçilir və e-poçt ünvanı daxil edilir — hesab varsa, şifrəni sıfırlamaq üçün link göndərilir.",
     "stats": [
       {
         "number": "7",
@@ -73,7 +102,24 @@
       "subtitle": "Qeydiyyatdan keçdiyiniz e-poçt ünvanını daxil edin",
       "cta": "Sıfırlama Linki Göndər",
       "switchText": "Şifrənizi xatırladınız? Daxil olun",
-      "successMessage": "Əgər bu e-poçt qeydiyyatdan keçibsə, şifrəni sıfırlamaq üçün link göndərildi. Zəhmət olmasa e-poçt qutunuzu yoxlayın."
+      "successMessage": "Əgər bu e-poçt qeydiyyatdan keçibsə, şifrəni sıfırlamaq üçün link göndərildi. Zəhmət olmasa e-poçt qutunuzu yoxlayın.",
+      "titleChild": "Şifrəni Sıfırla",
+      "subtitleChild": "Qeydiyyatdan keçdiyin e-poçt ünvanını daxil et",
+      "switchTextChild": "Şifrəni xatırladın? Daxil ol",
+      "titleNeutral": "Şifrəni Sıfırlamaq",
+      "subtitleNeutral": "Uşaq hesabı, yoxsa valideyn hesabı? Növü yuxarıda seçilir.",
+      "switchTextNeutral": "Şifrə yadda qaldı? Giriş",
+      "successMessageChild": "Əgər bu e-poçt qeydiyyatdan keçibsə, şifrəni sıfırlamaq üçün link göndərildi. E-poçt qutunu yoxla."
+    },
+    "childPanel": {
+      "greeting": "Salam!",
+      "subtitle": "Şifrəni unutmusan? Problem deyil."
+    },
+    "familyPanel": {
+      "greeting": "Şifrəni unutmusunuz?",
+      "subtitle": "Narahat olmayın, bərpa edək.",
+      "neutralGreeting": "Şifrəni unutmusunuz?",
+      "neutralSubtitle": "Narahat olmayın. Əvvəlcə hesab növünü seçin."
     }
   },
   "resetPassword": {
@@ -134,5 +180,40 @@
     }
   },
   "securityNote": "Şifrəniz təhlükəsiz şəkildə saxlanılır.",
-  "securityNoteWithPin": "Şifrəniz və PIN-iniz təhlükəsiz şəkildə saxlanılır."
+  "securityNoteChild": "Şifrən təhlükəsiz şəkildə saxlanılır.",
+  "securityNoteWithPin": "Şifrəniz və PIN-iniz təhlükəsiz şəkildə saxlanılır.",
+  "securityNoteWithPinChild": "Şifrən və PIN-in təhlükəsiz şəkildə saxlanılır.",
+  "linkChild": {
+    "eyebrow": "Ailə Profili",
+    "title": "Uşağınızı ailənizə qoşun.",
+    "description": "Uşaq öz hesabını özü yaradır. Ona öz kodunuzu, linkinizi və ya QR kodunuzu göndərin, ya da onun kodunu buraya daxil edin."
+  },
+  "examPanel": {
+    "badge": {
+      "label": "Uşaq hesabı",
+      "note": "İmtahan paneli yalnız uşaqlar üçündür."
+    },
+    "login": {
+      "greeting": "İmtahan paneli",
+      "subtitle": "Hesabına daxil ol və imtahanlarını yaz."
+    },
+    "signup": {
+      "greeting": "İmtahan paneli",
+      "greetingNamed": "Salam, {name}!",
+      "subtitle": "Hesab yarat və imtahanlarını burada yaz."
+    },
+    "forgotPassword": {
+      "greeting": "Şifrəni unutmusan?",
+      "subtitle": "Narahat olma, bərpa edək və imtahana qayıdaq."
+    },
+    "gate": {
+      "title": "İmtahan paneli yalnız uşaq hesabları üçündür.",
+      "body": "Bu cihazda valideyn hesabı ilə daxil olmusunuz. İmtahan yazmaq üçün uşaq hesabı ilə daxil olmaq lazımdır.",
+      "switch": "Uşaq hesabı ilə daxil ol",
+      "back": "Geri",
+      "confirmTitle": "Valideyn hesabından çıxılsın?",
+      "confirmBody": "Bu cihazda valideyn hesabından çıxılacaq. Sonra uşaq hesabı ilə daxil ola bilərsiniz.",
+      "confirmCta": "Çıx və davam et"
+    }
+  }
 }

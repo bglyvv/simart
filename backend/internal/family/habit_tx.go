@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"simart/internal/platform/auth"
 	"simart/internal/platform/dates"
 	"simart/internal/platform/httpx"
 )
@@ -100,25 +99,33 @@ func (t *lockedTx) rollback(ctx context.Context) {
 // ---------------------------------------------------------------- ownership without a round trip of its own
 
 // childPath does the checks of ownedChild that need no database: the caller is
-// a family (else 403) and {childId} is a GUID (else 404).
-func childPath(w http.ResponseWriter, r *http.Request) (childID, caller uuid.UUID, ok bool) {
-	caller, ok = auth.FamilyID(r)
+// a parent or a child account (else 403), {childId} is a GUID (else 404), and
+// a child token names itself (else 403).
+func childPath(w http.ResponseWriter, r *http.Request) (childID uuid.UUID, who caller, ok bool) {
+	who, ok = callerOf(r)
 	if !ok {
 		httpx.Status(w, http.StatusForbidden)
-		return uuid.Nil, uuid.Nil, false
+		return uuid.Nil, caller{}, false
 	}
 	childID, ok = httpx.PathUUID(w, r, "childId")
-	return childID, caller, ok
+	if !ok {
+		return uuid.Nil, caller{}, false
+	}
+	if !who.mayAct(childID) {
+		httpx.Status(w, http.StatusForbidden)
+		return uuid.Nil, caller{}, false
+	}
+	return childID, who, true
 }
 
 // ownerOK answers like ownedChildID from a family id read along with the
 // request's data (nil = no such active child).
-func ownerOK(w http.ResponseWriter, childID uuid.UUID, family *uuid.UUID, caller uuid.UUID) bool {
+func ownerOK(w http.ResponseWriter, childID uuid.UUID, family *uuid.UUID, who caller) bool {
 	if family == nil {
 		httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Child '%s' was not found.", childID))
 		return false
 	}
-	if *family != caller {
+	if !who.owns(childID, *family) {
 		httpx.Status(w, http.StatusForbidden)
 		return false
 	}
@@ -313,11 +320,12 @@ func writeWrongAnswers(w http.ResponseWriter, err error) {
 // ---------------------------------------------------------------- uncomplete
 
 // uncompleteSQL removes that day's completion, the XP it paid and the day's
-// progress, only when the child is the caller's, and returns the child's
-// family (NULL when there is no such active child).
+// progress, only when the child is the caller's ($4 = a parent's family, or
+// $6 = a child token's own id; the other one is the nil GUID), and returns the
+// child's family (NULL when there is no such active child).
 const uncompleteSQL = `
 WITH own AS (SELECT family_id FROM children WHERE id = $1 AND NOT is_deleted),
-     ok AS (SELECT 1 FROM own WHERE family_id = $4),
+     ok AS (SELECT 1 FROM own WHERE family_id = $4 OR $1 = $6),
      hc AS (SELECT id FROM habit_completions
             WHERE child_id = $1 AND task_id = $2 AND log_date = $3 AND EXISTS (SELECT 1 FROM ok) LIMIT 1),
      dx AS (DELETE FROM xp_transactions WHERE source_type = $5 AND source_id IN (SELECT id FROM hc)),
@@ -328,7 +336,7 @@ SELECT (SELECT family_id FROM own)`
 
 // uncompleteLocked runs begin + lock + uncompleteSQL + commit in one round
 // trip and returns the child's family.
-func (s *Service) uncompleteLocked(ctx context.Context, childID, caller, taskID uuid.UUID, logDate dates.Date) (*uuid.UUID, error) {
+func (s *Service) uncompleteLocked(ctx context.Context, childID uuid.UUID, who caller, taskID uuid.UUID, logDate dates.Date) (*uuid.UUID, error) {
 	conn, err := s.pool.Acquire(ctx)
 	if err != nil {
 		return nil, err
@@ -336,7 +344,7 @@ func (s *Service) uncompleteLocked(ctx context.Context, childID, caller, taskID 
 	b := &pgx.Batch{}
 	b.Queue("begin")
 	b.Queue(lockChildSQL, childID.String())
-	b.Queue(uncompleteSQL, childID, taskID, logDate.Time, caller, sourceHabit)
+	b.Queue(uncompleteSQL, childID, taskID, logDate.Time, who.family, sourceHabit, who.child)
 	b.Queue("commit")
 	br := conn.SendBatch(ctx, b)
 	var family *uuid.UUID

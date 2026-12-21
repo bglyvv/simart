@@ -623,8 +623,10 @@ func (s *Service) deleteAssignment(w http.ResponseWriter, r *http.Request) {
 // ---------------------------------------------------------------- results
 
 type resultRowDTO struct {
-	AttemptID   uuid.UUID  `json:"attemptId"`
-	ChildName   string     `json:"childName"`
+	AttemptID uuid.UUID `json:"attemptId"`
+	ChildName string    `json:"childName"`
+	// School is the child's school (children.school), null when not given.
+	School      *string    `json:"school"`
 	ClassName   *string    `json:"className"`
 	Status      string     `json:"status"`
 	Score       *float64   `json:"score"`
@@ -643,7 +645,7 @@ func (s *Service) examResults(w http.ResponseWriter, r *http.Request) {
 	}
 	s.finalizeExpired(r.Context(), "a.exam_id = $1", e.ID)
 	rows, err := s.pool.Query(r.Context(),
-		`SELECT t.id, coalesce(ch.name, '?'), c.name, t.status, t.score::float8, t.max_score, t.xp_awarded,
+		`SELECT t.id, coalesce(ch.name, '?'), ch.school, c.name, t.status, t.score::float8, t.max_score, t.xp_awarded,
 		        t.started_at, t.submitted_at, t.focus_violations
 		 FROM exam_attempts t
 		 JOIN exam_assignments a ON a.id = t.assignment_id
@@ -657,7 +659,7 @@ func (s *Service) examResults(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (resultRowDTO, error) {
 		var x resultRowDTO
-		err := row.Scan(&x.AttemptID, &x.ChildName, &x.ClassName, &x.Status, &x.Score, &x.MaxScore, &x.XPAwarded,
+		err := row.Scan(&x.AttemptID, &x.ChildName, &x.School, &x.ClassName, &x.Status, &x.Score, &x.MaxScore, &x.XPAwarded,
 			&x.StartedAt, &x.SubmittedAt, &x.FocusViolations)
 		if e.ownerType == ownerTeacher {
 			x.ChildName = firstName(x.ChildName)

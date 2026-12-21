@@ -3,7 +3,7 @@ import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import ThemeFab from './ThemeFab';
 import { useUiStore } from '../store/useUiStore';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession } from '../store/useAppStore';
 import { fetchChildXp } from '../lib/habitsService';
 import { useActiveThemeId } from '../lib/useActiveTheme';
 import LiveLessonBanner from './lesson/LiveLessonBanner';
@@ -40,11 +40,10 @@ export function useOpenMobileMenu() {
  * (and, more importantly, every spend attempt's "can I afford it" check)
  * reads the real number, not whichever page happened to fetch it last. */
 function useSyncXp() {
-  const parent = useAppStore((s) => s.parent);
+  const token = useFamilySession()?.token;
   const child = useActiveChild();
   const syncXp = useAppStore((s) => s.syncXp);
   const childId = child?.childId;
-  const token = parent?.token;
 
   useEffect(() => {
     if (!childId || !token) return;
@@ -68,6 +67,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const closeMobileMenu = useUiStore((s) => s.closeMobileMenu);
   useSyncXp();
   useApplyChildTheme();
+  // ThemeFab floats over the bottom-right corner: leave room under the page
+  // so its last controls (e.g. InviteCard's «Skan et») can scroll clear of it.
+  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  const activeChild = useActiveChild();
+  const fabShown = !authedAsParent && !!activeChild && !activeChild.themeButtonHidden;
 
   return (
     <GuideSlotContext.Provider value={true}>
@@ -75,7 +79,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <BetaBanner />
         <div className="flex w-full flex-1 md:min-h-0">
           <Sidebar mobileOpen={mobileOpen} onMobileClose={closeMobileMenu} />
-          <div className="flex min-w-0 flex-1 flex-col bg-bg pb-[calc(4rem+env(safe-area-inset-bottom)+var(--live-banner-space,0px))] md:overflow-y-auto md:pb-[var(--live-banner-space-md,0px)]">
+          <div
+            className={`flex min-w-0 flex-1 flex-col bg-bg md:overflow-y-auto ${
+              fabShown
+                ? 'pb-[calc(9rem+env(safe-area-inset-bottom)+var(--live-banner-space,0px))] md:pb-[calc(5.5rem+var(--live-banner-space-md,0px))]'
+                : 'pb-[calc(4rem+env(safe-area-inset-bottom)+var(--live-banner-space,0px))] md:pb-[var(--live-banner-space-md,0px)]'
+            }`}
+          >
             <LiveLessonBanner />
             {children}
           </div>

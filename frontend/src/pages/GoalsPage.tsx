@@ -7,7 +7,7 @@ import ProgressBar from '../components/ui/ProgressBar';
 import ErrorState from '../components/ui/ErrorState';
 import { initialsOf } from '../components/ui/initials';
 import { Icon } from '../lib/icons';
-import { useAppStore, useActiveChild, LEAGUE_TIERS } from '../store/useAppStore';
+import { useActiveChild, LEAGUE_TIERS, useFamilySession } from '../store/useAppStore';
 import { fetchHabitStreak, type HabitStreak } from '../lib/habitsService';
 import { fetchRewards, type Reward } from '../lib/leaguesService';
 import { todayIso } from '../lib/dob';
@@ -23,20 +23,20 @@ const AZ_DAY_LABELS = ['B.e', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş', 'B'];
  * note. */
 export default function GoalsPage() {
   const openMenu = useOpenMobileMenu();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(session?.familyId && child?.childId);
 
   const [streak, setStreak] = useState<HabitStreak | null>(null);
   const [rewards, setRewards] = useState<Reward[] | null>(null);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    if (!useBackend || !parent || !child?.childId) return;
+    if (!useBackend || !session || !child?.childId) return;
     let cancelled = false;
     Promise.all([
-      fetchHabitStreak(child.childId, todayIso(), parent.token),
-      fetchRewards(child.childId, parent.token),
+      fetchHabitStreak(child.childId, todayIso(), session.token),
+      fetchRewards(child.childId, session.token),
     ])
       .then(([streakResult, rewardsResult]) => {
         if (cancelled) return;
@@ -50,7 +50,7 @@ export default function GoalsPage() {
     return () => {
       cancelled = true;
     };
-  }, [useBackend, parent?.familyId, child?.childId]);
+  }, [useBackend, session?.familyId, child?.childId]);
 
   const xp = child?.xp ?? 0;
   const streakDays = useBackend && streak ? streak.consecutiveDays : (child?.streakDays ?? 0);

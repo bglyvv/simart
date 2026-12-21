@@ -9,11 +9,14 @@ package identity
 
 import (
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"simart/internal/platform/auth"
 	"simart/internal/platform/httpx"
+	"simart/internal/platform/ratelimit"
 )
 
 // Config is what the service needs besides the database.
@@ -25,9 +28,13 @@ type Config struct {
 
 // Service holds the dependencies of every handler.
 type Service struct {
-	store  *store
-	tokens *auth.Tokens
-	mailer *resetMailer
+	store       *store
+	tokens      *auth.Tokens
+	mailer      *resetMailer
+	frontendURL string
+	// Invite-code preview and link attempts, per account and per client IP.
+	codeLimitAccount *ratelimit.Limiter
+	codeLimitIP      *ratelimit.Limiter
 }
 
 // New builds the service.
@@ -36,6 +43,10 @@ func New(pool *pgxpool.Pool, tokens *auth.Tokens, cfg Config) *Service {
 		store:  &store{pool: pool},
 		tokens: tokens,
 		mailer: newResetMailer(cfg.ResendAPIKey, cfg.ResendFromAddress, cfg.FrontendBaseURL),
+
+		frontendURL:      strings.TrimRight(cfg.FrontendBaseURL, "/"),
+		codeLimitAccount: ratelimit.New(20, 10*time.Minute),
+		codeLimitIP:      ratelimit.New(60, 10*time.Minute),
 	}
 }
 
@@ -51,8 +62,19 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("POST /api/identity/login", s.login)
 	mux.HandleFunc("POST /api/identity/forgot-password", s.forgotPassword)
 	mux.HandleFunc("POST /api/identity/reset-password", s.resetPassword)
-	mux.HandleFunc("POST /api/identity/families/{familyId}/children", need(s.addChild))
 	mux.HandleFunc("GET /api/identity/families/{familyId}/children", need(s.getChildren))
+	// (POST .../families/{familyId}/children, a parent creating a child
+	// without a login, was removed on 2026-12-21: children sign up themselves.)
+
+	// child accounts and linking
+	mux.HandleFunc("POST /api/identity/child/signup", s.childSignup)
+	mux.HandleFunc("POST /api/identity/child/login", s.childLogin)
+	mux.HandleFunc("GET /api/identity/me", need(s.me))
+	mux.HandleFunc("GET /api/identity/invite", need(s.getInvite))
+	mux.HandleFunc("POST /api/identity/invite/regenerate", need(s.regenerateInvite))
+	mux.HandleFunc("GET /api/identity/invite/{code}", need(s.previewInvite))
+	mux.HandleFunc("POST /api/identity/link", need(s.link))
+	mux.HandleFunc("POST /api/identity/families/{familyId}/children/{childId}/unlink", need(s.unlink))
 
 	// robot guide tour: "already seen" per parent and per child
 	mux.HandleFunc("GET /api/identity/families/{familyId}/guide", need(s.getGuide))

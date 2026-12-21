@@ -14,7 +14,7 @@ export interface GuideStep {
   title: string;
   text: string;
   /** Named condition; the step is left out when it doesn't hold. */
-  requires?: 'multiChild' | 'backend';
+  requires?: 'multiChild' | 'backend' | 'socialOpen';
   /** Leave the step out (instead of showing it centred) when its target never appears. */
   skipIfMissing?: boolean;
   /** The robot's pose. Default: `point` with a target, `explain` without. */

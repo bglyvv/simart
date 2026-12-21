@@ -7,7 +7,7 @@ import { formatScore, type AttemptResult } from '../../lib/examService';
 export default function AttemptReview({ result }: { result: AttemptResult }) {
   const hidden = !result.resultsVisible;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]">
       {hidden && (
         <p className="rounded-md bg-surface-alt p-3 text-center text-body-sm text-text-700">
           Sənin cavabların aşağıdadır. Düzgün cavablar və ballar nəticələr elan olunanda görünəcək.
@@ -36,7 +36,7 @@ export default function AttemptReview({ result }: { result: AttemptResult }) {
             </div>
             {q.type === 'open' ? (
               <>
-                <p className="whitespace-pre-wrap rounded-sm bg-surface-alt p-3 text-body-sm text-text-700">
+                <p className="whitespace-pre-wrap rounded-sm bg-surface-alt p-3 text-body-sm text-text-700 [overflow-wrap:anywhere]">
                   {q.textAnswer || <span className="italic text-text-500">Cavab yazılmayıb</span>}
                 </p>
                 {q.feedback && (

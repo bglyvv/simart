@@ -3,9 +3,11 @@
 // students in their classes. Students write in the groups they're in and can
 // start a chat with any of their teachers; there are no student-to-student
 // private chats. Parents read their child's chats (the family app's
-// PIN-gated parent area); the server can't tell a parent from a child (both
-// use the family token), so read-only is the frontend's mode, the same trust
-// level as the rest of the family app. Text only.
+// PIN-gated parent area) with the family token. A child with its own login
+// uses a child token, limited to its own {childId}; a child without a login
+// still uses the family token, so the server can't tell that parent from that
+// child, and read-only is the frontend's mode for the family token (the same
+// trust level as the rest of the family app). Text only.
 //
 // Live updates are long-polls woken by an in-memory notifier, so run one
 // instance (like the exam service's live quiz).
@@ -50,21 +52,31 @@ type Service struct {
 	tokens  *auth.Tokens
 	notify  *notifier
 	senders *ratelimit.Limiter
+	// childFamily returns a live child's family (pgx.ErrNoRows when there's
+	// no such child); a field so tests can stand in for the database.
+	childFamily func(ctx context.Context, childID uuid.UUID) (uuid.UUID, error)
 }
 
 // New builds the service.
 func New(pool *pgxpool.Pool, tokens *auth.Tokens) *Service {
-	return &Service{
+	s := &Service{
 		pool:    pool,
 		tokens:  tokens,
 		notify:  newNotifier(time.Now().UnixMilli()),
 		senders: ratelimit.New(30, time.Minute),
 	}
+	s.childFamily = func(ctx context.Context, childID uuid.UUID) (uuid.UUID, error) {
+		var family uuid.UUID
+		err := s.pool.QueryRow(ctx,
+			`SELECT family_id FROM children WHERE id = $1 AND NOT is_deleted`, childID).Scan(&family)
+		return family, err
+	}
+	return s
 }
 
 // Routes registers every endpoint. The teacher's routes live under
-// /api/chat/teacher, a child's under /api/chat/children/{childId} (family
-// token); both lead to the same handlers with a different viewer.
+// /api/chat/teacher, a child's under /api/chat/children/{childId} (the child's
+// own token or the family token, see asChild); both lead to the same handlers with a different viewer.
 func (s *Service) Routes() http.Handler {
 	mux := http.NewServeMux()
 	need := s.tokens.Require
@@ -146,12 +158,20 @@ func (s *Service) asTeacher(h viewerHandler) http.HandlerFunc {
 	}
 }
 
-// asChild requires a family token whose family owns {childId}: 403 for
-// another family's child, 404 for an unknown one.
+// asChild lets a caller act as the student {childId}:
+//   - a child token acting as itself (token childId == {childId}, else 403);
+//     the child's family isn't checked, so a child with no parent linked
+//     chats like any other;
+//   - a family token whose family owns {childId} (403 for another family's
+//     child): the parent's read-only view, and children without their own
+//     login, which still use the family token.
+//
+// 404 for an unknown child, any other token 403.
 func (s *Service) asChild(h viewerHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		familyID, ok := auth.FamilyID(r)
-		if !ok {
+		tokenChild, isChild := auth.ChildID(r)
+		familyID, isFamily := auth.FamilyID(r)
+		if !isChild && !isFamily {
 			httpx.Status(w, http.StatusForbidden)
 			return
 		}
@@ -159,9 +179,11 @@ func (s *Service) asChild(h viewerHandler) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		var owner uuid.UUID
-		err := s.pool.QueryRow(r.Context(),
-			`SELECT family_id FROM children WHERE id = $1 AND NOT is_deleted`, childID).Scan(&owner)
+		if isChild && childID != tokenChild {
+			httpx.Status(w, http.StatusForbidden)
+			return
+		}
+		owner, err := s.childFamily(r.Context(), childID)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			httpx.Error(w, http.StatusNotFound, "Uşaq tapılmadı.")
@@ -169,7 +191,7 @@ func (s *Service) asChild(h viewerHandler) http.HandlerFunc {
 		case err != nil:
 			httpx.Internal(w, r, err)
 			return
-		case owner != familyID:
+		case !isChild && owner != familyID:
 			httpx.Status(w, http.StatusForbidden)
 			return
 		}

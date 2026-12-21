@@ -30,9 +30,9 @@ export default function ExamPanelShell({
         <div className="flex items-center gap-3">
           {childName && (
             <span className="flex items-center gap-2 text-body-sm font-semibold text-text-900">
-              {childAvatar && (
+              {childAvatar !== undefined && (
                 <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-base">
-                  <ThemeAvatar emoji={childAvatar} />
+                  <ThemeAvatar emoji={childAvatar} name={childName} />
                 </span>
               )}
               {childName}

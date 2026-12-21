@@ -25,7 +25,7 @@ const REWARD_ILLUSTRATIONS: Record<string, (props: { className?: string }) => Re
   gift: ControllerArt,
   ticket: ParkArt,
 };
-import { useAppStore, useActiveChild, LEAGUE_TIERS, EMPTY_RECORD } from '../store/useAppStore';
+import { useAppStore, useActiveChild, LEAGUE_TIERS, EMPTY_RECORD, useFamilySession } from '../store/useAppStore';
 import { useActivityStore } from '../store/useActivityStore';
 import { bigCelebrate } from '../lib/confetti';
 import { fetchRewards, redeemReward as redeemRewardRequest, type Reward as BackendReward } from '../lib/leaguesService';
@@ -67,7 +67,7 @@ export default function LeaguesPage() {
   const illustrated = useIsIllustratedTheme();
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const xp = child?.xp ?? 0;
   const addXp = useAppStore((s) => s.addXp);
@@ -85,14 +85,14 @@ export default function LeaguesPage() {
   const [redeeming, setRedeeming] = useState(false);
   const [voucher, setVoucher] = useState<{ code: string; title: string } | null>(null);
 
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(session?.familyId && child?.childId);
 
   function load() {
-    if (!parent?.familyId || !child?.childId) return;
+    if (!session?.familyId || !child?.childId) return;
     setLoadError(false);
     Promise.all([
-      fetchRewards(child.childId, parent.token),
-      fetchHabitStreak(child.childId, todayIso(), parent.token),
+      fetchRewards(child.childId, session.token),
+      fetchHabitStreak(child.childId, todayIso(), session.token),
     ])
       .then(([rewards, streak]) => {
         setBackendRewards(rewards);
@@ -107,7 +107,7 @@ export default function LeaguesPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (useBackend) load();
-  }, [useBackend, parent?.familyId, child?.childId]);
+  }, [useBackend, session?.familyId, child?.childId]);
 
   const rows: RewardRow[] = useBackend
     ? (backendRewards ?? []).map((r, i) => ({
@@ -137,10 +137,10 @@ export default function LeaguesPage() {
   async function confirmRedeem() {
     if (!pendingReward) return;
 
-    if (useBackend && parent && child?.childId) {
+    if (useBackend && session && child?.childId) {
       setRedeeming(true);
       try {
-        const redemption = await redeemRewardRequest(child.childId, pendingReward.id, parent.token);
+        const redemption = await redeemRewardRequest(child.childId, pendingReward.id, session.token);
         addXp(-pendingReward.costXp);
         bigCelebrate();
         toast.success(`${pendingReward.title} üçün sorğu göndərildi — valideyn təsdiqini gözləyir.`);

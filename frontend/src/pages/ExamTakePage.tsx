@@ -18,7 +18,7 @@ import AttemptReview from '../components/exam/AttemptReview';
 import StartCountdown from '../components/exam/StartCountdown';
 import ScreenshotShield from '../components/exam/ScreenshotShield';
 import { useScreenshotShield } from '../lib/useScreenshotShield';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession } from '../store/useAppStore';
 import { bigCelebrate, celebrate } from '../lib/confetti';
 import { isOffline } from '../lib/net';
 import { useOnline } from '../lib/useOnline';
@@ -109,11 +109,11 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
   const { assignmentId = '' } = useParams();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const addXp = useAppStore((s) => s.addXp);
   const child = useActiveChild();
   const childId = child?.childId ?? '';
-  const token = parent?.token ?? '';
+  const token = session?.token ?? '';
   const online = useOnline();
 
   const [info, setInfo] = useState<ChildExam | null>(null);
@@ -522,7 +522,7 @@ export default function ExamTakePage({ mode = 'app' }: { mode?: 'app' | 'panel' 
               </p>
             )}
             <motion.div key={q.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }}>
-              <Card padding="lg" className="flex flex-col gap-4">
+              <Card padding="lg" className="flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="font-display text-h3 font-semibold text-text-900">{q.text}</h2>
                   <span className="shrink-0 rounded-full bg-surface-alt px-3 py-1 text-caption font-bold text-text-700">{q.points} bal</span>

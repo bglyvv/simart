@@ -1,0 +1,25 @@
+{
+  "_note": "Azerbaijan's administrative units. Cities of republican subordination are stored by their plain name; rayons as \"<name> rayonu\", so a city and a rayon with the same name (Şəki, Lənkəran, Yevlax, Şuşa) never collide. Naxçıvan MR lists its capital city and its 7 rayons.",
+  "cities": [
+    "Bakı", "Gəncə", "Sumqayıt", "Mingəçevir", "Şirvan", "Lənkəran", "Naftalan",
+    "Şəki", "Xankəndi", "Yevlax", "Şuşa"
+  ],
+  "rayons": [
+    "Abşeron rayonu", "Ağcabədi rayonu", "Ağdam rayonu", "Ağdaş rayonu", "Ağstafa rayonu",
+    "Ağsu rayonu", "Astara rayonu", "Balakən rayonu", "Beyləqan rayonu", "Bərdə rayonu",
+    "Biləsuvar rayonu", "Cəbrayıl rayonu", "Cəlilabad rayonu", "Daşkəsən rayonu", "Füzuli rayonu",
+    "Gədəbəy rayonu", "Goranboy rayonu", "Göyçay rayonu", "Göygöl rayonu", "Hacıqabul rayonu",
+    "İmişli rayonu", "İsmayıllı rayonu", "Kəlbəcər rayonu", "Kürdəmir rayonu", "Laçın rayonu",
+    "Lerik rayonu", "Lənkəran rayonu", "Masallı rayonu", "Neftçala rayonu", "Oğuz rayonu",
+    "Qax rayonu", "Qazax rayonu", "Qəbələ rayonu", "Qobustan rayonu", "Quba rayonu",
+    "Qubadlı rayonu", "Qusar rayonu", "Saatlı rayonu", "Sabirabad rayonu", "Salyan rayonu",
+    "Samux rayonu", "Siyəzən rayonu", "Şabran rayonu", "Şamaxı rayonu", "Şəki rayonu",
+    "Şəmkir rayonu", "Şuşa rayonu", "Tərtər rayonu", "Tovuz rayonu", "Ucar rayonu",
+    "Xaçmaz rayonu", "Xızı rayonu", "Xocalı rayonu", "Xocavənd rayonu", "Yardımlı rayonu",
+    "Yevlax rayonu", "Zaqatala rayonu", "Zəngilan rayonu", "Zərdab rayonu"
+  ],
+  "nakhchivan": [
+    "Naxçıvan", "Babək rayonu", "Culfa rayonu", "Kəngərli rayonu", "Ordubad rayonu",
+    "Sədərək rayonu", "Şahbuz rayonu", "Şərur rayonu"
+  ]
+}

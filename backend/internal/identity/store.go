@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"simart/internal/platform/db"
@@ -27,32 +28,32 @@ func now() time.Time { return time.Now().UTC() }
 
 // ---------------------------------------------------------------- parents
 
-func (s *store) parentEmailExists(ctx context.Context, email string) (bool, error) {
-	var exists bool
-	err := s.pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM parents WHERE email = $1 AND NOT is_deleted)`, email).Scan(&exists)
-	return exists, err
-}
-
+// createFamily creates a family with its first parent. errEmailTaken when the
+// email already belongs to an active parent or child account.
 func (s *store) createFamily(ctx context.Context, familyID uuid.UUID, p parent) error {
-	return db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO families (id, created_at, is_deleted) VALUES ($1, $2, false)`, familyID, now()); err != nil {
-			return err
-		}
-		_, err := tx.Exec(ctx,
-			`INSERT INTO parents (id, family_id, full_name, email, password_hash, pin_hash, is_deleted)
-			 VALUES ($1, $2, $3, $4, $5, $6, false)`,
-			p.ID, familyID, p.FullName, p.Email, p.PasswordHash, p.PinHash)
-		return err
+	return withCodeRetry(func(code string) error {
+		return db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+			if err := claimEmail(ctx, tx, p.Email); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx,
+				`INSERT INTO families (id, created_at, is_deleted) VALUES ($1, $2, false)`, familyID, now()); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx,
+				`INSERT INTO parents (id, family_id, full_name, email, password_hash, pin_hash, invite_code, is_deleted)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7, false)`,
+				p.ID, familyID, p.FullName, p.Email, p.PasswordHash, p.PinHash, code)
+			return mapUniqueViolation(err)
+		})
 	})
 }
 
-const parentCols = `id, family_id, full_name, email, password_hash, pin_hash`
+const parentCols = `id, family_id, full_name, email, password_hash, pin_hash, invite_code`
 
 func scanParent(row pgx.Row) (*parent, error) {
 	var p parent
-	err := row.Scan(&p.ID, &p.FamilyID, &p.FullName, &p.Email, &p.PasswordHash, &p.PinHash)
+	err := row.Scan(&p.ID, &p.FamilyID, &p.FullName, &p.Email, &p.PasswordHash, &p.PinHash, &p.InviteCode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -82,11 +83,12 @@ func (s *store) updateParentName(ctx context.Context, id uuid.UUID, fullName str
 
 // ---------------------------------------------------------------- children
 
-const childCols = `id, family_id, name, avatar_emoji, gender, date_of_birth, city, pin_hash`
+const childCols = `id, family_id, name, avatar_emoji, gender, date_of_birth, city, school, pin_hash, email, password_hash, invite_code`
 
 func scanChild(row pgx.Row) (*child, error) {
 	var c child
-	err := row.Scan(&c.ID, &c.FamilyID, &c.Name, &c.AvatarEmoji, &c.Gender, &c.DateOfBirth, &c.City, &c.PinHash)
+	err := row.Scan(&c.ID, &c.FamilyID, &c.Name, &c.AvatarEmoji, &c.Gender, &c.DateOfBirth, &c.City, &c.School, &c.PinHash,
+		&c.Email, &c.PasswordHash, &c.InviteCode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -98,14 +100,6 @@ func (s *store) familyExists(ctx context.Context, id uuid.UUID) (bool, error) {
 	err := s.pool.QueryRow(ctx,
 		`SELECT EXISTS(SELECT 1 FROM families WHERE id = $1 AND NOT is_deleted)`, id).Scan(&exists)
 	return exists, err
-}
-
-func (s *store) insertChild(ctx context.Context, c child) error {
-	_, err := s.pool.Exec(ctx,
-		`INSERT INTO children (id, family_id, name, avatar_emoji, gender, date_of_birth, city, pin_hash, is_deleted)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, false)`,
-		c.ID, c.FamilyID, c.Name, c.AvatarEmoji, c.Gender, c.DateOfBirth, c.City)
-	return err
 }
 
 func (s *store) childByID(ctx context.Context, id uuid.UUID) (*child, error) {
@@ -137,20 +131,24 @@ func (s *store) setChildPin(ctx context.Context, id uuid.UUID, hash *string) err
 }
 
 // updateChildInfo reports false when there's no active child with that id.
-func (s *store) updateChildInfo(ctx context.Context, id uuid.UUID, name, city string) (bool, error) {
+// The school changes only when setSchool is true (school nil clears it).
+func (s *store) updateChildInfo(ctx context.Context, id uuid.UUID, name, city string, setSchool bool, school *string) (bool, error) {
 	tag, err := s.pool.Exec(ctx,
-		`UPDATE children SET name = $2, city = $3 WHERE id = $1 AND NOT is_deleted`, id, name, city)
+		`UPDATE children SET name = $2, city = $3, school = CASE WHEN $4 THEN $5 ELSE school END
+		 WHERE id = $1 AND NOT is_deleted`, id, name, city, setSchool, school)
 	return tag.RowsAffected() > 0, err
 }
 
 // ---------------------------------------------------------------- profile change requests
 
-const requestDTOSelect = `SELECT r.id, r.child_id, c.name, r.new_name, r.new_avatar_emoji, r.status, r.requested_at
+const requestDTOSelect = `SELECT r.id, r.child_id, c.name, r.new_name, r.new_avatar_emoji,
+	r.school_change, c.school, r.new_school, r.status, r.requested_at
 	FROM child_profile_change_requests r JOIN children c ON c.id = r.child_id AND NOT c.is_deleted`
 
 func scanRequestDTO(row pgx.Row) (*profileChangeRequestDTO, error) {
 	var d profileChangeRequestDTO
-	err := row.Scan(&d.ID, &d.ChildID, &d.CurrentName, &d.NewName, &d.NewAvatarEmoji, &d.Status, &d.RequestedAt)
+	err := row.Scan(&d.ID, &d.ChildID, &d.CurrentName, &d.NewName, &d.NewAvatarEmoji,
+		&d.ChangesSchool, &d.CurrentSchool, &d.NewSchool, &d.Status, &d.RequestedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -182,9 +180,10 @@ func (s *store) pendingRequestsForFamily(ctx context.Context, familyID uuid.UUID
 
 func (s *store) insertProfileRequest(ctx context.Context, d profileChangeRequestDTO) error {
 	_, err := s.pool.Exec(ctx,
-		`INSERT INTO child_profile_change_requests (id, child_id, new_name, new_avatar_emoji, status, requested_at)
-		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		d.ID, d.ChildID, d.NewName, d.NewAvatarEmoji, d.Status, d.RequestedAt)
+		`INSERT INTO child_profile_change_requests
+		 (id, child_id, new_name, new_avatar_emoji, school_change, new_school, status, requested_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		d.ID, d.ChildID, d.NewName, d.NewAvatarEmoji, d.ChangesSchool, d.NewSchool, d.Status, d.RequestedAt)
 	return err
 }
 
@@ -203,7 +202,8 @@ func (s *store) profileRequestByID(ctx context.Context, id uuid.UUID) (*profileR
 func (s *store) approveProfileRequest(ctx context.Context, id uuid.UUID) error {
 	return db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx,
-			`UPDATE children c SET name = r.new_name, avatar_emoji = r.new_avatar_emoji
+			`UPDATE children c SET name = r.new_name, avatar_emoji = r.new_avatar_emoji,
+			   school = CASE WHEN r.school_change THEN r.new_school ELSE c.school END
 			 FROM child_profile_change_requests r
 			 WHERE r.id = $1 AND c.id = r.child_id AND NOT c.is_deleted`, id)
 		if err != nil {
@@ -226,19 +226,20 @@ func (s *store) rejectProfileRequest(ctx context.Context, id uuid.UUID) error {
 
 // ---------------------------------------------------------------- password reset
 
-func (s *store) insertResetToken(ctx context.Context, parentID uuid.UUID, tokenHash string, expiresAt time.Time) error {
+// insertResetToken stores a token for a parent or (parentID nil) a child account.
+func (s *store) insertResetToken(ctx context.Context, parentID, childID *uuid.UUID, tokenHash string, expiresAt time.Time) error {
 	_, err := s.pool.Exec(ctx,
-		`INSERT INTO password_reset_tokens (id, parent_id, token_hash, expires_at, used_at, created_at)
-		 VALUES ($1, $2, $3, $4, NULL, $5)`,
-		uuid.New(), parentID, tokenHash, expiresAt, now())
+		`INSERT INTO password_reset_tokens (id, parent_id, child_id, token_hash, expires_at, used_at, created_at)
+		 VALUES ($1, $2, $3, $4, $5, NULL, $6)`,
+		uuid.New(), parentID, childID, tokenHash, expiresAt, now())
 	return err
 }
 
 func (s *store) resetTokenByHash(ctx context.Context, tokenHash string) (*resetToken, error) {
 	var t resetToken
 	err := s.pool.QueryRow(ctx,
-		`SELECT id, parent_id, expires_at, used_at FROM password_reset_tokens WHERE token_hash = $1 LIMIT 1`, tokenHash).
-		Scan(&t.ID, &t.ParentID, &t.ExpiresAt, &t.UsedAt)
+		`SELECT id, parent_id, child_id, expires_at, used_at FROM password_reset_tokens WHERE token_hash = $1 LIMIT 1`, tokenHash).
+		Scan(&t.ID, &t.ParentID, &t.ChildID, &t.ExpiresAt, &t.UsedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -246,11 +247,19 @@ func (s *store) resetTokenByHash(ctx context.Context, tokenHash string) (*resetT
 }
 
 // resetPassword sets the new hash and marks the token used, together. If the
-// parent has since been deactivated nothing changes (as in .NET).
+// account has since been deactivated nothing changes (as in .NET).
 func (s *store) resetPassword(ctx context.Context, t resetToken, newHash string) error {
 	return db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx,
-			`UPDATE parents SET password_hash = $2 WHERE id = $1 AND NOT is_deleted`, t.ParentID, newHash)
+		var tag pgconn.CommandTag
+		var err error
+		if t.ChildID != nil {
+			tag, err = tx.Exec(ctx,
+				`UPDATE children SET password_hash = $2 WHERE id = $1 AND password_hash IS NOT NULL AND NOT is_deleted`,
+				*t.ChildID, newHash)
+		} else {
+			tag, err = tx.Exec(ctx,
+				`UPDATE parents SET password_hash = $2 WHERE id = $1 AND NOT is_deleted`, t.ParentID, newHash)
+		}
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
@@ -306,7 +315,8 @@ func (s *store) families(ctx context.Context, deactivated bool) ([]familySummary
 	query := `SELECT id, created_at, deleted_at FROM families WHERE NOT is_deleted ORDER BY created_at DESC`
 	memberFilter := ` AND NOT is_deleted`
 	if deactivated {
-		query = `SELECT id, created_at, deleted_at FROM families WHERE is_deleted ORDER BY deleted_at DESC`
+		// Families retired by a link were emptied, not deactivated: left out.
+		query = `SELECT id, created_at, deleted_at FROM families WHERE is_deleted AND retired_at IS NULL ORDER BY deleted_at DESC`
 		memberFilter = ``
 	}
 	rows, err := s.pool.Query(ctx, query)
@@ -363,7 +373,8 @@ func (s *store) families(ctx context.Context, deactivated bool) ([]familySummary
 	}
 
 	crow, err := s.pool.Query(ctx,
-		`SELECT family_id, id, name, gender, date_of_birth, city FROM children WHERE family_id = ANY($1)`+memberFilter, ids)
+		`SELECT family_id, id, name, gender, date_of_birth, city, school, email, password_hash IS NOT NULL
+		 FROM children WHERE family_id = ANY($1)`+memberFilter, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -372,7 +383,7 @@ func (s *store) families(ctx context.Context, deactivated bool) ([]familySummary
 		var fid uuid.UUID
 		var c childSummaryDTO
 		var dob time.Time
-		if err := crow.Scan(&fid, &c.ChildID, &c.Name, &c.Gender, &dob, &c.City); err != nil {
+		if err := crow.Scan(&fid, &c.ChildID, &c.Name, &c.Gender, &dob, &c.City, &c.School, &c.Email, &c.HasLogin); err != nil {
 			return nil, err
 		}
 		c.DateOfBirth = Date{Time: dob}
@@ -409,14 +420,15 @@ func (s *store) deactivateFamily(ctx context.Context, familyID, adminID uuid.UUI
 
 // reactivateFamily undoes deactivateFamily, restoring only the members that
 // were deactivated in the same cascade. Reports false when the family isn't
-// deactivated.
+// deactivated (a family retired by a link can't be reactivated).
+// errEmailTaken when a member's email has meanwhile been registered again.
 func (s *store) reactivateFamily(ctx context.Context, familyID uuid.UUID) (bool, error) {
 	found := false
 	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var deletedAt *time.Time
 		var deletedBy *uuid.UUID
 		err := tx.QueryRow(ctx,
-			`SELECT deleted_at, deleted_by FROM families WHERE id = $1 AND is_deleted FOR UPDATE`, familyID).
+			`SELECT deleted_at, deleted_by FROM families WHERE id = $1 AND is_deleted AND retired_at IS NULL FOR UPDATE`, familyID).
 			Scan(&deletedAt, &deletedBy)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -435,7 +447,7 @@ func (s *store) reactivateFamily(ctx context.Context, familyID uuid.UUID) (bool,
 				 WHERE family_id = $1 AND is_deleted
 				   AND deleted_at IS NOT DISTINCT FROM $2 AND deleted_by IS NOT DISTINCT FROM $3`,
 				familyID, deletedAt, deletedBy); err != nil {
-				return err
+				return mapUniqueViolation(err)
 			}
 		}
 		return nil

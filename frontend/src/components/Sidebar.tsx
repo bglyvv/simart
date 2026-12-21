@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import LogoMark from './LogoMark';
 import ChildSwitcher from './ChildSwitcher';
 import MobileDrawer from './MobileDrawer';
 import navData from '../data/sidebarNav.json';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession } from '../store/useAppStore';
 import { Icon } from '../lib/icons';
 import { isPathEnabled } from '../lib/features';
 import ThemeAvatar from './illustrations/ThemeAvatar';
@@ -30,7 +31,7 @@ function NavIcon({ icon, isActive = false }: { icon: string; isActive?: boolean 
 /** The child's unread messages, kept live (the messages page shares the
  *  same long-poll). Idle for a parent session or a local-only child. */
 function useChildUnread(enabled: boolean): number {
-  const token = useAppStore((s) => s.parent?.token);
+  const token = useFamilySession()?.token;
   const childId = useActiveChild()?.childId;
   const viewer = useMemo<Viewer | null>(
     () => (enabled && token && childId ? { kind: 'child', token, id: childId } : null),
@@ -55,6 +56,9 @@ export function UnreadBadge({ count }: { count: number }) {
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const authedAsParent = useAppStore((s) => s.authedAsParent);
   const unread = useChildUnread(!authedAsParent);
+  // An unlinked child account can't use Social until a parent is linked: the
+  // item stays (it opens the "add a parent" screen) but shows a lock.
+  const socialLocked = useAppStore((s) => !!s.childAccount && !s.childAccount.linked);
   const items = navData.nav.filter((item) => {
     if (!isPathEnabled(item.path)) return false;
     if (item.parentOnly) return authedAsParent;
@@ -76,6 +80,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               <NavIcon icon={item.icon} isActive={isActive} />
               <span className="flex-1">{item.label}</span>
               {item.key === 'messages' && unread > 0 && <UnreadBadge count={unread} />}
+              {item.key === 'social' && socialLocked && (
+                <Lock size={15} aria-label="Kilidli: valideyn əlavə et" className={isActive ? 'text-white' : 'text-text-400'} />
+              )}
             </>
           )}
         </NavLink>
@@ -113,7 +120,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       ) : (
         <div className="th-profile-card mt-4 flex items-center gap-3 rounded-md border border-border bg-surface-alt p-4">
           <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-xl">
-            <ThemeAvatar emoji={child?.avatar ?? '🐰'} />
+            <ThemeAvatar emoji={child?.avatar ?? '🐰'} name={child?.name} />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-text-900">{child?.name ?? 'Uşaq'}</p>

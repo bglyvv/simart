@@ -3,9 +3,13 @@
 // Tokens are wire-compatible with the .NET backend's JwtAuthTokenService:
 // HS256 with one shared signing key, the same issuer and audience, `sub` +
 // `email`, and exactly one account claim — familyId (a parent), adminId,
-// partnerId or teacherId (added after .NET; teachers never existed there).
-// Those claim types are disjoint on purpose: one account type's token can
-// never pass another type's check.
+// partnerId, teacherId or childId (the last two added after .NET; teachers
+// and child logins never existed there). Those claim types are disjoint on
+// purpose: one account type's token can never pass another type's check.
+//
+// A child token carries no familyId: a child's family changes when it is
+// linked to (or unlinked from) a parent, so services resolve the child's
+// current family from the database, never from the token.
 package auth
 
 import (
@@ -34,6 +38,7 @@ type Claims struct {
 	AdminID   string `json:"adminId,omitempty"`
 	PartnerID string `json:"partnerId,omitempty"`
 	TeacherID string `json:"teacherId,omitempty"`
+	ChildID   string `json:"childId,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -72,6 +77,12 @@ func (t *Tokens) IssuePartner(partnerID uuid.UUID, email string) (string, error)
 // IssueTeacher is a teacher's token: sub = teacherId, teacherId claim.
 func (t *Tokens) IssueTeacher(teacherID uuid.UUID, email string) (string, error) {
 	return t.issue(teacherID, email, Claims{TeacherID: teacherID.String()})
+}
+
+// IssueChild is a child account's token: sub = childId, childId claim only
+// (no familyId; see the package doc).
+func (t *Tokens) IssueChild(childID uuid.UUID, email string) (string, error) {
+	return t.issue(childID, email, Claims{ChildID: childID.String()})
 }
 
 func (t *Tokens) issue(subject uuid.UUID, email string, c Claims) (string, error) {
@@ -176,7 +187,13 @@ func TeacherID(r *http.Request) (uuid.UUID, bool) {
 	return claimUUID(r, func(c *Claims) string { return c.TeacherID })
 }
 
-// Subject is the token's sub (the parent id for a family token).
+// ChildID is the caller's childId claim, if it is a child account token.
+func ChildID(r *http.Request) (uuid.UUID, bool) {
+	return claimUUID(r, func(c *Claims) string { return c.ChildID })
+}
+
+// Subject is the token's sub (the parent id for a family token, the child id
+// for a child token).
 func Subject(r *http.Request) (uuid.UUID, bool) {
 	return claimUUID(r, func(c *Claims) string { return c.Subject })
 }

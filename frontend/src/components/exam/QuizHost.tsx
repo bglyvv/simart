@@ -50,7 +50,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
   const btn = 'press-deep flex items-center gap-2 rounded-xl px-6 py-3 text-lg font-bold disabled:opacity-50';
 
   return (
-    <div className="flex min-h-dvh flex-col bg-grad-focus text-white">
+    <div className="flex min-h-dvh flex-col bg-grad-focus text-white [overflow-wrap:anywhere]">
       <BetaBanner />
       <ConnectionBanner
         show={!gone && (!online || !connected)}
@@ -212,7 +212,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
                       {state.leaderboard.map((r) => (
                         <div key={r.nickname} className="flex items-center gap-3 py-1.5 text-lg">
                           <span className="w-8 text-center font-bold">{MEDALS[r.rank - 1] ?? r.rank}</span>
-                          <span className="flex-1 font-semibold">{r.nickname}</span>
+                          <span className="min-w-0 flex-1 truncate font-semibold">{r.nickname}</span>
                           <span className="font-mono tabular-nums">{r.score}</span>
                         </div>
                       ))}

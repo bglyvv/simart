@@ -110,7 +110,7 @@ func (s *Service) abandon(id uuid.UUID, at time.Time) {
 
 // Routes registers every endpoint. Teacher routes live under
 // /api/lessons/teacher, a student's under /api/lessons/children/{childId}
-// (family token); the shared ones lead to the same handlers.
+// (the family's parent token or the child's own token); the shared ones lead to the same handlers.
 func (s *Service) Routes() http.Handler {
 	mux := http.NewServeMux()
 	need := s.tokens.Require
@@ -175,16 +175,23 @@ func (s *Service) asTeacher(h viewerHandler) http.HandlerFunc {
 	}
 }
 
-// asChild requires a family token whose family owns {childId}.
+// asChild lets a student's side act for {childId}: a family (parent) token
+// whose family owns the child, or the child's own token (child accounts carry
+// no familyId, and a child's family can change when it is linked, so a child
+// token is checked by id alone; an unlinked child has no extra restriction).
 func (s *Service) asChild(h viewerHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		familyID, ok := auth.FamilyID(r)
-		if !ok {
+		if !isFamilySide(r) {
 			httpx.Status(w, http.StatusForbidden)
 			return
 		}
 		childID, ok := httpx.PathUUID(w, r, "childId")
 		if !ok {
+			return
+		}
+		familyID, isFamily, allowed := studentAccess(r, childID)
+		if !allowed {
+			httpx.Status(w, http.StatusForbidden)
 			return
 		}
 		v := viewer{childID: childID}
@@ -199,12 +206,32 @@ func (s *Service) asChild(h viewerHandler) http.HandlerFunc {
 		case err != nil:
 			httpx.Internal(w, r, err)
 			return
-		case owner != familyID:
+		case isFamily && owner != familyID:
 			httpx.Status(w, http.StatusForbidden)
 			return
 		}
 		h(w, r, v)
 	}
+}
+
+func isFamilySide(r *http.Request) bool {
+	_, fam := auth.FamilyID(r)
+	_, child := auth.ChildID(r)
+	return fam || child
+}
+
+// studentAccess decides, from the token alone, whether the caller may act for
+// childID. A parent token is allowed provided its family owns the child
+// (isFamily: the caller must still compare familyID with the child's row); a
+// child token only for itself.
+func studentAccess(r *http.Request, childID uuid.UUID) (familyID uuid.UUID, isFamily, allowed bool) {
+	if id, ok := auth.FamilyID(r); ok {
+		return id, true, true
+	}
+	if id, ok := auth.ChildID(r); ok {
+		return uuid.Nil, false, id == childID
+	}
+	return uuid.Nil, false, false
 }
 
 // ---------------------------------------------------------------- lessons

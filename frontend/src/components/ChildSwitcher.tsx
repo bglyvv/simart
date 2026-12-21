@@ -4,6 +4,7 @@ import { useAppStore, useActiveChild } from '../store/useAppStore';
 import Modal from './ui/Modal';
 import PinPad from './ui/PinPad';
 import Select from './ui/Select';
+import { avatarLabel } from './ui/initials';
 
 /** Lets a parent switch which child the app is currently acting as — hidden
  *  entirely for a single-child family so the common case stays exactly as
@@ -63,7 +64,7 @@ export default function ChildSwitcher() {
         onChange={handlePick}
         aria-label="Aktiv uşaq"
         className="font-semibold"
-        options={children.map((c) => ({ value: c.localId, label: `${c.avatar} ${c.name}` }))}
+        options={children.map((c) => ({ value: c.localId, label: avatarLabel(c.avatar, c.name) }))}
       />
 
       <Modal open={!!pinTargetChild} onClose={() => setPinTarget(null)} title={`${pinTargetChild?.name ?? ''} üçün PIN`}>

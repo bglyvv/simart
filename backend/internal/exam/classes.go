@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"simart/internal/platform/auth"
 	"simart/internal/platform/httpx"
 )
 
@@ -24,9 +25,11 @@ type classDTO struct {
 }
 
 type memberDTO struct {
-	ChildID  uuid.UUID `json:"childId"`
-	Name     string    `json:"name"`
-	Age      *int      `json:"age"`
+	ChildID uuid.UUID `json:"childId"`
+	Name    string    `json:"name"`
+	Age     *int      `json:"age"`
+	// School is the child's school as entered at signup (children.school).
+	School   *string   `json:"school"`
 	JoinedAt time.Time `json:"joinedAt"`
 }
 
@@ -163,7 +166,7 @@ func (s *Service) getClass(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := s.pool.Query(r.Context(),
-		`SELECT m.child_id, ch.name, ch.date_of_birth, m.joined_at
+		`SELECT m.child_id, ch.name, ch.date_of_birth, ch.school, m.joined_at
 		 FROM class_members m JOIN children ch ON ch.id = m.child_id AND NOT ch.is_deleted
 		 WHERE m.class_id = $1 ORDER BY ch.name`, c.ID)
 	if err != nil {
@@ -173,7 +176,7 @@ func (s *Service) getClass(w http.ResponseWriter, r *http.Request) {
 	c.Members, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (memberDTO, error) {
 		var m memberDTO
 		var dob *time.Time
-		err := row.Scan(&m.ChildID, &m.Name, &dob, &m.JoinedAt)
+		err := row.Scan(&m.ChildID, &m.Name, &dob, &m.School, &m.JoinedAt)
 		m.Name = firstName(m.Name)
 		if dob != nil {
 			a := ageOn(*dob, now())
@@ -269,7 +272,7 @@ func (s *Service) removeMember(w http.ResponseWriter, r *http.Request) {
 	httpx.NoContent(w)
 }
 
-// ---------------------------------------------------------------- parent side
+// ------------------------------------------- family side (parent or child token)
 
 func (s *Service) joinClass(w http.ResponseWriter, r *http.Request) {
 	var body struct {
@@ -278,6 +281,10 @@ func (s *Service) joinClass(w http.ResponseWriter, r *http.Request) {
 	}
 	if !httpx.Decode(w, r, &body) {
 		return
+	}
+	// A child account may leave childId out: it joins for itself.
+	if self, isChild := auth.ChildID(r); isChild && body.ChildID == uuid.Nil {
+		body.ChildID = self
 	}
 	child, ok := s.ownedChild(w, r, body.ChildID)
 	if !ok {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Pencil, Check, X, UserX, RotateCcw, Archive, Users } from 'lucide-react';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
@@ -7,6 +7,7 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Input from '../components/ui/Input';
+import Select from '../components/ui/Select';
 import Tabs from '../components/ui/Tabs';
 import LoadingState from '../components/ui/LoadingState';
 import EmptyState from '../components/ui/EmptyState';
@@ -23,6 +24,8 @@ import {
   type FamilySummary,
 } from '../lib/adminService';
 import { formatAzDate } from '../lib/date';
+import { regionOptions } from '../lib/regions';
+import SchoolField from '../components/SchoolField';
 
 /** Text for a failed load: only a real network failure blames the internet
  *  (adminService uses plain fetch, so that's a TypeError); 401/403 means the
@@ -164,12 +167,12 @@ export default function AdminAccountsPage() {
                       ) ?? rows,
                     )
                   }
-                  onChildSaved={(childId, name, city) =>
+                  onChildSaved={(childId, name, city, school) =>
                     setFamilies((rows) =>
                       rows?.map((f) =>
                         f.familyId !== family.familyId
                           ? f
-                          : { ...f, children: f.children.map((c) => (c.childId === childId ? { ...c, name, city } : c)) },
+                          : { ...f, children: f.children.map((c) => (c.childId === childId ? { ...c, name, city, school } : c)) },
                       ) ?? rows,
                     )
                   }
@@ -261,7 +264,7 @@ function FamilyCard({
   busy: boolean;
   onDeactivate: () => void;
   onParentSaved: (parentId: string, fullName: string) => void;
-  onChildSaved: (childId: string, name: string, city: string) => void;
+  onChildSaved: (childId: string, name: string, city: string, school: string | null) => void;
 }) {
   return (
     <Card padding="lg">
@@ -366,24 +369,29 @@ function ChildRow({
 }: {
   child: FamilySummary['children'][number];
   token: string;
-  onSaved: (childId: string, name: string, city: string) => void;
+  onSaved: (childId: string, name: string, city: string, school: string | null) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(child.name);
   const [city, setCity] = useState(child.city);
+  const [school, setSchool] = useState(child.school ?? '');
   const [saving, setSaving] = useState(false);
+  // The child's saved value stays selectable even when it isn't in the list
+  // (free text typed before the dropdown existed).
+  const cityOptions = useMemo(() => regionOptions(child.city), [child.city]);
 
   async function save() {
     const trimmedName = name.trim();
     const trimmedCity = city.trim();
     if (!trimmedName || !trimmedCity) {
-      toast.error('Ad və şəhər boş ola bilməz.');
+      toast.error('Ad və şəhər / rayon boş ola bilməz.');
       return;
     }
+    const trimmedSchool = school.trim() || null;
     setSaving(true);
     try {
-      await updateChild(child.childId, trimmedName, trimmedCity, token);
-      onSaved(child.childId, trimmedName, trimmedCity);
+      await updateChild(child.childId, trimmedName, trimmedCity, token, trimmedSchool);
+      onSaved(child.childId, trimmedName, trimmedCity, trimmedSchool);
       setEditing(false);
       toast.success('Yeniləndi.');
     } catch (err) {
@@ -395,7 +403,7 @@ function ChildRow({
 
   if (editing) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Input
           variant="bold"
           size="sm"
@@ -407,22 +415,31 @@ function ChildRow({
           onChange={(e) => setName(e.target.value)}
           autoFocus
         />
-        <Input
+        <Select
           variant="bold"
           size="sm"
           fullWidth={false}
-          className="w-28"
-          aria-label="Şəhər"
-          autoComplete="off"
+          className="w-40"
+          aria-label="Şəhər / rayon"
           value={city}
-          onChange={(e) => setCity(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && save()}
+          onChange={setCity}
+          options={cityOptions}
+          searchable
+          searchPlaceholder="Şəhər və ya rayon axtar…"
+          placeholder="Şəhər / rayon"
+        />
+        <SchoolField
+          layout="inline"
+          variant="bold"
+          value={school}
+          onChange={setSchool}
+          className="w-full sm:w-72"
         />
         <RowIconButton onClick={save} disabled={saving} tone="success" label="Yadda saxla">
           <Check size={16} />
         </RowIconButton>
         <RowIconButton
-          onClick={() => { setName(child.name); setCity(child.city); setEditing(false); }}
+          onClick={() => { setName(child.name); setCity(child.city); setSchool(child.school ?? ''); setEditing(false); }}
           label="Ləğv et"
         >
           <X size={16} />
@@ -432,11 +449,14 @@ function ChildRow({
   }
 
   return (
-    <div className="group flex items-center gap-2">
+    <div className="group flex flex-wrap items-center gap-x-2 gap-y-1">
       <span className="rounded-full bg-surface-alt px-3 py-1.5 text-caption font-bold text-primary">
         {child.name} · {child.city}
       </span>
-      <EditPencil onClick={() => setEditing(true)} label="Adı və şəhəri redaktə et" />
+      {child.school && (
+        <span className="min-w-0 break-words text-caption text-text-500 [overflow-wrap:anywhere]">{child.school}</span>
+      )}
+      <EditPencil onClick={() => setEditing(true)} label="Adı, şəhəri və məktəbi redaktə et" />
     </div>
   );
 }

@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { CalendarClock, ChevronRight, Clock, Hourglass, LogOut, Maximize, Trophy, Users } from 'lucide-react';
+import { CalendarClock, ChevronRight, Clock, GraduationCap, Hourglass, LogOut, Maximize, Trophy } from 'lucide-react';
 import ExamPanelShell from '../components/ExamPanelShell';
-import ThemeAvatar from '../components/illustrations/ThemeAvatar';
 import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
 import { isOffline } from '../lib/net';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
-import PinPad from '../components/ui/PinPad';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import familyAuth from '../data/familyAuth.json';
 import StartCountdown from '../components/exam/StartCountdown';
-import { useAppStore, type ChildProfile } from '../store/useAppStore';
+import { useAppStore, useFamilySession, type ChildProfile } from '../store/useAppStore';
 import { childExams, formatDateTime, formatScore, STATUS_LABEL, type ChildExam } from '../lib/examService';
 
-/** The child chosen in the exam panel on this tab (a refresh keeps it). The
- *  same key is read by PanelExamRoute in routes/Guards.tsx. */
+/** The key PanelExamRoute (routes/Guards.tsx) used for a parent's picked
+ *  child before the panel became child-only; cleared on entry so an old
+ *  pick can't linger on a shared device. */
 const PANEL_CHILD_KEY = 'simart-exam-panel-child';
 
 const GROUPS: { key: string; title: string; match: (e: ChildExam) => boolean }[] = [
@@ -25,133 +26,92 @@ const GROUPS: { key: string; title: string; match: (e: ChildExam) => boolean }[]
   { key: 'expired', title: 'Vaxtı keçənlər', match: (e) => e.status === 'expired' },
 ];
 
-function readPanelChild(): string | null {
-  try {
-    return sessionStorage.getItem(PANEL_CHILD_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writePanelChild(localId: string | null) {
-  try {
-    if (localId) sessionStorage.setItem(PANEL_CHILD_KEY, localId);
-    else sessionStorage.removeItem(PANEL_CHILD_KEY);
-  } catch {
-    /* ignore */
-  }
-}
+const gateCopy = familyAuth.examPanel.gate;
 
 /** /imtahan-paneli — SİMART's own (admin) exams, taken full screen.
- *  The family logs in as usual (the device may already be signed in), the
- *  child picks their profile (with their PIN if they have one), then sees
- *  only the admin's exams. Teachers' class exams stay in the family app. */
+ *  Child accounts only: a child logs in with their own account (the device
+ *  may already be signed in) and sees only the admin's exams. A parent
+ *  session gets a card that explains this instead. Teachers' class exams
+ *  stay in the family app. */
 export default function ExamPanelPage() {
   const navigate = useNavigate();
   const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
   const children = useAppStore((s) => s.children);
-  const setActiveChildId = useAppStore((s) => s.setActiveChildId);
-  const verifyChildPinAsync = useAppStore((s) => s.verifyChildPinAsync);
-  const backendChildren = children.filter((c) => !!c.childId);
+  const chosen = isChildAccount ? (children.find((c) => !!c.childId) ?? null) : null;
 
-  const [chosenId, setChosenId] = useState<string | null>(() => readPanelChild());
-  const [pinFor, setPinFor] = useState<ChildProfile | null>(null);
-  const chosen = backendChildren.find((c) => c.localId === chosenId) ?? null;
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(PANEL_CHILD_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
-  if (!parent) return <Navigate to="/giris?next=/imtahan-paneli" replace />;
-
-  function enter(c: ChildProfile) {
-    writePanelChild(c.localId);
-    setActiveChildId(c.localId);
-    setChosenId(c.localId);
-    setPinFor(null);
-  }
-
-  function pick(c: ChildProfile) {
-    if (c.hasPin) setPinFor(c);
-    else enter(c);
-  }
-
-  function switchChild() {
-    writePanelChild(null);
-    setChosenId(null);
-  }
+  if (!isChildAccount && !parent) return <Navigate to="/giris?next=/imtahan-paneli" replace />;
 
   return (
     <ExamPanelShell
       childName={chosen?.name}
       childAvatar={chosen?.avatar}
       actions={
-        <>
-          {chosen && (
-            <Button size="sm" variant="outline" onClick={switchChild}>
-              <Users size={14} /> Uşağı dəyiş
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              writePanelChild(null);
-              navigate('/daxil-ol');
-            }}
-          >
-            <LogOut size={14} /> Çıxış
-          </Button>
-        </>
+        <Button size="sm" variant="ghost" onClick={() => navigate('/daxil-ol')}>
+          <LogOut size={14} /> Paneldən çıx
+        </Button>
       }
     >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-8">
-        {!chosen ? (
-          <Card padding="lg" className="flex flex-col gap-5">
-            <div className="text-center">
-              <h1 className="font-display text-h3 font-semibold text-text-900">Kim imtahan verir?</h1>
-              <p className="mt-1 text-body-sm text-text-500">Profilini seç</p>
-            </div>
-            {backendChildren.length === 0 ? (
-              <p className="text-center text-body text-text-700">
-                Hesabda qeydiyyatlı uşaq profili yoxdur. Əvvəlcə "Ailə paneli"ndə uşaq əlavə edin.
-              </p>
-            ) : pinFor ? (
-              <div className="flex flex-col items-center gap-4">
-                <p className="text-body text-text-700">{pinFor.name}, PIN-ini daxil et</p>
-                <PinPad
-                  length={4}
-                  dark={false}
-                  onComplete={async (value) => {
-                    const ok = await verifyChildPinAsync(pinFor.childId!, value).catch(() => false);
-                    if (ok) enter(pinFor);
-                    return ok;
-                  }}
-                />
-                <button type="button" onClick={() => setPinFor(null)} className="press min-h-11 px-3 text-body-sm font-semibold text-text-500 hover:underline">
-                  Geri
-                </button>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {backendChildren.map((c) => (
-                  <button
-                    key={c.localId}
-                    type="button"
-                    onClick={() => pick(c)}
-                    className="press flex items-center gap-3 rounded-md border-2 border-border p-4 text-left transition-colors hover:border-primary"
-                  >
-                    <span className="flex size-12 items-center justify-center overflow-hidden rounded-full bg-surface-alt text-2xl">
-                      <ThemeAvatar emoji={c.avatar} />
-                    </span>
-                    <span className="flex-1 font-semibold text-text-900">{c.name}</span>
-                    <ChevronRight size={18} className="text-text-400" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </Card>
+        {!isChildAccount ? (
+          <ParentGate />
+        ) : chosen ? (
+          <ExamList child={chosen} token={session?.token ?? ''} onOpen={(id) => navigate(`/imtahan-paneli/${id}`)} />
         ) : (
-          <ExamList child={chosen} token={parent.token ?? ''} onOpen={(id) => navigate(`/imtahan-paneli/${id}`)} />
+          <LoadingState />
         )}
       </div>
     </ExamPanelShell>
+  );
+}
+
+/** A parent session opened the panel: it's for child accounts only. The
+ *  parent can sign out of this device (after a confirm) and log in with
+ *  the child's account, or go back. */
+function ParentGate() {
+  const navigate = useNavigate();
+  const resetAll = useAppStore((s) => s.resetAll);
+  const [confirm, setConfirm] = useState(false);
+
+  function switchToChild() {
+    setConfirm(false);
+    // Leave first: clearing the session while still here would redirect to
+    // the plain login before this navigate runs.
+    navigate('/giris?next=/imtahan-paneli', { replace: true });
+    resetAll();
+  }
+
+  return (
+    <Card padding="lg" className="flex flex-col items-center gap-4 text-center">
+      <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <GraduationCap size={26} aria-hidden />
+      </span>
+      <h1 className="font-display text-h3 font-semibold text-text-900">{gateCopy.title}</h1>
+      <p className="max-w-md text-body-sm text-text-500">{gateCopy.body}</p>
+      <div className="mt-1 flex w-full flex-col gap-2 sm:w-auto sm:flex-row-reverse">
+        <Button onClick={() => setConfirm(true)}>{gateCopy.switch}</Button>
+        <Button variant="outline" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/daxil-ol'))}>
+          {gateCopy.back}
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        onConfirm={switchToChild}
+        title={gateCopy.confirmTitle}
+        text={gateCopy.confirmBody}
+        confirmLabel={gateCopy.confirmCta}
+      />
+    </Card>
   );
 }
 

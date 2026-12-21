@@ -16,7 +16,85 @@ import (
 )
 
 // The feed and leaderboard span every family on purpose; only acting as a
-// child is limited to that child's own family.
+// child is limited to that child's own family (or, for a child token, to the
+// child itself).
+//
+// Social needs a parent: every endpoint answers 403 parent_required when
+// called with the token of a parentless child (a child account whose family
+// has no non-deleted parent, i.e. not linked yet), or when acting as a
+// parentless child. It is checked on every request from the database, so
+// linking or unlinking takes effect at once.
+
+// parentRequiredMsg is the gate's message; the frontend keys on the code.
+const parentRequiredMsg = "Sosial bölməyə daxil olmaq üçün valideynini əlavə et."
+
+func writeParentRequired(w http.ResponseWriter) {
+	httpx.JSON(w, http.StatusForbidden, map[string]string{"error": parentRequiredMsg, "code": "parent_required"})
+}
+
+// socialGate runs first in every social handler. For a child token it reads
+// the token's child and refuses it without a parent (404 if the child no
+// longer exists); it returns that child. Other tokens pass with nil.
+func (s *Service) socialGate(w http.ResponseWriter, r *http.Request) (self *childInfo, ok bool) {
+	id, isChild := auth.ChildID(r)
+	if !isChild {
+		return nil, true
+	}
+	c, err := s.childByID(r.Context(), id)
+	if err != nil {
+		httpx.Internal(w, r, err)
+		return nil, false
+	}
+	if c == nil {
+		httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Child '%s' was not found.", id))
+		return nil, false
+	}
+	if !c.HasParent {
+		writeParentRequired(w)
+		return nil, false
+	}
+	return c, true
+}
+
+// socialActorID is the child a social request acts as: the caller's own (see
+// ownedChildID) and with a parent. self is socialGate's result.
+func (s *Service) socialActorID(w http.ResponseWriter, r *http.Request, self *childInfo, id uuid.UUID) (*childInfo, bool) {
+	if self != nil { // child token, already checked by the gate
+		if id != self.ID {
+			httpx.Status(w, http.StatusForbidden)
+			return nil, false
+		}
+		return self, true
+	}
+	c, ok := s.ownedChildID(w, r, id)
+	if !ok {
+		return nil, false
+	}
+	if !c.HasParent {
+		writeParentRequired(w)
+		return nil, false
+	}
+	return c, true
+}
+
+// socialActor is the gate plus socialActorID for the {childId} path segment.
+func (s *Service) socialActor(w http.ResponseWriter, r *http.Request) (*childInfo, bool) {
+	self, ok := s.socialGate(w, r)
+	if !ok {
+		return nil, false
+	}
+	if self == nil {
+		if _, ok := callerOf(r); !ok {
+			httpx.Status(w, http.StatusForbidden)
+			return nil, false
+		}
+	}
+	id, ok := httpx.PathUUID(w, r, "childId")
+	if !ok {
+		return nil, false
+	}
+	return s.socialActorID(w, r, self, id)
+}
 
 const maxSocialText = 280
 
@@ -82,6 +160,10 @@ func postNotFound(w http.ResponseWriter, postID uuid.UUID) {
 
 // posts is the shared feed (newest first) as seen by one of the caller's children.
 func (s *Service) posts(w http.ResponseWriter, r *http.Request) {
+	self, ok := s.socialGate(w, r)
+	if !ok {
+		return
+	}
 	childID, ok := queryUUID(w, r, "childId")
 	if !ok {
 		return
@@ -90,7 +172,7 @@ func (s *Service) posts(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	c, ok := s.ownedChildID(w, r, childID)
+	c, ok := s.socialActorID(w, r, self, childID)
 	if !ok {
 		return
 	}
@@ -121,7 +203,7 @@ func (s *Service) posts(w http.ResponseWriter, r *http.Request) {
 // createPost: new posts wait for a parent's approval. The handle and avatar
 // are frozen onto the post so old posts never change byline.
 func (s *Service) createPost(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	c, ok := s.socialActor(w, r)
 	if !ok {
 		return
 	}
@@ -151,7 +233,7 @@ func (s *Service) createPost(w http.ResponseWriter, r *http.Request) {
 
 // likePost is idempotent.
 func (s *Service) likePost(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	c, ok := s.socialActor(w, r)
 	if !ok {
 		return
 	}
@@ -180,7 +262,7 @@ func (s *Service) likePost(w http.ResponseWriter, r *http.Request) {
 
 // unlikePost is idempotent (and, as in .NET, doesn't check the post exists).
 func (s *Service) unlikePost(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	c, ok := s.socialActor(w, r)
 	if !ok {
 		return
 	}
@@ -197,6 +279,9 @@ func (s *Service) unlikePost(w http.ResponseWriter, r *http.Request) {
 
 // comments: any signed-in caller may read a post's comments, oldest first.
 func (s *Service) comments(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.socialGate(w, r); !ok {
+		return
+	}
 	postID, ok := httpx.PathUUID(w, r, "postId")
 	if !ok {
 		return
@@ -233,7 +318,7 @@ func (s *Service) comments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) createComment(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.ownedChild(w, r)
+	c, ok := s.socialActor(w, r)
 	if !ok {
 		return
 	}
@@ -290,6 +375,9 @@ func (s *Service) createComment(w http.ResponseWriter, r *http.Request) {
 
 // leaderboard ranks children by real total XP (positive totals only).
 func (s *Service) leaderboard(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.socialGate(w, r); !ok {
+		return
+	}
 	limit, ok := queryLimit(w, r, 10)
 	if !ok {
 		return
@@ -320,9 +408,12 @@ func (s *Service) leaderboard(w http.ResponseWriter, r *http.Request) {
 }
 
 // approvePost: a parent approving their own child's post. Idempotent.
+// Parent only; a child token gets the gate's answer or an empty 403.
 func (s *Service) approvePost(w http.ResponseWriter, r *http.Request) {
-	if _, ok := auth.FamilyID(r); !ok {
-		httpx.Status(w, http.StatusForbidden)
+	if _, ok := s.socialGate(w, r); !ok {
+		return
+	}
+	if !requireParent(w, r) {
 		return
 	}
 	postID, ok := httpx.PathUUID(w, r, "postId")

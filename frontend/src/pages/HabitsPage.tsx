@@ -19,7 +19,7 @@ import { Icon } from '../lib/icons';
 import ThemeArt from '../components/illustrations/ThemeArt';
 import type { ThemeArtName } from '../components/illustrations/themeArtAssets';
 import { useIsIllustratedTheme } from '../lib/useActiveTheme';
-import { useAppStore, useActiveChild, LEAGUE_TIERS, EMPTY_RECORD } from '../store/useAppStore';
+import { useAppStore, useActiveChild, LEAGUE_TIERS, EMPTY_RECORD, useFamilySession } from '../store/useAppStore';
 import { useActivityStore } from '../store/useActivityStore';
 import { celebrate } from '../lib/confetti';
 import { todayIso } from '../lib/dob';
@@ -197,7 +197,7 @@ export default function HabitsPage() {
   const illustrated = useIsIllustratedTheme();
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const xp = child?.xp ?? 0;
   const addXp = useAppStore((s) => s.addXp);
@@ -207,11 +207,11 @@ export default function HabitsPage() {
   const addActivity = useActivityStore((s) => s.addEntry);
 
   // A child added through the real signup/login flow has both a familyId (on
-  // the parent) and a childId (on the child) — only then do real catalog +
+  // the session) and a childId (on the child) — only then do real catalog +
   // completions exist to read from. A child added via the standalone "davam
   // edə bilərsən" path has neither, and keeps the exact old mock-JSON
   // behavior below, same split AddChildPage already made for signup itself.
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(session?.familyId && child?.childId);
   // Creating/configuring a habit (title, XP value, which sibling it goes to)
   // is a parent action — this page itself isn't PIN-gated (a child uses it
   // every day), so the create-habit entry point only renders once the parent
@@ -277,14 +277,14 @@ export default function HabitsPage() {
   }
 
   function loadFromBackend() {
-    if (!parent?.familyId || !child?.childId) return;
+    if (!session?.familyId || !child?.childId) return;
     setLoadError(false);
     Promise.all([
-      fetchHabitCategories({ familyId: parent.familyId, token: parent.token, childId: child.childId }),
-      fetchHabitCompletions(child.childId, today, parent.token),
-      fetchHabitStreak(child.childId, today, parent.token),
+      fetchHabitCategories({ familyId: session.familyId, token: session.token, childId: child.childId }),
+      fetchHabitCompletions(child.childId, today, session.token),
+      fetchHabitStreak(child.childId, today, session.token),
       // An older backend without parts: every habit just starts at 0.
-      fetchHabitProgress(child.childId, today, parent.token).catch((err) => {
+      fetchHabitProgress(child.childId, today, session.token).catch((err) => {
         console.error('Vərdiş hissələri yüklənmədi:', err);
         return [];
       }),
@@ -357,8 +357,8 @@ export default function HabitsPage() {
   // the streak) — refetch just the streak after each toggle rather than the
   // whole page, so the day-circles/badge stay accurate without a full reload.
   function refreshStreak() {
-    if (!parent?.familyId || !child?.childId) return;
-    fetchHabitStreak(child.childId, today, parent.token)
+    if (!session?.familyId || !child?.childId) return;
+    fetchHabitStreak(child.childId, today, session.token)
       .then(setStreak)
       .catch((err) => console.error('Seriya yenilənmədi:', err));
   }
@@ -374,12 +374,12 @@ export default function HabitsPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (useBackend) loadFromBackend();
-  }, [useBackend, parent?.familyId, child?.childId]);
+  }, [useBackend, session?.familyId, child?.childId]);
 
   useEffect(() => {
-    if (!useBackend || !parent?.familyId || !child?.childId) return;
+    if (!useBackend || !session?.familyId || !child?.childId) return;
     let cancelled = false;
-    fetchScreenTime(child.childId, today, parent.token)
+    fetchScreenTime(child.childId, today, session.token)
       .then((result) => {
         if (!cancelled) setScreenTimeSeconds(result.totalSeconds);
       })
@@ -387,7 +387,7 @@ export default function HabitsPage() {
     return () => {
       cancelled = true;
     };
-  }, [useBackend, parent?.familyId, child?.childId, today]);
+  }, [useBackend, session?.familyId, child?.childId, today]);
 
   const groups: HabitGroup[] = useMemo(() => {
     if (useBackend) {
@@ -540,9 +540,9 @@ export default function HabitsPage() {
   }
 
   function start(id: string, op: SyncOp, barrier: boolean) {
-    if (!parent || !child?.childId) return;
+    if (!session || !child?.childId) return;
     const childId = child.childId;
-    const token = parent.token;
+    const token = session.token;
     const r = syncOf(id);
     const row = metaRef.current[id];
     r.inFlight += 1;
@@ -645,10 +645,10 @@ export default function HabitsPage() {
    *  restored from before a reload keep their expected count until the
    *  server shows it, unless `final`. Returns the rows still not matching. */
   async function refreshFromServer(ids: Set<string>, final: boolean): Promise<Set<string>> {
-    if (!parent || !child?.childId) return new Set();
+    if (!session || !child?.childId) return new Set();
     const [progressRows, completions] = await Promise.all([
-      fetchHabitProgress(child.childId, today, parent.token),
-      fetchHabitCompletions(child.childId, today, parent.token),
+      fetchHabitProgress(child.childId, today, session.token),
+      fetchHabitCompletions(child.childId, today, session.token),
     ]).catch((err) => {
       console.error('Vərdiş vəziyyəti yenilənmədi:', err);
       return [null, null] as const;
@@ -792,7 +792,7 @@ export default function HabitsPage() {
 
   function handleToggle(row: HabitRow) {
     if (useBackend) {
-      if (!parent || !child?.childId) return;
+      if (!session || !child?.childId) return;
       const view = rowViewRef.current[row.id] ?? { count: 0, done: false };
       if (view.done) {
         // Un-tick: back to empty (the DELETE resets the parts too).
@@ -891,11 +891,11 @@ export default function HabitsPage() {
               <StatTile icon="flame" art="flame" tint="amber-100" value={`${weeklyStreakDisplay.badgeDays} gün`} label="Ardıcıl seriya" />
             </div>
 
-            {useBackend && authedAsParent && parent?.familyId && child?.childId && (
+            {useBackend && authedAsParent && session?.familyId && child?.childId && (
               <div data-tour="habits-new">
               <NewHabitCard
-                familyId={parent.familyId}
-                token={parent.token}
+                familyId={session.familyId}
+                token={session.token}
                 activeChildId={child.childId}
                 onCreated={loadFromBackend}
               />
@@ -1309,7 +1309,7 @@ function NewHabitCard({
                       selected ? 'border-success bg-success-tint text-success' : 'border-border text-text-500'
                     }`}
                   >
-                    <span>{c.avatar}</span>
+                    {c.avatar && <span>{c.avatar}</span>}
                     <span>{c.name}</span>
                   </button>
                 );

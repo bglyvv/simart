@@ -206,9 +206,16 @@ export default function TeacherClassesPage() {
                     <ul className="flex flex-col divide-y divide-border-soft">
                       {open.members!.map((m) => (
                         <li key={m.childId} className="flex items-center gap-3 py-2.5 text-body-sm">
-                          <span className="font-semibold text-text-900">{m.name}</span>
-                          <span className="text-text-500">{m.age != null ? `${m.age} yaş` : ''}</span>
-                          <span className="ml-auto text-caption text-text-500">qoşulub {formatDateTime(m.joinedAt)}</span>
+                          <div className="min-w-0 flex-1">
+                            <p>
+                              <span className="font-semibold text-text-900">{m.name}</span>
+                              {m.age != null && <span className="text-text-500"> · {m.age} yaş</span>}
+                            </p>
+                            {m.school && (
+                              <p className="break-words text-caption text-text-500 [overflow-wrap:anywhere]">{m.school}</p>
+                            )}
+                          </div>
+                          <span className="shrink-0 text-caption text-text-500">qoşulub {formatDateTime(m.joinedAt)}</span>
                           <button
                             type="button"
                             onClick={() => removeMember(c, m.childId)}

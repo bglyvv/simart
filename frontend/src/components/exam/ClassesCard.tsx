@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
+import { avatarLabel } from '../ui/initials';
 import Input from '../ui/Input';
 import LoadingState from '../ui/LoadingState';
 import { useActiveChild, type ChildProfile } from '../../store/useAppStore';
@@ -92,7 +93,7 @@ export default function ClassesCard({ childOptions, token }: { childOptions: Chi
           <Select variant="bold"
             value={selectedLocalId}
             onChange={setSelectedLocalId}
-            options={childOptions.map((c) => ({ value: c.localId, label: `${c.avatar} ${c.name}` }))}
+            options={childOptions.map((c) => ({ value: c.localId, label: avatarLabel(c.avatar, c.name) }))}
           />
         </label>
       )}

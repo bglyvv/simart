@@ -56,7 +56,7 @@ export function ParticipantList({
         const link = links?.[p.childId];
         return (
           <div key={p.childId} className={`flex items-center gap-2 rounded-sm px-2 py-1.5 ${p.hand ? 'bg-[#fff7e6]' : ''}`}>
-            <ChildAvatar emoji={p.avatarEmoji} size="sm" />
+            <ChildAvatar emoji={p.avatarEmoji} name={p.name} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1 truncate text-body-sm font-semibold text-text-900">
                 {p.name}
@@ -105,7 +105,7 @@ export function ParticipantList({
           <p className="mt-3 px-1 pb-1 text-caption font-bold tracking-wide text-text-500">AYRILIB ({away.length})</p>
           {away.map((p) => (
             <div key={p.childId} className="flex items-center gap-2 px-2 py-1 opacity-50">
-              <ChildAvatar emoji={p.avatarEmoji} size="sm" />
+              <ChildAvatar emoji={p.avatarEmoji} name={p.name} size="sm" />
               <p className="truncate text-body-sm text-text-700">{p.name}</p>
             </div>
           ))}

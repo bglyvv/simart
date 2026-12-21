@@ -13,6 +13,9 @@ import { appEntryPath } from '../lib/appEntry';
 export default function PanelChooserPage() {
   const navigate = useNavigate();
   const hasParent = useAppStore((s) => !!s.parent);
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
+  // A parent login or a child account login both count as signed in.
+  const familySignedIn = hasParent || isChildAccount;
   const childCount = useAppStore((s) => s.children.length);
   const partnerSignedIn = usePartnerStore((s) => s.authedAsPartner);
   const teacherSignedIn = useTeacherStore((s) => s.authedAsTeacher);
@@ -24,7 +27,7 @@ export default function PanelChooserPage() {
       subtitle: 'Valideyn və uşaq profilləri',
       icon: <Users size={24} />,
       iconClass: 'bg-primary text-white',
-      to: appEntryPath(hasParent, childCount) ?? '/giris',
+      to: appEntryPath(hasParent, childCount, isChildAccount) ?? '/giris',
     },
     {
       key: 'partner',
@@ -40,7 +43,7 @@ export default function PanelChooserPage() {
       subtitle: 'SİMART imtahanları — tam ekranda',
       icon: <ClipboardCheck size={24} />,
       iconClass: 'bg-surface-alt text-text-700',
-      to: hasParent ? '/imtahan-paneli' : '/giris?next=/imtahan-paneli',
+      to: familySignedIn ? '/imtahan-paneli' : '/giris?next=/imtahan-paneli',
     },
     {
       key: 'teacher',

@@ -9,7 +9,7 @@ import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import { initialsOf } from '../components/ui/initials';
 import { Icon } from '../lib/icons';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession } from '../store/useAppStore';
 import { celebrate } from '../lib/confetti';
 import { fetchActiveFocusLock } from '../lib/focusService';
 import data from '../data/focusMode.json';
@@ -17,7 +17,7 @@ import data from '../data/focusMode.json';
 export default function FocusModePage() {
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
-  const parent = useAppStore((s) => s.parent);
+  const session = useFamilySession();
   const child = useActiveChild();
   const focusLockUntil = child?.focusLockUntil ?? null;
   const startFocusLock = useAppStore((s) => s.startFocusLock);
@@ -27,7 +27,7 @@ export default function FocusModePage() {
   const [doneSuggestions, setDoneSuggestions] = useState<Record<number, boolean>>({});
   const [, forceTick] = useState(0);
 
-  const useBackend = !!(parent?.familyId && child?.childId);
+  const useBackend = !!(session?.familyId && child?.childId);
 
   // Backend-synced: read the real lock back (so it survives a reload/different
   // device) instead of ever inventing one locally — only AnimationsPage's real
@@ -43,9 +43,9 @@ export default function FocusModePage() {
       if (!focusLockUntil) startFocusLock(1);
       return;
     }
-    if (!parent || !child?.childId) return;
+    if (!session || !child?.childId) return;
     let cancelled = false;
-    fetchActiveFocusLock(child.childId, parent.token)
+    fetchActiveFocusLock(child.childId, session.token)
       .then((lock) => {
         if (cancelled) return;
         if (lock) {
@@ -61,7 +61,7 @@ export default function FocusModePage() {
     return () => {
       cancelled = true;
     };
-  }, [useBackend, parent?.familyId, child?.childId]);
+  }, [useBackend, session?.familyId, child?.childId]);
 
   useEffect(() => {
     const t = setInterval(() => forceTick((n) => n + 1), 1000);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Radio } from 'lucide-react';
-import { useAppStore, useActiveChild } from '../../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession } from '../../store/useAppStore';
 import { listLessons, type Lesson, type Viewer } from '../../lib/lessonService';
 import { DUR, EASE_OUT } from '../ui/motion';
 
@@ -12,7 +12,7 @@ export default function LiveLessonBanner() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const authedAsParent = useAppStore((s) => s.authedAsParent);
-  const token = useAppStore((s) => s.parent?.token);
+  const token = useFamilySession()?.token;
   const childId = useActiveChild()?.childId;
   const viewer = useMemo<Viewer | null>(
     () => (!authedAsParent && token && childId ? { kind: 'child', token, id: childId } : null),

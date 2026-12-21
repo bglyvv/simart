@@ -289,8 +289,7 @@ func (s *Service) rejectRedemption(w http.ResponseWriter, r *http.Request) {
 
 // resolveRedemption: approve keeps the XP spent; reject refunds it.
 func (s *Service) resolveRedemption(w http.ResponseWriter, r *http.Request, approve bool) {
-	if _, ok := auth.FamilyID(r); !ok {
-		httpx.Status(w, http.StatusForbidden)
+	if !requireParent(w, r) { // never a child token
 		return
 	}
 	parentID, ok := auth.Subject(r)
@@ -523,7 +522,11 @@ func (s *Service) donate(w http.ResponseWriter, r *http.Request) {
 }
 
 // grantAllowance: a parent crediting their own child's pocket money (0.01–500 AZN).
+// Parent only: a child token gets 403.
 func (s *Service) grantAllowance(w http.ResponseWriter, r *http.Request) {
+	if !requireParent(w, r) {
+		return
+	}
 	c, ok := s.ownedChild(w, r)
 	if !ok {
 		return

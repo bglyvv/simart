@@ -10,13 +10,16 @@
 // comment_likes, watch_progresses.
 //
 // Read-only outside its own tables: children (identity's) for ownership
-// checks and avatars, videos (content's) to resolve a YouTube id. Writes
+// checks and avatars, parents (identity's: does a child's family have one,
+// for the Social gate), videos (content's) to resolve a YouTube id. Writes
 // outside: vouchers, issued with a redeem/donate (see economy.go).
 package family
 
 import (
+	"context"
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"simart/internal/platform/auth"
@@ -27,6 +30,8 @@ import (
 type Service struct {
 	pool   *pgxpool.Pool
 	tokens *auth.Tokens
+	// lookupChild replaces the children read in tests (nil = the database).
+	lookupChild func(ctx context.Context, id uuid.UUID) (*childInfo, error)
 }
 
 // New builds the service.

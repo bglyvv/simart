@@ -51,8 +51,9 @@ export default function ResultsModal({ exam, token, onClose }: { exam: ExamSumma
           >
             <ArrowLeft size={15} aria-hidden /> Bütün nəticələr
           </button>
-          <p className="mb-4 text-body text-text-700">
-            <span className="font-semibold text-text-900">{detail.childName}</span> ·{' '}
+          <p className="mb-4 text-body text-text-700 [overflow-wrap:anywhere]">
+            <span className="font-semibold text-text-900">{detail.childName}</span>
+            {detail.school && <span className="text-text-500"> ({detail.school})</span>} ·{' '}
             {detail.score == null ? 'Yoxlanılır' : `${formatScore(detail.score)} / ${detail.maxScore} bal`}
             {detail.xpAwarded != null && ` · +${detail.xpAwarded} XP`}
           </p>
@@ -87,7 +88,7 @@ export default function ResultsModal({ exam, token, onClose }: { exam: ExamSumma
                   onClick={() => open(r)}
                   className={`border-b border-border-soft ${r.status === 'in_progress' ? '' : 'cursor-pointer hover:bg-surface-alt'}`}
                 >
-                  <td className="py-3 pr-3 font-semibold text-text-900">
+                  <td className="py-3 pr-3 font-semibold text-text-900 [overflow-wrap:anywhere]">
                     {r.status === 'in_progress' ? (
                       r.childName
                     ) : (
@@ -96,6 +97,7 @@ export default function ResultsModal({ exam, token, onClose }: { exam: ExamSumma
                         {r.childName}
                       </button>
                     )}
+                    {r.school && <span className="block max-w-56 text-caption font-normal text-text-500 [overflow-wrap:anywhere]">{r.school}</span>}
                   </td>
                   <td className="py-3 pr-3 text-text-700">{r.className ?? 'Hamı'}</td>
                   <td className="py-3 pr-3 text-text-700">{STATUS_LABEL[r.status]}</td>

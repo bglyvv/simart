@@ -40,8 +40,8 @@ below). In production all eight run in one process (`cmd/all`, see
 | **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_task_questions`, `habit_task_question_options`, `habit_progress`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `game_sessions`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
 | **partners** | `vouchers`, `reward_proposals`, `reward_proposal_events` | `/api/partners/vouchers*`, `/api/partners/reward-proposals*`, `/api/admin/reward-proposals*` (partner login is identity's) |
-| **chat** — teacher messaging | `chat_conversations`, `chat_members`, `chat_messages` | `/api/chat/teacher/*` (teacher token), `/api/chat/children/{childId}/*` (family token) |
-| **lesson** — live lessons | `lessons`, `lesson_boards` | `/api/lessons/teacher/*` (teacher token), `/api/lessons/children/{childId}/*` (family token) |
+| **chat** — teacher messaging | `chat_conversations`, `chat_members`, `chat_messages` | `/api/chat/teacher/*` (teacher token), `/api/chat/children/{childId}/*` (family token, or the child's own token) |
+| **lesson** — live lessons | `lessons`, `lesson_boards` | `/api/lessons/teacher/*` (teacher token), `/api/lessons/children/{childId}/*` (family token, or the child's own token) |
 | **exam** — exams, classes, live quizzes | `exams`, `exam_questions`, `exam_options`, `classes`, `class_members`, `exam_assignments`, `exam_attempts`, `exam_answers`, `quiz_sessions`, `quiz_players` | `/api/exams*`, `/api/exam-assignments*`, `/api/exam-attempts*`, `/api/exam-children*`, `/api/exam-grading`, `/api/classes*`, `/api/quiz*` (teacher login is identity's) |
 
 ### Service boundaries
@@ -54,6 +54,9 @@ listed here, so they can be removed as the migration finishes:
   feed. It's a narrow read-only query on each request; an HTTP call to
   identity each time wasn't worth the latency. If the databases are ever
   split, replace it with an identity API or a replicated projection.
+- **family reads `parents`** (identity's), only `EXISTS(... family_id, is_deleted)`
+  in the same query as the `children` read: whether a child's family has a
+  parent, for the Social gate (child accounts, 2026-12-21). Read-only.
 - **family reads `videos`** (content's) to turn a YouTube id into a video id
   for watch progress.
 - **family writes `vouchers`** (partners'): a reward redemption or donation
@@ -66,7 +69,8 @@ listed here, so they can be removed as the migration finishes:
 - **partners reads `children` and `reward_redemptions`**: a voucher shows the
   child's name, and a reward voucher can only be fulfilled once the parent
   approved the redemption.
-- **exam reads `children`** (ownership, name, age for admin exams' age range)
+- **exam reads `children`** (ownership, name, age for admin exams' age range,
+  and `school` to show authors their students' school)
   **and `teachers`** (a class's teacher name for parents), and **writes
   `xp_transactions`** (family's): a finished exam's XP is paid in the same
   transaction that marks the attempt graded, keyed by the attempt id so it is
@@ -207,7 +211,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 
 `internal/platform/migrate` applies a service's SQL files at start-up. Each
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
-`0001_teachers.sql` and `0002_guide_progress.sql` (the guide tour's "already seen" state), `exam` has `0001_exam.sql` and
+`0001_teachers.sql`, `0002_guide_progress.sql` (the guide tour's "already seen" state) `0003_child_accounts.sql` (child logins, invite codes, retired families) and `0004_child_school.sql` (the child's school), `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
 `0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time), `0003_habit_catalog.sql` (the approved habit catalog) `0004_habit_questions.sql` (habit questions) `0005_habit_progress.sql` (habit parts) and `0006_habit_more_icons.sql` (icons for the other 15 habits). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
@@ -228,8 +232,11 @@ the parent and each child have already finished or skipped it. Table
 version). The frontend shows the tour when the stored version is missing or
 lower than the tour's current version.
 
-Both routes take a family token, with the same ownership check as
-`/api/identity/families/{familyId}/children`:
+Both routes take a parent token for that family, or a child account's token
+when `{familyId}` is the child's current family (since 2026-12-21; see "Child
+accounts and linking"). A child sees and writes only its own entry: GET
+returns `parent: null` and its own row only; a PUT for `subject: "parent"` or
+another child is an empty 403.
 
 - `GET /api/identity/families/{familyId}/guide` → 200
   `{"parent": {"version", "status", "updatedAt"} | null, "children": [{"childId", "version", "status", "updatedAt"}]}`.
@@ -238,7 +245,8 @@ Both routes take a family token, with the same ownership check as
 - `PUT /api/identity/families/{familyId}/guide` with
   `{"subject": "parent", "version": 2, "status": "completed"}` or
   `{"subject": "child", "childId": "<uuid>", "version": 1, "status": "skipped"}`
-  → 204. `"parent"` means the family's active parent.
+  → 204. `"parent"` means the calling parent (a family can have two; each
+  has its own entry, and GET returns the caller's).
 
 Errors: 401 no or invalid token; 403 a token for another family (or not a
 family token); 404 a malformed family id, a family that doesn't exist or is
@@ -247,6 +255,267 @@ JSON (a non-integer version included), a subject other than
 `parent`/`child`, a missing or malformed `childId` for `child`, a version
 outside 1..1000 or a status other than `completed`/`skipped` (English
 messages; the frontend maps errors itself).
+
+## Child's school (identity)
+
+Since 2026-12-21 a child can have a school: the plain school name, picked in
+the frontend from its region's list or typed after "Digər". Optional
+everywhere.
+
+**Schema** (identity migration `0004_child_school.sql`, applied to Neon on
+2026-12-21 by a local run):
+- `children.school text NULL`;
+- `child_profile_change_requests.school_change boolean NOT NULL DEFAULT false`
+  and `new_school text NULL` (older requests read as "doesn't change the
+  school").
+
+**Validation** (same everywhere): trimmed; empty or blank → `null`; more than
+200 characters (counted as characters, not bytes) after trimming → 400
+`{"error":"Məktəbin adı ən çox 200 simvol ola bilər."}`.
+
+**Contract:**
+- `POST /api/identity/child/signup` takes an optional `school`
+  (string or null).
+- `childDTO` has `school: string|null`, so it appears wherever a child is
+  returned: child signup/login (`child.school`), `/me` for both kinds
+  (`child.school`, `children[].school`) and
+  `GET /api/identity/families/{familyId}/children`.
+- `POST /api/identity/children/{childId}/profile-change-requests`
+  `{newName, newAvatarEmoji, newSchool?}`: the name is required (send the
+  current one when only the school changes); `newAvatarEmoji` is not (see
+  "No avatar" below), so send the current avatar to keep it. Only a
+  present `newSchool` key changes the school; `null` or `""` clears it; a
+  missing key leaves it. A parentless child's request is applied at once;
+  a linked child's is applied when a parent approves (reject changes
+  nothing).
+- The request DTO (the 201 above, `GET .../profile-change-requests/pending`
+  for a child and for a family) gains `changesSchool: bool`,
+  `currentSchool: string|null` and `newSchool: string|null`. `newSchool` is
+  meaningful only when `changesSchool` is true (then `null` means "clear");
+  it is `null` when the request leaves the school alone. `currentSchool` is
+  the child's school now (in the 201 of an at-once change, the value before
+  it).
+- `PATCH /api/admin/children/{childId}` `{name, city, school?}`: the same
+  present-key rule (missing → unchanged, `null`/`""` → cleared). Name and city
+  stay required.
+- `GET /api/admin/families` and `.../deactivated`: each `children[]` entry
+  has `school`.
+
+Others read it straight from `children.school` (exam, for teachers' class
+rosters; see "Service boundaries").
+
+**Verified:** unit tests (trimming, the 200-character limit, the present-key
+JSON rule, the admin PATCH 400) and 27 live checks through a local gateway
+(signup with/without/empty/too long; `/me`, child login, the family list;
+at-once change, missing key, null clear, too long; linked request pending
+with the DTO fields, nothing applied before approval, approve, approve
+without the key, approve with `""`, reject). The admin PATCH and directory
+weren't called live (no admin password); their SQL was run directly on a
+test child. Test rows were deleted (0 left).
+
+## Child accounts and linking (identity)
+
+Since 2026-12-21 a child can have its own account (email, password and a
+required 4-digit PIN) and is linked to a parent by an invite code. A family
+has at most 2 parents and any number of children; a child is in exactly one
+family. Children created the old way (by a parent, no login) keep working in
+their family; the old `POST /api/identity/families/{familyId}/children`
+(add a child without a login) is **removed** (now 405).
+
+**Schema** (identity migration `0003_child_accounts.sql`, applied to Neon on
+2026-12-21 by a local run):
+- `children`: `email`, `password_hash`, `invite_code` (all nullable; set only
+  for a child with a login; email stored trimmed and lower-case).
+- `parents`: `invite_code` (set at signup; parents from before get one the
+  first time they ask for it).
+- `families`: `retired_at`, `merged_into` (see "Retired families").
+- Unique indexes: `lower(email)` among active parents, `lower(email)` among
+  active children with an email, and `invite_code` on each table.
+- `password_reset_tokens`: `parent_id` is nullable, new `child_id`; exactly
+  one of them is set.
+
+**One email = one account.** Parent signup and child signup run in a
+transaction that takes `pg_advisory_xact_lock` on the normalised email and
+checks both tables, so two signups with one email at once give one 201 and
+409s (checked: 4 at once → one 201). The per-table indexes back it up. A
+reactivated family whose member's email was registered again meanwhile is a
+409 (`Ailəni bərpa etmək olmur: …`).
+
+**Invite codes:** 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no
+0/O/1/I/L), stored without a dash, returned as `XXXX-XXXX`. Input accepts any
+case, spaces and dashes. Link URL: `{FRONTEND_BASE_URL}/qosul/{CODE}` (8
+characters, no dash); the QR encodes it. Codes are permanent until their
+owner regenerates (the old one stops working at once). Preview and link are
+rate limited together: 20 per 10 minutes per account and 60 per 10 minutes
+per client IP (in memory) → 429 `{"error":"Çox cəhd edildi. Bir az sonra yenidən yoxlayın."}`.
+
+**Tokens:** a child account's token has `sub` = childId and a `childId`
+claim, no familyId (see "Child account tokens" below). Every parent-only
+identity endpoint refuses it (403), including `verify-pin`/`change-pin`
+(they now check for a parent token first).
+
+#### No avatar (2026-12-21)
+
+A child may have no avatar ("none" in the signup avatar grid).
+- **Child signup:** `avatarEmoji` may be empty, blank, `null` or missing.
+  The old 400 `Avatar seçin.` is gone; the name is still required
+  (`Ad tələb olunur.`).
+- **Profile-change requests:** `newAvatarEmoji` may be `""`, blank, `null`
+  or missing, which removes the avatar. The name is still required: a blank
+  `newName` now gets 400 `Ad tələb olunur.` (was `Ad və avatar tələb
+  olunur.`). Both the at-once change of a parentless child and a parent's
+  approval write `""`. The request DTO's `newAvatarEmoji` is `""` then.
+- **Admin child edit** (`PATCH /api/admin/children/{id}`) never touches the
+  avatar; unchanged.
+- **Storage:** `children.avatar_emoji`, `child_profile_change_requests
+  .new_avatar_emoji` and `social_posts.avatar_emoji` are `text NOT NULL`;
+  "no avatar" is stored as `""`, so no migration and every reader keeps
+  working.
+- **Where a child's avatar comes back as `""`** (the frontend draws its own
+  fallback there):
+  - identity: `childDTO.avatarEmoji` (child signup/login, `/me` for both
+    kinds, `GET /api/identity/families/{id}/children`), the profile-change
+    request DTO's `newAvatarEmoji` (the admin family directory has no
+    avatar field);
+  - family/social: `avatarEmoji` on posts (`GET /api/social/posts`, the
+    create 201; frozen at posting), comments (list and create; read live),
+    and `GET /api/social/leaderboard` entries;
+  - chat: members' `avatarEmoji` in conversations, messages'
+    `senderAvatar`, and the teacher's student list `avatarEmoji`
+    (`coalesce(…, '')`);
+  - lesson: participants' `avatarEmoji` in the live room state;
+  - exam, partners, content, site: don't return a child's avatar.
+
+### Endpoints
+
+Errors are `{"error": "<Azerbaijani text>"}`; where the frontend needs to
+branch there is also a `"code"`.
+
+`childDTO` (also returned by `GET .../families/{id}/children`, which gained
+the two last fields):
+`{childId, familyId, name, avatarEmoji, gender, dateOfBirth, city, hasPin, hasLogin, email|null}`.
+`avatarEmoji` is `""` for a child with no avatar (see "No avatar" below).
+
+- `POST /api/identity/child/signup` (no token)
+  `{name, email, password, pin, avatarEmoji?, gender: "boy"|"girl", dateOfBirth: "YYYY-MM-DD", city}`
+  (`avatarEmoji` empty, blank, `null` or missing = no avatar, stored as `""`)
+  → 201 `childAccountDTO` = `{childId, familyId, email, token, child: childDTO, linked: false, parents: []}`.
+  Creates a new parentless family. 400 (first problem only):
+  `Ad tələb olunur.` · `Düzgün e-poçt ünvanı daxil edin.` ·
+  `Şifrə ən azı 6 simvol olmalıdır.` · `PIN 4 rəqəmdən ibarət olmalıdır.` ·
+  `Cinsi seçin (oğlan və ya qız).` ·
+  `Doğum tarixini daxil edin.` · `Doğum tarixi gələcəkdə ola bilməz.` ·
+  `Şəhər tələb olunur.`; bad JSON or a malformed date `Invalid JSON body.`;
+  409 `Bu e-poçt artıq qeydiyyatdan keçib.` (a parent or child has it).
+- `POST /api/identity/child/login` `{email, password}` → 200 `childAccountDTO`
+  (with `token`, `linked`, `parents: [{parentId, fullName}]`). 400
+  `E-poçt və şifrə tələb olunur.`; 401 `Incorrect email or password.` (the
+  same text as the parent login on purpose, also for a deactivated account).
+  Parent and child logins are separate: each only finds its own kind.
+- `POST /api/identity/signup` (parent): unchanged, except its 409
+  (`Email '…' is already registered.`) now also covers a child's email.
+- `GET /api/identity/me` (parent or child token):
+  - parent → `{kind: "parent", parentId, familyId, fullName, email, token, children: [childDTO], parents: [{parentId, fullName}]}`.
+    `token` is always a fresh token: a link can move a parent into another
+    family, and the old token still names the old one. `/me` works with that
+    stale token (it looks the parent up by `sub`), so the frontend should
+    replace its token from every `/me` and link/unlink response.
+  - child → `{kind: "child", childId, familyId, email, child: childDTO, linked, parents}`
+    (no token; a child token doesn't name a family, so it never goes stale).
+  - 401 (empty) when the account has been deactivated; 403 for other token kinds.
+- `GET /api/identity/invite` → `{code: "ABCD-2345", url: "…/qosul/ABCD2345"}`;
+  `POST /api/identity/invite/regenerate` → a new `{code, url}`. Parent or
+  child token; 403 otherwise.
+- `GET /api/identity/invite/{code}` (parent or child token, rate limited) →
+  `{kind: "parent"|"child", name}` (a parent's full name or a child's name).
+  400 `Kod düzgün deyil. Kod 8 simvoldan ibarətdir, məsələn ABCD-2345.`;
+  404 `Bu kodla hesab tapılmadı.`
+- `POST /api/identity/link` `{code}` (rate limited): a child token with a
+  parent's code, or a parent token with a child's code → 200, the caller's
+  `/me` shape (with a fresh `token` for a parent). Let C be the child, FC its
+  family, P the parent, FP P's family:
+  - C already in FP → 409 `{"error":"Bu hesablar artıq bağlıdır.","code":"already_linked"}`.
+  - FC has no parent → C moves into FP. FC is retired if nobody is left.
+  - FC has 1 parent and FP has only P (no children, no other parent) → P
+    moves into FC as its second parent; FP is retired.
+  - FC has 2 parents → 409 `{"error":"Bu uşağın ailəsində artıq iki valideyn var.","code":"family_full"}`.
+  - otherwise → 409 `{"error":"Bağlamaq mümkün deyil: hər iki hesabın artıq başqa üzvləri olan ailəsi var.","code":"both_have_families"}`.
+  - a child token with a child's code → 400 `{"error":"Uşaq hesabını yalnız valideynin kodu ilə bağlamaq olar.","code":"wrong_code_kind"}`;
+    a parent token with a parent's code → 400 `{"error":"Valideyn hesabını yalnız uşağın kodu ilə bağlamaq olar.","code":"wrong_code_kind"}`.
+  - 400 malformed code, 404 unknown code (texts as in the preview).
+- `POST /api/identity/families/{familyId}/children/{childId}/unlink` (parent
+  token of that family) → 200 the parent's `/me` shape. The child moves into
+  a new parentless family and keeps all its data. 403 (empty) another family
+  or a child token; 404 `Uşaq tapılmadı.`; 409
+  `{"error":"Yalnız öz hesabı olan uşağı ailədən ayırmaq olar.","code":"no_login"}`
+  for a child without its own login.
+- `POST /api/identity/forgot-password` `{email, kind?: "parent"|"child"}`:
+  `kind: "child"` resets a child account's password (default `parent`, as
+  before). Still always 204 for an unknown email. 400
+  `kind 'parent' və ya 'child' olmalıdır.` for another kind. The reset token
+  row records which table; `POST /api/identity/reset-password` is unchanged.
+
+**What a child token may call in identity** (its own child id only; another
+child id is an empty 403): `POST /api/identity/children/{childId}/verify-pin`,
+`.../set-pin` (a child must send `currentPin` when it has a PIN — 400
+`Hazırkı PIN yanlışdır.` — and can't clear it: `newPin: null` → 400
+`PIN 4 rəqəmdən ibarət olmalıdır.`; a parent can still set or clear without
+the old PIN), `POST .../profile-change-requests`,
+`GET .../profile-change-requests/pending`, the guide routes (see above),
+`/me`, `/invite*`, `/link`.
+
+**Profile changes of a parentless child** are applied at once: the 201
+response has `status: "approved"`, and any older pending request (from
+before an unlink) is closed as `rejected`. With a parent in the family they
+stay `pending` until a parent approves, as before.
+
+### Moving people between families
+
+A link runs in one transaction: it locks both `families` rows (in id order),
+then the parent row, then the child row (the same family-before-members order
+as the admin's deactivate), re-checks that neither moved since it read them
+(retrying up to 3 times if they did), counts members, and moves. So two links
+at once can't put a third parent into a family (checked: two lone parents
+linking the same child at once → one 200, one 409).
+
+What moves with a person: their `children`/`parents` row's `family_id` and
+their own `guide_progress` row's `family_id`. Everything else about a child
+is keyed by `child_id` (habits, XP, games, wallet, exams, chats, lessons,
+watch progress, profile-change requests) and follows it. Checked across the
+services' SQL: the only tables with a `family_id` are `children`, `parents`,
+`guide_progress` and `habit_tasks`. **`habit_tasks.family_id`** (a parent's
+custom habits) is deliberately **not moved**: those habits belong to the
+family, not to a person. When a lone parent joins a child's family, their old
+family (which had no children, so the habits were never used) is retired with
+its custom habits; when a child is unlinked, the family's custom habits stay
+with the family, and the child's past completions of them stay in its
+history.
+
+### Retired families
+
+A family emptied by a link is soft-deleted (`is_deleted = true`,
+`deleted_at`, `deleted_by = NULL`) with `retired_at` set and `merged_into` =
+the family it went into. Being soft-deleted, it is out of every active read
+(the admin's active list, ownership checks, `familyExists`). The admin's
+deactivated list skips it (`retired_at IS NULL`), and reactivate gives 404 for
+it. Logins are unaffected: they find the person, whose row already points to
+the new family.
+
+### Admin directory
+
+`GET /api/admin/families` lists parentless (child-only) families too (they're
+ordinary families), and each child in `children` now has `email` (null
+without a login) and `hasLogin`.
+
+### Not built / not verified
+
+- Real email delivery (Resend) for a child's reset was not sent: the local
+  check ran with no Resend key; the reset itself was checked with a token
+  inserted into the database.
+- The admin endpoints weren't called live (no admin password here); the
+  directory's SQL was checked directly.
+- The Social gate and the child-token checks in other services are theirs
+  (see "Child account tokens and the Social gate").
 
 ## Exam module
 
@@ -258,7 +527,8 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   (`/api/admin/teachers`), there is no signup. Each author sees and edits only
   their own exams.
 - **Reaching children:** a teacher's class has a 6-character join code (no
-  0/O/1/I/L); a parent enters it for a child (`POST /api/classes/join`). A
+  0/O/1/I/L); a parent enters it for a child, or a child account for itself
+  (`POST /api/classes/join`). A
   teacher assigns a published exam to a class; the admin assigns to all
   children, optionally an age range (from `children.date_of_birth`).
 - **Start time:** an assignment may have `startsAt` (admin and teacher alike;
@@ -302,6 +572,21 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   teachers' (the family app). `POST /api/exam-attempts/{id}/violations`
   counts exits from the panel (`exam_attempts.focus_violations`, shown to the
   author); the panel hands the exam in at 3.
+- **Who acts for a child:** every child-scoped endpoint accepts a parent
+  token for a child of its family (checked against `children.family_id` on
+  each request) **or the child's own account token** (`childId` claim) when
+  the child id is the token's; any other child id is 403. A child token
+  carries no family id and none is needed: an unlinked (parentless) child has
+  no restriction here. These are `GET /api/exam-children/{childId}`
+  (both `?source=`), `POST /api/exam-assignments/{id}/start`,
+  `PUT /api/exam-attempts/{id}/answers`,
+  `POST /api/exam-attempts/{id}/violations`,
+  `POST /api/exam-attempts/{id}/submit`, `GET /api/exam-attempts/{id}`,
+  `GET /api/classes/children/{childId}`, `POST /api/classes/join` (a child
+  token may leave `childId` out to join for itself) and
+  `DELETE /api/classes/{classId}/children/{childId}` (leave). Authoring,
+  grading, teacher class management and quiz hosting stay admin/teacher
+  only (403 for family and child tokens).
 - **Locking:** once anyone has started an exam its questions can't change
   (title and description can); "copy" makes an editable draft.
 - **Live quiz:** single/multiple choice with 5–120 s per question. The host
@@ -326,6 +611,17 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   answers as soon as the session changes, or after 25 s (well under the
   servers' 60 s write timeout).
 - Error messages from this service are Azerbaijani.
+- **Students' school (2026-12-21):** wherever an author sees a student, the
+  response also carries `school` (`children.school`, identity's column from
+  `identity/0004_child_school.sql`), read in the same query that already reads
+  the child's name. It is a string, or `null` when the child gave none:
+  - `GET /api/classes/{classId}`: each `members[]` entry has `school`;
+  - `GET /api/exams/{examId}/results`: each row has `school`;
+  - `GET /api/exam-grading`: each item has `school`;
+  - one attempt's result as the author sees it
+    (`GET /api/exam-attempts/{attemptId}` for the author, and the response of
+    `POST /api/exam-attempts/{attemptId}/grade`): `school` next to
+    `childName`. The child's own view of that endpoint has neither field.
 
 ## Habit questions (family)
 
@@ -453,6 +749,60 @@ Measured locally (gateway + Neon): a partial tap went from 8 statements /
 2 / ~0.55 s; uncomplete from 8 / ~1.9 s to 1 / ~0.25 s; each habit read from
 2 / ~0.55 s to 1 / ~0.25 s.
 
+## Child account tokens and the Social gate (family)
+
+Child accounts (2026-12-21) log in with their own token: `sub` = childId, a
+`childId` claim and **no familyId** (a child's family changes when it is
+linked or unlinked). The family service resolves the child's family from
+`children.family_id` on every request and caches nothing.
+
+**Ownership** (`caller` in `internal/family/common.go`, used by
+`ownedChild`/`ownedChildID` and habit_tx.go's `childPath`/`ownerOK` and
+`uncompleteSQL`): a parent token owns the children of its family (as
+before); a child token owns only itself. A child token naming any other
+child gets an empty 403 before any lookup (so it can't tell whether that
+child exists); its own deleted child is 404.
+
+**A child token may call** (for itself only):
+- habits: `GET /api/habits/categories` (with `familyId` = its current family
+  or none; `childId` is forced to itself, another one is 403),
+  `POST|GET .../children/{id}/completions`, `DELETE .../completions/{taskId}`,
+  `POST|GET .../children/{id}/progress`, `GET .../streak`, `GET .../xp`;
+- focus: `POST .../lock`, `GET .../lock/active`, `POST|GET .../screen-time`;
+- leagues: `GET /api/leagues/children/{id}/rewards`, `POST .../rewards/{rewardId}/redeem`
+  (a parentless child's redemption stays pending until a parent approves);
+- wallet: `GET /api/wallet/donation-campaigns` (open), `GET .../balance`,
+  `GET .../transactions`, `POST .../donations`;
+- games: `POST|GET .../plays`, `GET .../levels`, `POST|GET .../sessions`;
+- watch progress: `GET|POST /api/content/children/{id}/watch-progress`;
+- social (only with a parent, see below): `GET /api/social/posts?childId=`,
+  `POST .../children/{id}/posts`, `POST|DELETE .../posts/{postId}/like`,
+  `GET /api/social/posts/{postId}/comments`, `POST .../posts/{postId}/comments`,
+  `GET /api/social/leaderboard`.
+
+**A child token can't call** (empty 403): `POST /api/habits/families/{familyId}/tasks`,
+`GET /api/leagues/pending-redemptions`, `POST /api/leagues/redemptions/{id}/approve|reject`,
+`POST /api/wallet/children/{id}/allowance`, `POST /api/social/posts/{postId}/approve`,
+and the admin catalog endpoints (`POST /api/habits/categories`,
+`POST .../categories/{id}/tasks`, `GET|PUT /api/habits/tasks/{taskId}`).
+
+**Social gate** (`socialGate`/`socialActor` in `social.go`): a parentless
+child is a child whose family has no non-deleted `parents` row. Every
+`/api/social` endpoint answers
+
+    403 {"error":"Sosial bölməyə daxil olmaq üçün valideynini əlavə et.","code":"parent_required"}
+
+- for a child token of a parentless child, before anything else (also before
+  a 400 for a missing `childId`, and on approve);
+- when acting as a parentless child (feed `childId`, post, like, unlike,
+  comment), whatever the token, after the ownership check. With a parent
+  token this can't normally happen (the caller is that family's parent).
+
+Parent tokens are otherwise unaffected. It is read per request, so linking
+opens Social at once and unlinking closes it. Not gated: a parentless
+child's posts/XP already in the feed or leaderboard (none can be new, since
+it can't post; the leaderboard still ranks it by XP).
+
 ## Adaptive mini-games
 
 The six mini-games change every day and adapt to each child (family
@@ -516,9 +866,17 @@ their child's chats; **text only**.
   (`chat_members.last_read_seq`), the teacher one per conversation
   (`chat_conversations.teacher_last_read_seq`). Lists carry unread counts;
   the frontend shows ✓/✓✓ from the others' positions.
-- **Parents** use the family token like the child (the server can't tell
-  them apart, the same trust level as the rest of the family app); the
-  frontend's parent page is read-only and never marks messages read.
+- **Who may act as a student** on `/api/chat/children/{childId}/*`:
+  - a **child token** acting as itself (token `childId` == `{childId}`,
+    otherwise 403). Its family isn't checked, so a child with no parent
+    linked chats like any other; access still depends only on class
+    membership. A child token gets 403 on every teacher route.
+  - the **family token** of the child's family (another family's → 403).
+    This is the parent's read-only view, and also how children without their
+    own login keep chatting. For those the server can't tell parent from
+    child (the same trust level as the rest of the family app); the
+    frontend's parent page is read-only and never marks messages read.
+  - Unknown or deleted child → 404 «Uşaq tapılmadı.»
 - **Live updates:** `GET .../sync?after=<version>` is a long-poll woken by an
   in-memory notifier (`notify.go`): every teacher and child has a version that
   changes when something they can see changes. Messages are in the database,
@@ -561,6 +919,14 @@ gives the mic or the pen), **a class, started live**, pictures in the
   After a restart, rooms for lessons still live in the database are reopened;
   a lesson whose teacher has been away 10 minutes ends on its own.
 - **One live lesson per teacher**; starting another returns the running one.
+- **Student routes** (`/api/lessons/children/{childId}/*`: lesson list and
+  history, state/presence, hand, signals, board copy, board pictures, ICE)
+  accept the family's parent token (the family must own the child, as
+  before) or the child's own token (child accounts, 2026-12-21) acting as
+  itself: another `childId` → 403. A child token has no familyId, so the
+  family isn't checked for it, and an unlinked child has no extra limit;
+  access to a lesson is still class membership. Teacher routes refuse child
+  tokens.
 - **ICE:** Google STUN by default; set `LESSON_TURN_*` to add a TURN relay
   for networks that block direct connections (no code change needed).
 - Checked with a 27-check end-to-end script (access, presence wake-up,

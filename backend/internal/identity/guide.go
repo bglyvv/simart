@@ -75,6 +75,7 @@ func (u guideUpdate) validate() (uuid.UUID, string) {
 
 // ownFamilyPath reads {familyId} and checks the caller's family token is for
 // it (404 for a malformed id, 403 for another family or a non-family token).
+// Parent-only: a child account's token gets 403.
 func ownFamilyPath(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	familyID, ok := httpx.PathUUID(w, r, "familyId")
 	if !ok {
@@ -91,8 +92,40 @@ func familyNotFound(w http.ResponseWriter, familyID uuid.UUID) {
 	httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Family '%s' was not found.", familyID))
 }
 
+// guideCaller checks {familyId} against the caller: a parent token for that
+// family (self = the parent), or a child account whose current family it is
+// (self = the child, and selfIsChild).
+func (s *Service) guideCaller(w http.ResponseWriter, r *http.Request) (familyID, self uuid.UUID, selfIsChild, ok bool) {
+	childID, isChild := auth.ChildID(r)
+	if !isChild {
+		familyID, ok = ownFamilyPath(w, r)
+		if !ok {
+			return
+		}
+		self, ok = auth.Subject(r)
+		if !ok {
+			httpx.Status(w, http.StatusForbidden)
+		}
+		return
+	}
+	familyID, ok = httpx.PathUUID(w, r, "familyId")
+	if !ok {
+		return
+	}
+	c, err := s.store.childByID(r.Context(), childID)
+	if err != nil {
+		httpx.Internal(w, r, err)
+		return familyID, self, true, false
+	}
+	if c == nil || c.FamilyID != familyID {
+		httpx.Status(w, http.StatusForbidden)
+		return familyID, self, true, false
+	}
+	return familyID, childID, true, true
+}
+
 func (s *Service) getGuide(w http.ResponseWriter, r *http.Request) {
-	familyID, ok := ownFamilyPath(w, r)
+	familyID, self, selfIsChild, ok := s.guideCaller(w, r)
 	if !ok {
 		return
 	}
@@ -106,16 +139,30 @@ func (s *Service) getGuide(w http.ResponseWriter, r *http.Request) {
 		familyNotFound(w, familyID)
 		return
 	}
-	state, err := s.store.guideState(ctx, familyID)
+	parentID := self
+	if selfIsChild {
+		parentID = uuid.Nil
+	}
+	state, err := s.store.guideState(ctx, familyID, parentID)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
+	}
+	if selfIsChild {
+		// A child sees its own entry only.
+		own := []childGuideEntryDTO{}
+		for _, c := range state.Children {
+			if c.ChildID == self {
+				own = append(own, c)
+			}
+		}
+		state.Children = own
 	}
 	httpx.JSON(w, http.StatusOK, state)
 }
 
 func (s *Service) putGuide(w http.ResponseWriter, r *http.Request) {
-	familyID, ok := ownFamilyPath(w, r)
+	familyID, self, selfIsChild, ok := s.guideCaller(w, r)
 	if !ok {
 		return
 	}
@@ -126,6 +173,10 @@ func (s *Service) putGuide(w http.ResponseWriter, r *http.Request) {
 	childID, msg := body.validate()
 	if msg != "" {
 		httpx.Error(w, http.StatusBadRequest, msg)
+		return
+	}
+	if selfIsChild && (body.Subject != "child" || childID != self) {
+		httpx.Status(w, http.StatusForbidden) // a child writes its own entry only
 		return
 	}
 	ctx := r.Context()
@@ -141,16 +192,17 @@ func (s *Service) putGuide(w http.ResponseWriter, r *http.Request) {
 
 	subjectID := childID
 	if body.Subject == "parent" {
-		id, err := s.store.parentIDOfFamily(ctx, familyID)
+		// The calling parent's own entry (a family can have two parents).
+		p, err := s.store.parentByID(ctx, self)
 		if err != nil {
 			httpx.Internal(w, r, err)
 			return
 		}
-		if id == uuid.Nil {
+		if p == nil || p.FamilyID != familyID {
 			httpx.Error(w, http.StatusNotFound, fmt.Sprintf("No parent was found for family '%s'.", familyID))
 			return
 		}
-		subjectID = id
+		subjectID = p.ID
 	} else {
 		c, err := s.store.childByID(ctx, childID)
 		if err != nil {
@@ -171,17 +223,6 @@ func (s *Service) putGuide(w http.ResponseWriter, r *http.Request) {
 
 // ---------------------------------------------------------------- store
 
-// parentIDOfFamily is the family's active parent, or uuid.Nil.
-func (s *store) parentIDOfFamily(ctx context.Context, familyID uuid.UUID) (uuid.UUID, error) {
-	var id uuid.UUID
-	err := s.pool.QueryRow(ctx,
-		`SELECT id FROM parents WHERE family_id = $1 AND NOT is_deleted ORDER BY id LIMIT 1`, familyID).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, nil
-	}
-	return id, err
-}
-
 func (s *store) upsertGuide(ctx context.Context, subject string, subjectID, familyID uuid.UUID, version int, status string) error {
 	_, err := s.pool.Exec(ctx,
 		`INSERT INTO guide_progress (subject, subject_id, family_id, version, status, updated_at)
@@ -193,9 +234,9 @@ func (s *store) upsertGuide(ctx context.Context, subject string, subjectID, fami
 	return err
 }
 
-// guideState lists the entries of the family's active parent and active
-// children only; deactivated (soft-deleted) people are left out.
-func (s *store) guideState(ctx context.Context, familyID uuid.UUID) (guideStateDTO, error) {
+// guideState lists the entry of the given parent (uuid.Nil: none) and of the
+// family's active children; deactivated (soft-deleted) people are left out.
+func (s *store) guideState(ctx context.Context, familyID, parentID uuid.UUID) (guideStateDTO, error) {
 	out := guideStateDTO{Children: []childGuideEntryDTO{}}
 
 	var p guideEntryDTO
@@ -203,8 +244,8 @@ func (s *store) guideState(ctx context.Context, familyID uuid.UUID) (guideStateD
 		`SELECT g.version, g.status, g.updated_at
 		 FROM guide_progress g
 		 JOIN parents p ON p.id = g.subject_id
-		 WHERE g.subject = 'parent' AND p.family_id = $1 AND NOT p.is_deleted
-		 ORDER BY g.updated_at DESC LIMIT 1`, familyID).Scan(&p.Version, &p.Status, &p.UpdatedAt)
+		 WHERE g.subject = 'parent' AND g.subject_id = $2 AND p.family_id = $1 AND NOT p.is_deleted`,
+		familyID, parentID).Scan(&p.Version, &p.Status, &p.UpdatedAt)
 	switch {
 	case err == nil:
 		out.Parent = &p
