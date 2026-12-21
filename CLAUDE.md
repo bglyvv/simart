@@ -1286,10 +1286,8 @@ catalog hash is the same before and after.
 
 **Production:**
 - The database already has migrations 0003–0006.
-- The deployed backend is still the old code, which ignores the new columns.
-- Deploy the backend and the frontend together. Once the backend is
-  deployed, the live frontend's one-tap completion of the water habit gets a
-  409.
+- Deployed with everything up to commit `e9afa11` on 2026-12-21 (see
+  "Deployed 2026-12-21" below).
 
 ## Dynamic XP on habit completion — streak bonus, real ledger, live feedback
 
@@ -3676,6 +3674,25 @@ QuizPlayPage and ExamTakePage. Ranking nicknames truncate.
 
 **Not verified:** Safari, Firefox and real phones, admin pages (no
 password), and a full exam run in the panel.
+
+## Deployed 2026-12-21
+
+At the user's request ("commit and deploy everything"), commit `e9afa11` was
+pushed to `main`, and Render redeployed `simart-gateway` from it. The frontend
+was then deployed to Netlify (`simarttest`) with
+`npx netlify-cli deploy --prod --dir dist --site simarttest`.
+- **What's live:** everything up to now: habits with questions and parts,
+  the 3D guide robot, the screenshot shield, child accounts, schools,
+  «Heç biri», the auth art and the child-only exam panel.
+- **Checked live:**
+  - `/readyz` reports all 8 services ok;
+  - CORS allows the Netlify origin on the new endpoints;
+  - `child/login` answers (401 on bad credentials);
+  - the old add-child POST gives 405;
+  - `/giris` and the exam-panel login load;
+  - the bundle carries the three art files and the lazy schools chunk.
+- **Not checked live:** a real signup or login through the live site (to
+  keep test rows off production), and real email.
 
 ## SİMART LLM — fine-tuned Qwen, data drafted by an open model (in progress)
 
