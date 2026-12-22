@@ -1,1 +1,5 @@
+# The Netlify address of the test site goes through test.simart.az, so the
+# Cloudflare Access login always applies (no effect on other hosts).
+https://simart-test.netlify.app/*  https://test.simart.az/:splat  301!
+
 /*    /index.html   200
