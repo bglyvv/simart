@@ -4112,8 +4112,9 @@ deploys there, then goes to production).
     in the same allowed people.
   - The reusable policy «Test site testers» allows only the listed emails.
     Add testers there (Zero Trust → Access controls → Policies).
-  - `test-api.simart.az` and `simart-test.netlify.app` are not behind the
-    login.
+  - `simart-test.netlify.app` redirects (301) to `test.simart.az`, through a
+    host rule in `frontend/public/_redirects`, so it gets the login too.
+    `test-api.simart.az` is not behind the login.
   - Checked by the user: an email-code login opened the test site.
 - **Old site:** `simarttest.netlify.app` (old Netlify account) still runs the
   last manual deploy; retire it when nothing points there anymore.
