@@ -23,7 +23,6 @@ export function siteHeader(active: PublicPage): string {
   <nav class="nav" aria-label="Əsas menyu">${navLinks(active)}</nav>
   <div class="actions">
     <a class="btn-login" href="/daxil-ol" data-route>Daxil ol</a>
-    <a class="btn-play" href="https://simart-game.netlify.app/" aria-label="Oyun oyna"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.7 3.5a2.3 2.3 0 0 1-3.9 1.1L15 15.5H9l-2.3 2.1a2.3 2.3 0 0 1-3.9-1.1L2.1 13A5 5 0 0 1 7 7Z" fill="currentColor"/><path d="M8 9.5v3M6.5 11h3" stroke="#f7792a" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.5" cy="10.3" r="1.1" fill="#f7792a"/><circle cx="17.6" cy="12.3" r="1.1" fill="#f7792a"/></svg><span>Oyun oyna</span></a>
     <button class="menu-btn" type="button" aria-label="Menyunu aç" aria-expanded="false" aria-controls="mobileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="menu-open" d="M4 7h16M4 12h16M4 17h16"/><path class="menu-close" d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <nav class="mobile-menu" id="mobileMenu" aria-label="Əsas menyu" hidden>${navLinks(active)}</nav>

@@ -35,15 +35,8 @@
 .landing-page .actions{justify-self:end;display:flex;align-items:center;gap:14px}
 .landing-page .btn-login{background:var(--purple);color:#fff;font-weight:800;font-size:15px;padding:10px 25px;border-radius:999px;box-shadow:0 6px 16px rgba(91,42,126,.28);transition:background .2s,transform .2s}
 .landing-page .btn-login:hover{background:var(--purple-2);transform:translateY(-1px)}
-.landing-page .btn-play{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#ffa94d,#f7792a);color:#fff;font-weight:800;font-size:15px;padding:10px 20px;border-radius:999px;box-shadow:0 6px 16px rgba(247,121,42,.32);text-decoration:none;white-space:nowrap;transition:filter .2s,transform .2s}
-.landing-page .btn-play:hover{filter:brightness(1.06);transform:translateY(-1px)}
-.landing-page .btn-play svg{width:20px;height:20px;flex-shrink:0}
 @media (max-width:520px){.landing-page .actions{gap:8px}
-.landing-page .btn-login,.landing-page .btn-play{font-size:14px;padding:9px 14px}
-.landing-page .btn-play{gap:5px}
-.landing-page .btn-login{white-space:nowrap}}
-@media (max-width:440px){.landing-page .btn-play{padding:0;width:40px;height:40px;justify-content:center}
-.landing-page .btn-play span{display:none}}
+.landing-page .btn-login{font-size:14px;padding:9px 14px;white-space:nowrap}}
 .landing-page .journey{position:relative;height:var(--jh,560vh)}
 .landing-page .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate}
 .landing-page .bg{position:absolute;inset:0;z-index:0;

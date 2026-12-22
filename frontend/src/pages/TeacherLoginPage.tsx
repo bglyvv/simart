@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { GraduationCap, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
-import LogoMark from '../components/LogoMark';
+import { HomeLink, HomeLogoLink } from '../components/HomeLink';
 import { AuthError, PasswordToggle } from '../components/AuthLayout';
 import { EASE_OUT } from '../components/ui/motion';
 import Button from '../components/ui/Button';
@@ -45,7 +45,8 @@ export default function TeacherLoginPage() {
     'h-13 w-full rounded-xl border border-white/15 bg-white/8 px-5 text-body text-white outline-none placeholder:text-white/40 transition-[border-color,box-shadow] duration-150 focus:border-purple-400 focus:ring-3 focus:ring-purple-400/25';
 
   return (
-    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-grad-focus px-4 py-12 sm:px-8">
+    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-grad-focus px-4 pt-20 pb-12 sm:px-8">
+      <HomeLink tone="dark" className="absolute top-5 left-4 z-20 sm:left-6" />
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -60,7 +61,7 @@ export default function TeacherLoginPage() {
         className="relative z-10 w-full max-w-md rounded-2xl border border-white/12 bg-white/6 p-6 text-center backdrop-blur-md sm:p-8"
       >
         <div className="mb-6 flex items-center justify-center">
-          <LogoMark height={36} variant="dark" />
+          <HomeLogoLink height={36} variant="dark" />
         </div>
         <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-grad-primary shadow-purple">
           <GraduationCap size={28} className="text-white" />

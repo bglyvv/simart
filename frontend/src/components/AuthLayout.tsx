@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProper
 import { preload } from 'react-dom';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
-import LogoMark from './LogoMark';
+import { HomeLink, HomeLogoLink } from './HomeLink';
 import { EASE_OUT } from './ui/motion';
 import { canvasScale, drawRevealGlow, REVEAL_MS, revealMask } from './authArtReveal';
 import childReadingArt from '../assets/auth/child-reading.webp';
@@ -450,7 +450,7 @@ function ArtPanel({ copy, entrance }: { copy: ArtPanelCopy; entrance: boolean })
           transition={{ duration: 0.2, ease: EASE_OUT }}
           className="self-start"
         >
-          <LogoMark height={36} variant="dark" />
+          <HomeLogoLink height={36} variant="dark" />
         </motion.div>
         <motion.div
           initial={entrance ? { opacity: 0, y: 12 } : false}
@@ -513,9 +513,10 @@ export default function AuthLayout({
             initial={entrance ? { opacity: 0, y: -8 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, ease: EASE_OUT }}
-            className="mx-auto w-full max-w-md"
+            className="mx-auto flex w-full max-w-md items-center justify-between gap-3"
           >
-            <LogoMark height={28} />
+            <HomeLogoLink height={28} />
+            <HomeLink />
           </motion.div>
         </header>
       ) : (
@@ -533,9 +534,12 @@ export default function AuthLayout({
                 initial={entrance ? { opacity: 0, y: -8 } : false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="relative z-10 flex items-center gap-3"
+                className="relative z-10 flex items-center justify-between gap-3"
               >
-                <LogoMark height={36} variant="dark" />
+                <HomeLogoLink height={36} variant="dark" />
+                {/* Below lg the way home sits here; from lg up it's at the
+                    form column's top-left. */}
+                <HomeLink tone="dark" className="lg:hidden" />
               </motion.div>
 
               <motion.div
@@ -574,10 +578,13 @@ export default function AuthLayout({
         // With a kind switch the form is top-aligned from lg up too, so the
         // switch stays under the pointer when the form below it changes
         // height; without one it's centred, as before.
-        className={`flex w-full flex-1 items-start justify-center bg-surface px-6 sm:px-10 ${
-          artPanel ? 'pt-6 pb-8 sm:pt-8 sm:pb-12 lg:pt-[clamp(48px,14vh,160px)]' : 'py-8 sm:py-12 lg:items-center lg:py-12'
+        className={`relative flex w-full flex-1 items-start justify-center bg-surface px-6 sm:px-10 ${
+          artPanel ? 'pt-6 pb-8 sm:pt-8 sm:pb-12 lg:pt-[clamp(88px,14vh,160px)]' : 'py-8 sm:py-12 lg:items-center lg:py-20'
         }`}
       >
+        {/* From lg up: pinned to the column's top-left, out of flow, so the
+            form (and the kind switch) doesn't move. */}
+        {isLg && <HomeLink className="absolute top-6 left-8 xl:left-10" />}
         <div className="w-full max-w-md">{children}</div>
       </section>
     </div>

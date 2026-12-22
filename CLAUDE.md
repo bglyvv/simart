@@ -3807,6 +3807,28 @@ habits.
   - the backend PIN endpoints and `hasPin` in responses are unused;
   - the 5-habit limit isn't locked, so two parallel creates could make 6.
 
+## Home button on auth pages, no «Oyun oyna» (2026-12-22)
+
+User's request: the login page had no way back to the public site, and
+«Oyun oyna» should go from the public site.
+- **`components/HomeLink.tsx`:**
+  - `HomeLink` is an «Ana səhifə» pill (house icon that becomes a back arrow
+    on hover; plain swap under reduced motion);
+  - `HomeLogoLink` makes the bare logo a link to `/`.
+- **Where:** in `AuthLayout` the pill is at the top-left of the form column
+  from `lg` up, and at the right end of the logo row below that. On the
+  admin, partner and teacher logins it is fixed at the top-left.
+- **Public header:** the `btn-play` link to simart-game.netlify.app was
+  removed from `siteHeader()`, along with its CSS.
+- **Verified** by `simart-test` on every auth and staff login page at 375,
+  1024, 1280×600 and 1440×900:
+  - no overlaps, and the kind switch and art reveal are unchanged;
+  - keyboard, hover and clicks;
+  - a logged-in parent stays logged in after going home;
+  - the header on `/`, `/haqqinda` and `/elaqe`.
+- **Note:** the logo and the pill share the name «Ana səhifəyə qayıt». On
+  `/qosul` the error button with the same name goes to the app, not to `/`.
+
 ## Deployed 2026-12-21
 
 At the user's request ("commit and deploy everything"), commit `e9afa11` was
