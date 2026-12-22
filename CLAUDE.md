@@ -3975,6 +3975,11 @@ person).
   - real admin approve and reject (no admin password here);
   - a deactivated teacher's reset;
   - Safari, Firefox and real phones.
+- **Deployed 2026-12-22:** commit `f987664` is on Render (`/readyz` all ok;
+  `/api/admin/partners` gives 401 without a token, partner signup answers
+  400 to an empty body, and the forgot-password kind error lists partner)
+  and on Netlify (the new pages give 200, and the bundle has the new code).
+  No live signup or reset was made.
 - **Known:**
   - When Resend fails, forgot-password answers 500 for a real account but 204
     for an unknown one, which tells someone that an account exists. This was
