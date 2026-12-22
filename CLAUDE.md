@@ -3886,6 +3886,10 @@ approves it.
   - emails on approval or rejection;
   - a notice to the admin when someone signs up;
   - a teacher password reset.
+- **Deployed 2026-12-22:** commit `a41484b` is on Render (`/readyz` all ok;
+  the signup route answers 400 to an empty body, and approve gives 401
+  without a token) and on Netlify (the teacher pages give 200, and the bundle
+  has the new code and art). No live signup was made.
 - **Leftovers:**
   - the `/daxil-ol` link is a 21px touch target;
   - the teacher pages' tab title is «SİMART · Ailə Hesabı»;
