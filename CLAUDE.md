@@ -4036,6 +4036,32 @@ always on.
 - **Not verified:** that Neon actually suspends in production. Watch the
   compute state in the Neon console after about 5 idle minutes.
 
+## Email in production: simart.az domain and Resend (2026-12-22)
+
+User's request: make password-reset email work on the live site.
+
+- **Domain:** `simart.az` (registrar online.az) moved to a new Cloudflare
+  account the user owns (nameservers `gloria`/`terry.ns.cloudflare.com`).
+  Its old Cloudflare account was unknown to the team.
+- **Kept as it was:** the existing Hetzner mailboxes (webmail at
+  `webmail.your-server.de`). `mail.simart.az` A record, MX, the
+  IMAP/POP3/SMTP SRV records, SPF, both DMARC records and the Brevo records
+  were copied over, all «DNS only». Never proxy `mail` or the Brevo records.
+- **Removed:** the old 2023 website's records. `simart.az` and `www` serve
+  nothing for now (user's choice); pointing them at the app later also needs
+  the backend's CORS origins and `FRONTEND_BASE_URL` changed.
+- **Resend:** domain `mail.simart.az`, region Ireland, verified. Its DKIM TXT
+  `resend._domainkey.mail` and CNAMEs `rsend.mail`/`send.mail` (DNS only)
+  are in Cloudflare. Receiving isn't set up.
+- **Render `simart-gateway`:** `RESEND_API_KEY` (a sending-only key named
+  «Simart Render»), `RESEND_FROM_ADDRESS` = `SİMART <noreply@mail.simart.az>`,
+  `FRONTEND_BASE_URL` = `https://simarttest.netlify.app`. If
+  `FRONTEND_BASE_URL` is missing, reset links point at localhost.
+- **Verified live:** a parent reset request from the live site was delivered
+  from `noreply@mail.simart.az`, with a link to the live site, and the user
+  received it. Not checked: the child, teacher and partner kinds live (same
+  sender and code path).
+
 ## Deployed 2026-12-21
 
 At the user's request ("commit and deploy everything"), commit `e9afa11` was
