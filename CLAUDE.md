@@ -4076,7 +4076,7 @@ deploys there, then goes to production).
   - **Production:** project `simart-prod` (renamed from `simart-az`), branch `main`, public. Domains
     `simart.az` (primary) and `www.simart.az` (redirects to it). Also at
     `simart-prod.netlify.app`.
-  - **Test:** project `simart-test`, branch `test`, **private** (needs a
+  - **Test:** project `simart-test`, branch `test`, public since 2026-12-22 (was private; it needed a
     Netlify login to the team). Domain `test.simart.az`; also at
     `simart-test.netlify.app`.
 - **Cloudflare (all DNS only):** `@` CNAME `apex-loadbalancer.netlify.com`,
