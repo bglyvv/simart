@@ -4102,6 +4102,19 @@ deploys there, then goes to production).
 - **Netlify badge:** the user moved the team to the Personal plan on
   2026-12-22, and «Powered by Netlify» was turned off on both projects
   (General → Powered by Netlify badge). Checked: neither site shows it.
+- **Login in front of the test site (2026-12-22):** Cloudflare Zero Trust
+  (free plan, team `green-rice-76c8`) puts an Access login in front of
+  `test.simart.az`.
+  - The `test` DNS record is now «Proxied». Cloudflare's SSL mode is «Full»,
+    so there is no redirect loop with Netlify.
+  - The Access app «test» uses the One-time PIN login: Cloudflare emails a
+    code. The page also shows a «Cloudflare» account button, which only lets
+    in the same allowed people.
+  - The reusable policy «Test site testers» allows only the listed emails.
+    Add testers there (Zero Trust → Access controls → Policies).
+  - `test-api.simart.az` and `simart-test.netlify.app` are not behind the
+    login.
+  - Checked by the user: an email-code login opened the test site.
 - **Old site:** `simarttest.netlify.app` (old Netlify account) still runs the
   last manual deploy; retire it when nothing points there anymore.
 
