@@ -51,6 +51,8 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("POST /api/habits/categories", need(s.createHabitCategory))
 	mux.HandleFunc("POST /api/habits/categories/{categoryId}/tasks", need(s.addCatalogTask))
 	mux.HandleFunc("POST /api/habits/families/{familyId}/tasks", need(s.addFamilyTask))
+	mux.HandleFunc("GET /api/habits/families/{familyId}/tasks", need(s.familyTasks))
+	mux.HandleFunc("DELETE /api/habits/families/{familyId}/tasks/{taskId}", need(s.deleteFamilyTask))
 	mux.HandleFunc("GET /api/habits/tasks/{taskId}", need(s.getCatalogTask))
 	mux.HandleFunc("PUT /api/habits/tasks/{taskId}", need(s.updateCatalogTask))
 	mux.HandleFunc("POST /api/habits/children/{childId}/completions", need(s.completeHabit))

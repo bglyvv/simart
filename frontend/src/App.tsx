@@ -7,7 +7,7 @@ import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 import PanelChooserPage from './pages/PanelChooserPage';
 import AdminMessagesPage from './pages/AdminMessagesPage';
-import { RequireFamily, RequireParentAccount, RequireParentAuth, RequireAdminAuth, RequirePartnerAuth, RequireTeacherAuth, RequireNotFocusLocked, RootRedirect } from './routes/Guards';
+import { RequireFamily, RequireChildAccount, RequireParentAuth, RequireAdminAuth, RequirePartnerAuth, RequireTeacherAuth, RequireNotFocusLocked, RootRedirect } from './routes/Guards';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -15,7 +15,6 @@ import SignupPage from './pages/SignupPage';
 import AddChildPage from './pages/AddChildPage';
 import JoinByCodePage from './pages/JoinByCodePage';
 import FamilySessionSync from './components/FamilySessionSync';
-import FamilyGatePage from './pages/FamilyGatePage';
 import FamilyPage from './pages/FamilyPage';
 import ChildProfilePage from './pages/ChildProfilePage';
 import HomePage from './pages/HomePage';
@@ -82,36 +81,38 @@ export default function App() {
           <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
           <Route path="/qeydiyyat" element={<SignupPage />} />
           <Route path="/usaq-elave-et" element={<AddChildPage />} />
-          <Route path="/aile-qapisi" element={<FamilyGatePage />} />
+          {/* The old family gate / profile picker: every account logs in on its
+              own now, so an old bookmark just enters the app. */}
+          <Route path="/aile-qapisi" element={<RootRedirect />} />
           <Route path="/qosul/:code" element={<JoinByCodePage />} />
 
-          <Route path="/ana-sehife" element={<RequireFamily><HomePage /></RequireFamily>} />
-          <Route path="/ailə-üzvləri" element={<RequireParentAccount><FamilyPage /></RequireParentAccount>} />
-          <Route path="/uşaq-profili/:localId" element={<RequireParentAccount><ChildProfilePage /></RequireParentAccount>} />
-          <Route path="/vərdişlər" element={<RequireFamily><HabitsPage /></RequireFamily>} />
+          <Route path="/ana-sehife" element={<RequireChildAccount><HomePage /></RequireChildAccount>} />
+          <Route path="/ailə-üzvləri" element={<RequireParentAuth><FamilyPage /></RequireParentAuth>} />
+          <Route path="/uşaq-profili/:localId" element={<RequireParentAuth><ChildProfilePage /></RequireParentAuth>} />
+          <Route path="/vərdişlər" element={<RequireChildAccount><HabitsPage /></RequireChildAccount>} />
           <Route
             path="/animasiya"
             element={
-              <RequireFamily>
+              <RequireChildAccount>
                 <RequireNotFocusLocked>
                   <AnimationsPage />
                 </RequireNotFocusLocked>
-              </RequireFamily>
+              </RequireChildAccount>
             }
           />
-          <Route path="/focus-mode" element={<RequireFamily><FocusModePage /></RequireFamily>} />
+          <Route path="/focus-mode" element={<RequireChildAccount><FocusModePage /></RequireChildAccount>} />
           <Route path="/sosial" element={<RequireFamily><SocialPage /></RequireFamily>} />
-          <Route path="/liqalar" element={<RequireFamily><LeaguesPage /></RequireFamily>} />
-          <Route path="/məqsədlər" element={<RequireFamily><GoalsPage /></RequireFamily>} />
-          <Route path="/oyunlar" element={<RequireFamily><GamesPage /></RequireFamily>} />
-          <Route path="/cüzdan" element={WALLET_ENABLED ? <RequireFamily><WalletPage /></RequireFamily> : <Navigate to="/ana-sehife" replace />} />
-          <Route path="/imtahanlar" element={<RequireFamily><ExamsPage /></RequireFamily>} />
-          <Route path="/dersler" element={<RequireFamily><LessonsPage /></RequireFamily>} />
-          <Route path="/ders/:lessonId" element={<RequireFamily><LessonRoomPage /></RequireFamily>} />
-          <Route path="/mesajlar" element={<RequireFamily><MessagesPage /></RequireFamily>} />
+          <Route path="/liqalar" element={<RequireChildAccount><LeaguesPage /></RequireChildAccount>} />
+          <Route path="/məqsədlər" element={<RequireChildAccount><GoalsPage /></RequireChildAccount>} />
+          <Route path="/oyunlar" element={<RequireChildAccount><GamesPage /></RequireChildAccount>} />
+          <Route path="/cüzdan" element={WALLET_ENABLED ? <RequireChildAccount><WalletPage /></RequireChildAccount> : <Navigate to="/ana-sehife" replace />} />
+          <Route path="/imtahanlar" element={<RequireChildAccount><ExamsPage /></RequireChildAccount>} />
+          <Route path="/dersler" element={<RequireChildAccount><LessonsPage /></RequireChildAccount>} />
+          <Route path="/ders/:lessonId" element={<RequireChildAccount><LessonRoomPage /></RequireChildAccount>} />
+          <Route path="/mesajlar" element={<RequireChildAccount><MessagesPage /></RequireChildAccount>} />
           <Route path="/usaq-mesajlari" element={<RequireParentAuth><ParentMessagesPage /></RequireParentAuth>} />
-          <Route path="/imtahanlar/:assignmentId" element={<RequireFamily><ExamTakePage /></RequireFamily>} />
-          <Route path="/bildirişlər" element={<RequireFamily><NotificationsPage /></RequireFamily>} />
+          <Route path="/imtahanlar/:assignmentId" element={<RequireChildAccount><ExamTakePage /></RequireChildAccount>} />
+          <Route path="/bildirişlər" element={<RequireChildAccount><NotificationsPage /></RequireChildAccount>} />
 
           <Route path="/analitika" element={<RequireParentAuth><ParentDashboardPage /></RequireParentAuth>} />
           <Route path="/tənzimləmələr" element={<RequireFamily><SettingsPage /></RequireFamily>} />

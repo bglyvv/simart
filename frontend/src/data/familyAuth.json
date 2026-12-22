@@ -181,8 +181,6 @@
   },
   "securityNote": "Şifrəniz təhlükəsiz şəkildə saxlanılır.",
   "securityNoteChild": "Şifrən təhlükəsiz şəkildə saxlanılır.",
-  "securityNoteWithPin": "Şifrəniz və PIN-iniz təhlükəsiz şəkildə saxlanılır.",
-  "securityNoteWithPinChild": "Şifrən və PIN-in təhlükəsiz şəkildə saxlanılır.",
   "linkChild": {
     "eyebrow": "Ailə Profili",
     "title": "Uşağınızı ailənizə qoşun.",

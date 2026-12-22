@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"simart/internal/platform/auth"
+	"simart/internal/platform/password"
 )
 
 func TestInviteCodes(t *testing.T) {
@@ -94,6 +95,8 @@ func TestChildSignupValidate(t *testing.T) {
 		{"blank password", func(b *childSignupBody) { b.Password = "      " }, msgPasswordShort},
 		{"3-digit pin", func(b *childSignupBody) { b.Pin = "123" }, msgPinInvalid},
 		{"letters in pin", func(b *childSignupBody) { b.Pin = "12a4" }, msgPinInvalid},
+		{"no pin is fine", func(b *childSignupBody) { b.Pin = "" }, ""},
+		{"blank pin is invalid", func(b *childSignupBody) { b.Pin = "    " }, msgPinInvalid},
 		{"no avatar is fine", func(b *childSignupBody) { b.AvatarEmoji = "" }, ""},
 		{"blank avatar is fine", func(b *childSignupBody) { b.AvatarEmoji = "  " }, ""},
 		{"bad gender", func(b *childSignupBody) { b.Gender = "x" }, msgGenderInvalid},
@@ -188,5 +191,20 @@ func TestAccountRoutes(t *testing.T) {
 	// Another account still gets through (until the per-IP limit).
 	if rec := do("POST", "/api/identity/link", kid, `{"code":"bad"}`); rec.Code != http.StatusBadRequest {
 		t.Errorf("other account: got %d", rec.Code)
+	}
+}
+
+func TestOptionalPin(t *testing.T) {
+	for pin, want := range map[string]bool{"": true, "1234": true, "0000": true, "123": false, "12345": false, "12a4": false, " ": false} {
+		if got := validOptionalPin(pin); got != want {
+			t.Errorf("validOptionalPin(%q) = %v, want %v", pin, got, want)
+		}
+	}
+	if h, err := optionalPinHash(""); err != nil || h != nil {
+		t.Fatalf(`optionalPinHash("") = %v, %v; want nil, nil`, h, err)
+	}
+	h, err := optionalPinHash("1234")
+	if err != nil || h == nil || !password.Verify(*h, "1234") || password.Verify(*h, "4321") {
+		t.Fatalf(`optionalPinHash("1234") did not give a verifying hash (err %v)`, err)
 	}
 }

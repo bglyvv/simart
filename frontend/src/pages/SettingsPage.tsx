@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { LogOut, Trash2, KeyRound, Check, X, Wallet, Lock, Unlock, Palette, UserCog, Clock, Users, Unlink } from 'lucide-react';
+import { LogOut, Trash2, Check, X, Wallet, Palette, UserCog, Clock, Users, Unlink } from 'lucide-react';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton } from '../components/Topbar';
 import Card from '../components/ui/Card';
@@ -11,7 +11,7 @@ import Input from '../components/ui/Input';
 import Switch from '../components/ui/Switch';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ErrorState from '../components/ui/ErrorState';
-import { useAppStore, useActiveChild, useFamilySession, useLinkContext, type ChildProfile } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession, useLinkContext, type ChildProfile, useIsParentSession } from '../store/useAppStore';
 import Badge from '../components/ui/Badge';
 import InviteCard from '../components/InviteCard';
 import SchoolField from '../components/SchoolField';
@@ -26,6 +26,7 @@ import {
 import { grantAllowance } from '../lib/walletService';
 import { WALLET_ENABLED } from '../lib/features';
 import ClassesCard from '../components/exam/ClassesCard';
+import FamilyHabitsCard from '../components/habits/FamilyHabitsCard';
 import {
   requestProfileChange,
   fetchPendingProfileChangeRequest,
@@ -48,61 +49,20 @@ const AVATAR_OPTIONS = familyAuthData.addChild.form.avatarOptions;
 export default function SettingsPage() {
   const openMenu = useOpenMobileMenu();
   const navigate = useNavigate();
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  const isParent = useIsParentSession();
   const parent = useAppStore((s) => s.parent);
   const child = useActiveChild();
   const backendChildren = useAppStore((s) => s.children).filter((c) => !!c.childId);
-  const changePinAsync = useAppStore((s) => s.changePinAsync);
-  const logoutParent = useAppStore((s) => s.logoutParent);
   const resetAll = useAppStore((s) => s.resetAll);
 
-  const [currentPin, setCurrentPin] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [changingPin, setChangingPin] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
 
-  // Backend-verified now (useAppStore.changePinAsync) — the current PIN is
-  // always re-checked (server-side for a backend-synced family, locally
-  // otherwise) before anything changes; the current value is never shown
-  // anywhere in this UI, only ever typed in to prove it's known.
-  async function savePin() {
-    if (!/^\d{4}$/.test(currentPin)) {
-      toast.error('Cari PIN 4 rəqəmdən ibarət olmalıdır.');
-      return;
-    }
-    if (!/^\d{4}$/.test(newPin)) {
-      toast.error('Yeni PIN 4 rəqəmdən ibarət olmalıdır.');
-      return;
-    }
-    if (newPin !== confirmPin) {
-      toast.error('Yeni PIN təsdiqi uyğun gəlmir.');
-      return;
-    }
-    setChangingPin(true);
-    try {
-      await changePinAsync(currentPin, newPin);
-      toast.success('PIN yeniləndi.');
-      setCurrentPin('');
-      setNewPin('');
-      setConfirmPin('');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '';
-      toast.error(
-        message.includes('Incorrect current PIN')
-          ? 'Cari PIN yanlışdır.'
-          : message.includes('4 digits')
-            ? 'Yeni PIN 4 rəqəmdən ibarət olmalıdır.'
-            : 'PIN yenilənə bilmədi.',
-      );
-    } finally {
-      setChangingPin(false);
-    }
-  }
-
-  function handleLogout() {
-    logoutParent();
-    navigate('/aile-qapisi');
+  // Leave first, then clear: clearing while still here would let the route
+  // guard redirect to plain /giris before this navigate runs.
+  function signOut() {
+    navigate('/giris', { replace: true });
+    resetAll();
   }
 
   function handleReset() {
@@ -113,11 +73,11 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
-      <Topbar title="Tənzimləmələr" subtitle="Hesab və təhlükəsizlik" onMenuClick={openMenu} actions={<AvatarButton />} />
+      <Topbar title="Tənzimləmələr" subtitle={isParent ? 'Hesab, uşaqlar və çıxış' : 'Profil, valideynlər və çıxış'} onMenuClick={openMenu} actions={<AvatarButton />} />
 
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto flex max-w-2xl flex-col gap-10">
-          {authedAsParent ? (
+          {isParent ? (
             <>
               <SettingsSection title="Hesab">
                 <Card padding="lg">
@@ -151,40 +111,36 @@ export default function SettingsPage() {
                     <ClassesCard childOptions={backendChildren} token={parent.token} />
                   )}
 
-                  {backendChildren.length > 0 && (
-                    <div data-tour="settings-child-pins">
-                      <ChildPinsCard childOptions={backendChildren} />
-                    </div>
+                  {parent?.familyId && backendChildren.length > 0 && (
+                    <FamilyHabitsCard
+                      familyId={parent.familyId}
+                      token={parent.token}
+                      activeChildId={(child?.childId ? child : backendChildren[0]).childId!}
+                    />
                   )}
+
                 </SettingsSection>
               )}
 
-              <SettingsSection title="Təhlükəsizlik">
-                <Card padding="lg" data-tour="settings-master-pin">
-                  <CardTitle>Master PIN</CardTitle>
-                  <p className="mb-4 mt-1 text-body-sm text-text-500">
-                    Valideyn Keçid Qapısı üçün PIN-i dəyişin. Dəyişiklik üçün cari PIN-i bilmək tələb olunur.
-                  </p>
-                  <div className="flex flex-col gap-3">
-                    <PinInput value={currentPin} onChange={setCurrentPin} placeholder="Cari PIN" autoComplete="off" />
-                    <PinInput value={newPin} onChange={setNewPin} placeholder="Yeni PIN" />
-                    <PinInput value={confirmPin} onChange={setConfirmPin} placeholder="Yeni PIN-i təsdiqlə" />
-                    <Button variant="primary" size="sm" onClick={savePin} loading={changingPin}>
-                      <KeyRound size={15} /> Yadda Saxla
-                    </Button>
-                  </div>
-                </Card>
-
+              <SettingsSection title="Çıxış və sıfırlama">
                 <Card padding="lg" className="flex flex-col gap-3">
-                  <CardTitle>Çıxış və sıfırlama</CardTitle>
-                  <Button variant="outline" full onClick={handleLogout}>
-                    <LogOut size={16} /> Valideyn Panelindən Çıx
+                  <Button variant="outline" full onClick={() => setConfirmSignOut(true)}>
+                    <LogOut size={16} /> Çıxış
                   </Button>
                   <Button variant="danger" full onClick={() => setConfirmReset(true)}>
                     <Trash2 size={16} /> Bütün Məlumatları Sıfırla
                   </Button>
                 </Card>
               </SettingsSection>
+
+              <ConfirmDialog
+                open={confirmSignOut}
+                onClose={() => setConfirmSignOut(false)}
+                onConfirm={signOut}
+                title="Hesabdan çıxılsın?"
+                text="Yenidən daxil olmaq üçün e-poçtunuz və şifrəniz lazım olacaq."
+                confirmLabel="Çıx"
+              />
 
               <ConfirmDialog
                 open={confirmReset}
@@ -206,7 +162,7 @@ export default function SettingsPage() {
 }
 
 /** A group of related cards under one small heading ("Hesab", "Uşaqlar",
- *  "Təhlükəsizlik"): gap-6 between its cards, gap-10 between groups. */
+ *  "Çıxış və sıfırlama"): gap-6 between its cards, gap-10 between groups. */
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-6" aria-label={title}>
@@ -223,37 +179,6 @@ function CardTitle({ children, icon }: { children: ReactNode; icon?: ReactNode }
       {icon}
       {children}
     </h3>
-  );
-}
-
-/** A 4-digit PIN field: digits only, numeric keypad, no autofill of an old
- *  PIN (`new-password` for a PIN being set, `off` for the current one). */
-function PinInput({
-  value,
-  onChange,
-  placeholder,
-  size = 'md',
-  autoComplete = 'new-password',
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-  size?: 'sm' | 'md';
-  autoComplete?: string;
-}) {
-  return (
-    <Input
-      variant="bold"
-      size={size}
-      value={value}
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))}
-      type="password"
-      inputMode="numeric"
-      pattern="[0-9]*"
-      autoComplete={autoComplete}
-      placeholder={placeholder}
-      aria-label={placeholder}
-    />
   );
 }
 
@@ -540,124 +465,6 @@ function FamilyMembersCard({ familyId, token }: { familyId: string; token: strin
   );
 }
 
-/** Parent-only: lets a parent set (or clear) each of their backend-synced
- * children's own, optional PIN (see Child.PinHash's doc comment in the
- * backend) — gates one sibling opening another's account from the family
- * gate or the sidebar ChildSwitcher. Never shows the PIN itself once set,
- * same "write-only, never read back" posture the Master PIN card already
- * has above. */
-function ChildPinsCard({ childOptions }: { childOptions: ChildProfile[] }) {
-  const setChildPinAsync = useAppStore((s) => s.setChildPinAsync);
-  const [editingLocalId, setEditingLocalId] = useState<string | null>(null);
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [busyLocalId, setBusyLocalId] = useState<string | null>(null);
-
-  function startEditing(localId: string) {
-    setEditingLocalId(localId);
-    setNewPin('');
-    setConfirmPin('');
-  }
-
-  async function save(child: ChildProfile) {
-    if (!/^\d{4}$/.test(newPin)) {
-      toast.error('PIN 4 rəqəmdən ibarət olmalıdır.');
-      return;
-    }
-    if (newPin !== confirmPin) {
-      toast.error('PIN təsdiqi uyğun gəlmir.');
-      return;
-    }
-    if (!child.childId) return;
-    setBusyLocalId(child.localId);
-    try {
-      await setChildPinAsync(child.childId, newPin);
-      toast.success(`${child.name} üçün PIN quruldu.`);
-      setEditingLocalId(null);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'PIN quraşdırıla bilmədi.');
-    } finally {
-      setBusyLocalId(null);
-    }
-  }
-
-  async function clear(child: ChildProfile) {
-    if (!child.childId) return;
-    setBusyLocalId(child.localId);
-    try {
-      await setChildPinAsync(child.childId, null);
-      toast.success(`${child.name} üçün PIN silindi.`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'PIN silinə bilmədi.');
-    } finally {
-      setBusyLocalId(null);
-    }
-  }
-
-  return (
-    <Card padding="lg">
-      <CardTitle>Uşaq PIN-ləri</CardTitle>
-      <p className="mb-4 mt-1 text-body-sm text-text-500">
-        Hər uşağa öz PIN-ini təyin edin — qardaş-bacılar bir-birinin profilinə PIN olmadan keçə bilməyəcək.
-      </p>
-      <div className="flex flex-col gap-2">
-        {childOptions.map((c) => (
-          <div key={c.localId} className="rounded-xl bg-surface-alt px-4 py-3">
-            <div className="flex items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-base">
-                <AvatarGlyph emoji={c.avatar} name={c.name} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body-sm font-bold text-text-900">{c.name}</p>
-                <p className="flex items-center gap-1 text-caption text-text-500">
-                  {c.hasPin ? <><Lock size={12} aria-hidden /> PIN qoyulub</> : <><Unlock size={12} aria-hidden /> PIN yoxdur</>}
-                </p>
-              </div>
-              {editingLocalId !== c.localId && (
-                <div className="flex shrink-0 gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busyLocalId === c.localId}
-                    onClick={() => startEditing(c.localId)}
-                  >
-                    {c.hasPin ? 'Dəyiş' : 'Təyin et'}
-                  </Button>
-                  {c.hasPin && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={busyLocalId === c.localId}
-                      onClick={() => clear(c)}
-                    >
-                      Sil
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {editingLocalId === c.localId && (
-              <div className="mt-3 flex flex-col gap-2">
-                <PinInput size="sm" value={newPin} onChange={setNewPin} placeholder="Yeni PIN" />
-                <PinInput size="sm" value={confirmPin} onChange={setConfirmPin} placeholder="Yeni PIN-i təsdiqlə" />
-                <div className="flex gap-2">
-                  <Button size="sm" variant="success" loading={busyLocalId === c.localId} onClick={() => save(c)}>
-                    Yadda Saxla
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setEditingLocalId(null)}>
-                    Ləğv et
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 /** Parent-only: the review queue for a child's own "I want a different
  * name/avatar" request (see ChildSettingsView's ProfileEditSection below) —
  * same approve/reject shape RewardApprovalsCard already uses for reward
@@ -778,17 +585,12 @@ function ChildSettingsView() {
   const resetAll = useAppStore((s) => s.resetAll);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
-  // A child account signs out of this device; a child profile in a parent's
-  // session goes back to the family gate (the parent stays signed in).
+  // Only child accounts see this view (a parent session gets the parent
+  // settings). Leave first: clearing the session while still here would let
+  // the route guard redirect to plain /giris before this navigate runs.
   function handleLogout() {
-    if (childAccount) {
-      // Leave first: clearing the session while still here would let the
-      // route guard redirect to plain /giris before this navigate runs.
-      navigate('/giris?kind=child', { replace: true });
-      resetAll();
-    } else {
-      navigate('/aile-qapisi');
-    }
+    navigate('/giris?kind=child', { replace: true });
+    resetAll();
   }
 
   if (!child) return null;
@@ -809,17 +611,13 @@ function ChildSettingsView() {
         />
       )}
 
-      {child.childId && (
-        <ChildOwnPinSection childId={child.childId} hasPin={!!child.hasPin} needsCurrent={!!childAccount && !!child.hasPin} />
-      )}
-
       <ThemeSection />
 
       <Card padding="lg" className="flex flex-col gap-3">
         <CardTitle>Hesab</CardTitle>
         {childAccount && <Row label="E-poçt" value={childAccount.email} />}
-        <Button variant="outline" full onClick={() => (childAccount ? setConfirmLogout(true) : handleLogout())}>
-          <LogOut size={16} /> {childAccount ? 'Hesabdan çıx' : 'Çıxış'}
+        <Button variant="outline" full onClick={() => setConfirmLogout(true)}>
+          <LogOut size={16} /> Hesabdan çıx
         </Button>
       </Card>
 
@@ -1048,72 +846,6 @@ function ProfileEditSection({
           </Button>
         </form>
       )}
-    </Card>
-  );
-}
-
-/** A child changing their own PIN directly — no parent approval, and no
- * "current PIN" step either (SetChildPinCommand doesn't ask for one; the
- * bearer token this session already holds is proof enough it's a
- * legitimate member of the family). Mirrors ChildPinsCard's form, just
- * self-service instead of parent-administered. */
-function ChildOwnPinSection({ childId, hasPin, needsCurrent = false }: { childId: string; hasPin: boolean; needsCurrent?: boolean }) {
-  const setChildPinAsync = useAppStore((s) => s.setChildPinAsync);
-  const [currentPin, setCurrentPin] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [saving, setSaving] = useState(false);
-  // A child account with no parent linked is alone in its family: no
-  // siblings to keep out, so the hint doesn't mention them.
-  const alone = useAppStore((s) => !!s.childAccount && !s.childAccount.linked);
-
-  async function save() {
-    if (!/^\d{4}$/.test(newPin)) {
-      toast.error('PIN 4 rəqəmdən ibarət olmalıdır.');
-      return;
-    }
-    if (newPin !== confirmPin) {
-      toast.error('PIN təsdiqi uyğun gəlmir.');
-      return;
-    }
-    if (needsCurrent && !/^\d{4}$/.test(currentPin)) {
-      toast.error('Hazırkı PIN-i daxil et.');
-      return;
-    }
-    setSaving(true);
-    try {
-      await setChildPinAsync(childId, newPin, needsCurrent ? currentPin : undefined);
-      toast.success('PIN yeniləndi.');
-      setCurrentPin('');
-      setNewPin('');
-      setConfirmPin('');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'PIN yenilənə bilmədi.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Card padding="lg">
-      <CardTitle icon={<KeyRound size={18} aria-hidden />}>Mənim PIN-im</CardTitle>
-      <p className="mb-4 mt-1 text-body-sm text-text-500">
-        {alone
-          ? hasPin
-            ? 'Profilini başqalarından qorumaq üçün PIN-i dəyiş.'
-            : 'Profilini başqalarından qorumaq üçün PIN qoy.'
-          : hasPin
-            ? 'Bacı-qardaşlarının sənin profilinə keçməsinin qarşısını alan PIN-i dəyiş.'
-            : 'Bacı-qardaşlarının sənin profilinə keçməsinin qarşısını almaq üçün bir PIN qoy.'}
-      </p>
-      <div className="flex flex-col gap-3">
-        {needsCurrent && <PinInput value={currentPin} onChange={setCurrentPin} placeholder="Hazırkı PIN" autoComplete="off" />}
-        <PinInput value={newPin} onChange={setNewPin} placeholder="Yeni PIN" />
-        <PinInput value={confirmPin} onChange={setConfirmPin} placeholder="Yeni PIN-i təsdiqlə" />
-        <Button variant="primary" size="sm" onClick={save} loading={saving}>
-          <KeyRound size={15} /> Yadda Saxla
-        </Button>
-      </div>
     </Card>
   );
 }

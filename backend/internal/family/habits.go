@@ -226,7 +226,7 @@ func (s *Service) createHabitCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "key is required.")
 		return
 	case strings.TrimSpace(body.Title) == "":
-		httpx.Error(w, http.StatusBadRequest, "title is required.")
+		httpx.Error(w, http.StatusBadRequest, "Vərdişin başlığı tələb olunur.")
 		return
 	case strings.TrimSpace(body.Icon) == "":
 		httpx.Error(w, http.StatusBadRequest, "icon is required.")
@@ -331,16 +331,16 @@ func (s *Service) addFamilyTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(in.Title) == "" {
-		httpx.Error(w, http.StatusBadRequest, "title is required.")
+		httpx.Error(w, http.StatusBadRequest, "Vərdişin başlığı tələb olunur.")
 		return
 	}
 	if in.XPValue <= 0 {
-		httpx.Error(w, http.StatusBadRequest, "xpValue must be a positive number.")
+		httpx.Error(w, http.StatusBadRequest, "XP müsbət ədəd olmalıdır.")
 		return
 	}
 	if in.XPValue > maxFamilyTaskXP {
 		httpx.Error(w, http.StatusBadRequest,
-			fmt.Sprintf("XP value %d exceeds the maximum of %d for a family-created habit.", in.XPValue, maxFamilyTaskXP))
+			fmt.Sprintf("Ailənin vərdişi ən çox %d XP ola bilər.", maxFamilyTaskXP))
 		return
 	}
 	ctx := r.Context()
@@ -348,7 +348,7 @@ func (s *Service) addFamilyTask(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w, r, err)
 		return
 	} else if !exists {
-		httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Habit category '%s' was not found.", in.CategoryID))
+		httpx.Error(w, http.StatusNotFound, "Kateqoriya tapılmadı.")
 		return
 	}
 	var count int
@@ -359,11 +359,11 @@ func (s *Service) addFamilyTask(w http.ResponseWriter, r *http.Request) {
 	}
 	if count >= maxFamilyTasks {
 		httpx.Error(w, http.StatusConflict,
-			fmt.Sprintf("Family '%s' already has the maximum of %d custom habits.", familyID, maxFamilyTasks))
+			fmt.Sprintf("Ailə ən çox %d fərdi vərdiş yarada bilər.", maxFamilyTasks))
 		return
 	}
 	if len(in.ChildIDs) == 0 {
-		httpx.Error(w, http.StatusBadRequest, "At least one child must be selected.")
+		httpx.Error(w, http.StatusBadRequest, "Ən azı bir uşaq seçilməlidir.")
 		return
 	}
 	for _, id := range in.ChildIDs {
@@ -451,7 +451,7 @@ func (s *Service) completeHabit(w http.ResponseWriter, r *http.Request) {
 	}
 	if st.task == nil {
 		tx.rollback(ctx)
-		taskNotFound(w, body.TaskID)
+		taskNotFound(w)
 		return
 	}
 	if st.task.TargetCount > 1 {
@@ -474,7 +474,8 @@ func (s *Service) completeHabit(w http.ResponseWriter, r *http.Request) {
 }
 
 // uncompleteHabit removes the completion, the XP it paid and the day's
-// partial progress, in one round trip. Idempotent.
+// partial progress, in one round trip. Idempotent for a live task; an unknown
+// or deleted task is 404 and nothing changes (its paid XP is kept).
 func (s *Service) uncompleteHabit(w http.ResponseWriter, r *http.Request) {
 	childID, caller, ok := childPath(w, r)
 	if !ok {
@@ -495,7 +496,7 @@ func (s *Service) uncompleteHabit(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := writeCtx(r)
 	defer cancel()
-	family, err := s.uncompleteLocked(ctx, childID, caller, taskID, logDate)
+	family, taskExists, err := s.uncompleteLocked(ctx, childID, caller, taskID, logDate)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
@@ -503,10 +504,15 @@ func (s *Service) uncompleteHabit(w http.ResponseWriter, r *http.Request) {
 	if !ownerOK(w, childID, family, caller) {
 		return
 	}
+	if !taskExists {
+		taskNotFound(w)
+		return
+	}
 	httpx.NoContent(w)
 }
 
-// habitCompletions: one query, the ownership check included.
+// habitCompletions: one query, the ownership check included. Completions of a
+// deleted task are left out (they stay in the table, and their XP stays paid).
 func (s *Service) habitCompletions(w http.ResponseWriter, r *http.Request) {
 	childID, caller, ok := childPath(w, r)
 	if !ok {
@@ -521,6 +527,7 @@ func (s *Service) habitCompletions(w http.ResponseWriter, r *http.Request) {
 		        (SELECT x.amount FROM xp_transactions x WHERE x.source_type = $3 AND x.source_id = hc.id LIMIT 1)
 		 FROM children c
 		 LEFT JOIN habit_completions hc ON hc.child_id = c.id AND hc.log_date = $2
+		      AND NOT EXISTS (SELECT 1 FROM habit_tasks t WHERE t.id = hc.task_id AND t.is_deleted)
 		 WHERE c.id = $1 AND NOT c.is_deleted`, childID, logDate.Time, sourceHabit)
 	if err != nil {
 		httpx.Internal(w, r, err)

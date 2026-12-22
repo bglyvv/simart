@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { useAppStore, useActiveChild, useFamilySession, getFamilySession, type FamilySession } from '../../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession, getFamilySession, type FamilySession, useIsParentSession } from '../../store/useAppStore';
 import { fetchMe } from '../../lib/identityService';
 import { useUiStore } from '../../store/useUiStore';
 import { useGuideStore, type GuideTourId } from '../../store/useGuideStore';
@@ -249,14 +249,14 @@ export default function GuideTour() {
   const path = decodePath(location.pathname);
   const session = useFamilySession();
   const child = useActiveChild();
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  const isParent = useIsParentSession();
   const multiChild = useAppStore((s) => s.children.length > 1);
   const { tour, index, direction, start, goTo, stop } = useGuideStore();
   const mobile = useIsMobile();
   const { vw, vh } = useViewport();
   const reduceMotion = useReducedMotion();
 
-  const mode: GuideTourId = authedAsParent ? 'parent' : 'child';
+  const mode: GuideTourId = isParent ? 'parent' : 'child';
   const familyId = session?.familyId || null;
   const token = session?.token || null;
   const backendFamily = !!(familyId && token);
@@ -338,7 +338,7 @@ export default function GuideTour() {
     if (tour || !subjectKey || storedVersion === undefined) return;
     if (!canAutoStart(mode, path) || storedVersion >= TOURS[mode].version) return;
     if (autoTried.current.has(subjectKey)) return;
-    // Give the page a moment, and never start over a PIN pad, a dialog or the menu.
+    // Give the page a moment, and never start over a dialog or the menu.
     const timer = setInterval(() => {
       if (document.querySelector('[aria-modal="true"]') || useUiStore.getState().mobileMenuOpen) return;
       clearInterval(timer);

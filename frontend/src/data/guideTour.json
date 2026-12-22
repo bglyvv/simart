@@ -114,7 +114,7 @@
     ]
   },
   "parent": {
-    "version": 1,
+    "version": 2,
     "steps": [
       {
         "id": "welcome",
@@ -139,42 +139,33 @@
         "pose": "point",
         "route": "/analitika",
         "target": "child-switcher",
-        "mobileTarget": "bottomnav-more",
+        "mobileTarget": "analytics-child-switcher",
         "requires": "multiChild",
         "placement": "right",
         "title": "Uşaq seçimi",
         "text": "Bir neçə uşağınız var. Hansı uşağın məlumatlarına baxdığınızı menyudan seçin."
       },
       {
-        "id": "custom-habits",
-        "pose": "explain",
-        "route": "/vərdişlər",
-        "target": "habits-new",
+        "id": "children-settings",
+        "pose": "point",
+        "route": "/tənzimləmələr",
+        "target": "settings-family",
         "requires": "backend",
         "skipIfMissing": true,
         "placement": "bottom",
-        "title": "Öz vərdişləriniz",
-        "text": "Ailəniz üçün 5-ə qədər fərdi vərdiş əlavə edin (hər biri 10 XP-yə qədər)."
+        "title": "Uşaqlar bölməsi",
+        "text": "Ailə üzvləri, uşaqları bağlamaq üçün kod, mükafat təsdiqləri, profil sorğuları və siniflər buradadır."
       },
       {
-        "id": "child-pins",
-        "pose": "point",
+        "id": "custom-habits",
+        "pose": "explain",
         "route": "/tənzimləmələr",
-        "target": "settings-child-pins",
+        "target": "habits-new",
         "requires": "backend",
         "skipIfMissing": true,
         "placement": "top",
-        "title": "Uşaq PIN-ləri",
-        "text": "Hər uşağın öz PIN-ini buradan qoyun. Bu bölmədə mükafat təsdiqləri, profil sorğuları və siniflər də görünür."
-      },
-      {
-        "id": "master-pin",
-        "pose": "point",
-        "route": "/tənzimləmələr",
-        "target": "settings-master-pin",
-        "placement": "top",
-        "title": "Master PIN",
-        "text": "Valideyn panelinin PIN-ini buradan dəyişin. Uşaqlar bu PIN olmadan panelə girə bilməz."
+        "title": "Öz vərdişləriniz",
+        "text": "Ailəniz üçün 5-ə qədər fərdi vərdiş əlavə edin (hər biri 10 XP-yə qədər) və lazım olmayanları silin."
       },
       {
         "id": "family",

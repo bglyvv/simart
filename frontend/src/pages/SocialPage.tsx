@@ -17,7 +17,7 @@ import ThemeArt from '../components/illustrations/ThemeArt';
 import ThemeAvatar from '../components/illustrations/ThemeAvatar';
 import AddParentCard from '../components/AddParentCard';
 import { useIsIllustratedTheme } from '../lib/useActiveTheme';
-import { useAppStore, useActiveChild, EMPTY_RECORD, useFamilySession } from '../store/useAppStore';
+import { useAppStore, useActiveChild, EMPTY_RECORD, useFamilySession, useIsParentSession } from '../store/useAppStore';
 import {
   fetchPosts,
   createPost,
@@ -64,11 +64,9 @@ export default function SocialPage() {
   const toggleLike = useAppStore((s) => s.toggleLike);
   const useBackend = !!(session?.familyId && child?.childId);
   const allChildren = useAppStore((s) => s.children);
-  // Approving is a parent action — Sosial itself isn't PIN-gated (a child
-  // browses it every day), so the real "Təsdiqlə" control only ever renders
-  // once the parent has unlocked the dashboard this session, same session
-  // flag HabitsPage's create-habit card and Liqalar's redeem lock both use.
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  // Sosial serves both account kinds: a child browses and posts, a parent
+  // session moderates (the "Təsdiqlə" control, filters, stats).
+  const isParent = useIsParentSession();
   // Only this family's own children's posts can actually be approved here —
   // the backend enforces this too (SocialChildOwnership), this just avoids
   // showing a "Təsdiqlə" action that would 403 on click for someone else's post.
@@ -229,14 +227,11 @@ export default function SocialPage() {
             </Card>
           )}
 
-          <div className={`grid gap-6 ${authedAsParent ? 'lg:grid-cols-[1fr_320px]' : ''}`}>
+          <div className={`grid gap-6 ${isParent ? 'lg:grid-cols-[1fr_320px]' : ''}`}>
           <div className="flex min-w-0 flex-col gap-6">
-            {/* Posting is the child's own action — a parent who has unlocked
-                the dashboard this session shouldn't be able to compose a post
-                "as" whichever child happens to be active, same reasoning as
-                HabitsPage's create-habit card and Sosial's own approve action
-                going the other way. */}
-            {useBackend && !authedAsParent && (
+            {/* Posting is the child's own action: a parent session never
+                composes a post "as" whichever child is selected. */}
+            {useBackend && !isParent && (
               <Card padding="lg" data-tour="social-actions">
                 {!composing ? (
                   <Button variant="secondary" size="sm" onClick={() => setComposing(true)}>
@@ -292,7 +287,7 @@ export default function SocialPage() {
             {useBackend && posts === null && !loadError && <LoadingState inline />}
             {useBackend && loadError && <ErrorState inline message="Sosial lenta yüklənmədi." />}
 
-            {useBackend && authedAsParent && posts !== null && (
+            {useBackend && isParent && posts !== null && (
               <div className="flex gap-2">
                 {(Object.keys(STATUS_FILTER_LABEL) as StatusFilter[]).map((f) => (
                   <button
@@ -315,7 +310,7 @@ export default function SocialPage() {
                   <PostCard
                     key={post.id}
                     post={post}
-                    canApprove={authedAsParent && ownChildIds.has(post.childId)}
+                    canApprove={isParent && ownChildIds.has(post.childId)}
                     onToggleLike={() => handleToggleLike(post)}
                     onApprove={() => handleApprove(post)}
                     onCommentAdded={() =>
@@ -373,7 +368,7 @@ export default function SocialPage() {
 
           {/* Moderation insight (stats, leaderboard) is a parent-oversight
               concern — a child just browses/posts, with none of this chrome. */}
-          {authedAsParent && (
+          {isParent && (
             <div className="flex min-w-0 flex-col gap-6">
               {useBackend && posts !== null && (
                 <Card padding="lg">

@@ -5,15 +5,14 @@ import { isPathEnabled } from '../lib/features';
 const SCREENS = [
   { num: '01', title: 'Ailə Hesabının Yaradılması', path: '/qeydiyyat' },
   { num: '02', title: 'Uşaq Profilinin Əlavə Edilməsi', path: '/usaq-elave-et' },
-  { num: '03', title: 'Ailə Hesabı & Valideyn Keçid Qapısı', path: '/aile-qapisi' },
-  { num: '04', title: 'Gündəlik Vərdişlər', path: '/vərdişlər' },
-  { num: '05', title: 'Animasiya Mərkəzi', path: '/animasiya' },
-  { num: '06', title: 'Sağlamlıq Məhdudiyyəti (Focus Mode)', path: '/focus-mode' },
-  { num: '07', title: 'Təhlükəsiz Sosial Mühit', path: '/sosial' },
-  { num: '08', title: 'Liqalar və Mükafatlar', path: '/liqalar' },
-  { num: '09', title: 'Zəka Oyunları Mərkəzi', path: '/oyunlar' },
-  { num: '10', title: 'Valideyn Dashboard', path: '/analitika' },
-  { num: '11', title: 'Uşaq Cüzdanı', path: '/cüzdan' },
+  { num: '03', title: 'Gündəlik Vərdişlər', path: '/vərdişlər' },
+  { num: '04', title: 'Animasiya Mərkəzi', path: '/animasiya' },
+  { num: '05', title: 'Sağlamlıq Məhdudiyyəti (Focus Mode)', path: '/focus-mode' },
+  { num: '06', title: 'Təhlükəsiz Sosial Mühit', path: '/sosial' },
+  { num: '07', title: 'Liqalar və Mükafatlar', path: '/liqalar' },
+  { num: '08', title: 'Zəka Oyunları Mərkəzi', path: '/oyunlar' },
+  { num: '09', title: 'Valideyn Dashboard', path: '/analitika' },
+  { num: '10', title: 'Uşaq Cüzdanı', path: '/cüzdan' },
 ].filter((s) => isPathEnabled(s.path));
 
 export default function GalleryPage() {
@@ -24,7 +23,7 @@ export default function GalleryPage() {
           <LogoMark height={44} />
           <div>
             <h1 className="font-display text-h2 font-bold text-text-900">SİMART</h1>
-            <p className="text-text-500">Bütün 11 ekranın React implementasiyası</p>
+            <p className="text-text-500">Bütün {SCREENS.length} ekranın React implementasiyası</p>
           </div>
         </div>
 

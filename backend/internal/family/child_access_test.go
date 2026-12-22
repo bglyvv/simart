@@ -183,6 +183,8 @@ func TestParentOnlyEndpointsRefuseChildTokens(t *testing.T) {
 
 	cases := []struct{ method, path, body string }{
 		{"POST", "/api/habits/families/" + fam.String() + "/tasks", `{"title":"x","xpValue":1}`},
+		{"GET", "/api/habits/families/" + fam.String() + "/tasks", ""},
+		{"DELETE", "/api/habits/families/" + fam.String() + "/tasks/" + uuid.NewString(), ""},
 		{"GET", "/api/leagues/pending-redemptions?familyId=" + fam.String(), ""},
 		{"POST", "/api/leagues/redemptions/" + uuid.NewString() + "/approve", ""},
 		{"POST", "/api/leagues/redemptions/" + uuid.NewString() + "/reject", ""},

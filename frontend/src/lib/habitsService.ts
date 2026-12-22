@@ -222,7 +222,7 @@ async function requestJson<TResult>(path: string, init?: RequestInit): Promise<T
   return (await response.json()) as TResult;
 }
 
-/** For the DELETE completion endpoint — 204 No Content on success, no body to parse. */
+/** For the DELETE endpoints — 204 No Content on success, no body to parse. */
 async function requestVoid(path: string, init?: RequestInit): Promise<void> {
   if (!API_BASE_URL) {
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
@@ -275,6 +275,36 @@ export function createFamilyHabitTask(
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(input),
+  });
+}
+
+/** One of the family's own (custom) habits, as the parent's Settings list
+ * shows it: GET /api/habits/families/{familyId}/tasks. `childIds` are the
+ * children it was assigned to. */
+export interface FamilyHabitTask {
+  id: string;
+  categoryId: string;
+  categoryTitle: string;
+  title: string;
+  note: string | null;
+  xpValue: number;
+  childIds: string[];
+}
+
+/** The family's non-deleted custom habits (parent token only), sorted by
+ * category then title by the server. */
+export function fetchFamilyHabitTasks(familyId: string, token: string): Promise<FamilyHabitTask[]> {
+  return requestJson<FamilyHabitTask[]>(`/api/habits/families/${familyId}/tasks`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+/** Soft-deletes one of the family's custom habits (parent token only): 204,
+ * or 404 when it's unknown or already deleted. Past completions and XP stay. */
+export function deleteFamilyHabitTask(familyId: string, taskId: string, token: string): Promise<void> {
+  return requestVoid(`/api/habits/families/${familyId}/tasks/${taskId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
   });
 }
 

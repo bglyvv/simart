@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { Icon } from '../lib/icons';
 import { useUiStore } from '../store/useUiStore';
+import { useIsParentSession } from '../store/useAppStore';
 
 // The 4 fixed slots, confirmed with the user (Phase 8): the core daily loop —
 // check in, do habits, watch content, play a game. Everything else (Ailə
@@ -14,6 +15,15 @@ const PRIMARY_ITEMS = [
   { key: 'habits', icon: 'check-square', label: 'Vərdişlər', path: '/vərdişlər' },
   { key: 'animation', icon: 'play', label: 'Animasiya', path: '/animasiya' },
   { key: 'games', icon: 'puzzle', label: 'Oyunlar', path: '/oyunlar' },
+];
+
+// A parent session is the parent view (the child pages are for child
+// accounts only), so its bar holds the parent pages instead.
+const PARENT_ITEMS = [
+  { key: 'analytics', icon: 'chart-bar', label: 'Analitika', path: '/analitika' },
+  { key: 'family', icon: 'family', label: 'Ailə', path: '/ailə-üzvləri' },
+  { key: 'child-messages', icon: 'chat', label: 'Mesajlar', path: '/usaq-mesajlari' },
+  { key: 'social', icon: 'users', label: 'Sosial', path: '/sosial' },
 ];
 
 // An inset (negative) offset instead of Button/Sidebar's usual outward one —
@@ -33,6 +43,7 @@ const iconClass =
  * gets it automatically. */
 export default function BottomNav() {
   const openMobileMenu = useUiStore((s) => s.openMobileMenu);
+  const items = useIsParentSession() ? PARENT_ITEMS : PRIMARY_ITEMS;
 
   return (
     <nav
@@ -40,7 +51,7 @@ export default function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-border bg-surface/95 backdrop-blur-sm md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      {PRIMARY_ITEMS.map((item) => (
+      {items.map((item) => (
         <NavLink key={item.key} to={item.path} className={({ isActive }) => itemClass(isActive)}>
           {({ isActive }) => (
             <>

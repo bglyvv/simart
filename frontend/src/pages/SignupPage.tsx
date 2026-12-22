@@ -12,7 +12,6 @@ import Field from '../components/ui/Field';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import SchoolField from '../components/SchoolField';
-import PinPad from '../components/ui/PinPad';
 import { useAppStore } from '../store/useAppStore';
 import { signUpFamily, signUpChild, IdentityApiError, type AccountKind } from '../lib/identityService';
 import { isOffline } from '../lib/net';
@@ -62,7 +61,7 @@ function signupErrorText(err: unknown): string {
 }
 
 /** The fields a step's validation can point at (see `edited`). */
-type SignupField = 'fullName' | 'childName' | 'city' | 'email' | 'password' | 'pin' | 'agree';
+type SignupField = 'fullName' | 'childName' | 'city' | 'email' | 'password' | 'agree';
 
 export default function SignupPage() {
   const navigate = useNavigate();
@@ -73,7 +72,6 @@ export default function SignupPage() {
   const pickHeadingId = useId();
   const setParent = useAppStore((s) => s.setParent);
   const setChildren = useAppStore((s) => s.setChildren);
-  const setPin = useAppStore((s) => s.setPin);
   const startChildSession = useAppStore((s) => s.startChildSession);
 
   // null: an invite link opened while logged out, the visitor picks (see initialKind).
@@ -95,12 +93,10 @@ export default function SignupPage() {
   const [city, setCity] = useState('');
   const [school, setSchool] = useState('');
 
-  // Both, step 1 — email, password and the master PIN
+  // Both, step 1 — email and password
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [pin, setPinValue] = useState('');
-  const [pinResetKey, setPinResetKey] = useState(0);
   const [showPw, setShowPw] = useState(false);
   const [agree, setAgree] = useState(false);
   const [createdName, setCreatedName] = useState('');
@@ -161,7 +157,6 @@ export default function SignupPage() {
       return fail('email', isChild ? 'Düzgün e-poçt ünvanı daxil et.' : 'Zəhmət olmasa düzgün e-poçt ünvanı daxil edin.');
     if (password.length < 6) return fail('password', 'Şifrə ən azı 6 simvoldan ibarət olmalıdır.');
     if (password !== confirm) return fail('password', 'Şifrələr uyğun gəlmir.');
-    if (pin.length !== 4) return fail('pin', isChild ? '4 rəqəmli PIN daxil et.' : 'Zəhmət olmasa 4 rəqəmli PIN daxil edin.');
     if (!agree) return fail('agree', isChild ? 'Davam etmək üçün razılaşmanı qəbul et.' : 'Davam etmək üçün razılaşmanı qəbul edin.');
     setError('');
     setErrorField(null);
@@ -172,7 +167,6 @@ export default function SignupPage() {
           name: childName.trim(),
           email: email.trim(),
           password,
-          pin,
           avatarEmoji: childAvatar,
           gender: childGender,
           dateOfBirth: toIsoDate(dobDay, dobMonth, dobYear),
@@ -183,7 +177,7 @@ export default function SignupPage() {
         startChildSession({ ...account, token: account.token });
         setCreatedName(account.child.name);
       } else {
-        const account = await signUpFamily({ fullName: fullName.trim(), email: email.trim(), password, pin });
+        const account = await signUpFamily({ fullName: fullName.trim(), email: email.trim(), password });
         setParent({
           familyId: account.familyId,
           parentId: account.parentId,
@@ -194,9 +188,6 @@ export default function SignupPage() {
         // A brand-new account starts with an empty family: a previous
         // session's children on this device must not leak into it.
         setChildren([]);
-        // Bridges the local PIN gate to the PIN just registered (see
-        // identityService.ts).
-        setPin(pin);
         setCreatedName(account.fullName);
       }
       goToStep(2);
@@ -417,7 +408,7 @@ export default function SignupPage() {
           {step === 1 && (
             <motion.form key={`${kind}1`} {...STEP_MOTION} onSubmit={handleStep1Submit}>
               <h2 className="font-display text-h2 font-semibold text-text-900">Hesab Təhlükəsizliyi</h2>
-              <p className="mt-2 text-text-500">Addım 2/{STEP_COUNT} — e-poçt, şifrə və PIN təyin {isChild ? 'et' : 'edin'}</p>
+              <p className="mt-2 text-text-500">Addım 2/{STEP_COUNT} — e-poçt və şifrə təyin {isChild ? 'et' : 'edin'}</p>
 
               <div className="mt-7 flex flex-col gap-4">
                 <Field label="E-POÇT ÜNVANI">
@@ -469,31 +460,6 @@ export default function SignupPage() {
                   />
                 </Field>
 
-                <Field
-                  label={isChild ? 'MASTER PIN' : 'VALİDEYN PANELİ ÜÇÜN PIN'}
-                  hint={
-                    isChild
-                      ? '4 rəqəm — paylaşılan cihazda profilini qoruyur'
-                      : '4 rəqəm — Analitika panelinə daxil olmaq üçün istifadə olunacaq'
-                  }
-                >
-                  <PinPad key={pinResetKey} length={4} dark={false} onComplete={(v) => {
-                      setPinValue(v);
-                      edited('pin');
-                    }} />
-                  {pin.length === 4 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPinValue('');
-                        setPinResetKey((k) => k + 1);
-                      }}
-                      className="mt-3 text-body-sm font-semibold text-text-700 hover:text-text-900"
-                    >
-                      Yenidən daxil et
-                    </button>
-                  )}
-                </Field>
               </div>
 
               <label className="mt-5 flex cursor-pointer items-start gap-3">
@@ -521,7 +487,7 @@ export default function SignupPage() {
               </div>
 
               <p className="mt-6 flex items-center justify-center gap-1.5 text-body-sm text-text-400">
-                <ShieldCheck size={14} aria-hidden /> {isChild ? data.securityNoteWithPinChild : data.securityNoteWithPin}
+                <ShieldCheck size={14} aria-hidden /> {isChild ? data.securityNoteChild : data.securityNote}
               </p>
             </motion.form>
           )}

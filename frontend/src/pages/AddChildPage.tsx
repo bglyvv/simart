@@ -60,7 +60,7 @@ export default function AddChildPage() {
         token={parent.token}
         kind="parent"
         onLinked={(me) => {
-          if (me.kind === 'parent' && me.children.length > 0) navigate('/aile-qapisi');
+          if (me.kind === 'parent' && me.children.length > 0) navigate('/analitika');
         }}
       />
     </AuthLayout>

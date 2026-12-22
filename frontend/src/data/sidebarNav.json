@@ -1,20 +1,20 @@
 {
   "nav": [
-    { "key": "home", "icon": "home", "label": "Ana Səhifə", "path": "/ana-sehife" },
+    { "key": "home", "icon": "home", "label": "Ana Səhifə", "path": "/ana-sehife", "childOnly": true },
     { "key": "analytics", "icon": "chart-bar", "label": "Analitika Paneli", "path": "/analitika", "parentOnly": true },
     { "key": "family", "icon": "family", "label": "Ailə Üzvləri", "path": "/ailə-üzvləri", "parentOnly": true },
-    { "key": "habits", "icon": "check-square", "label": "Vərdişlər", "path": "/vərdişlər" },
-    { "key": "animation", "icon": "play", "label": "Videolar", "path": "/animasiya" },
+    { "key": "habits", "icon": "check-square", "label": "Vərdişlər", "path": "/vərdişlər", "childOnly": true },
+    { "key": "animation", "icon": "play", "label": "Videolar", "path": "/animasiya", "childOnly": true },
     { "key": "games", "icon": "puzzle", "label": "Oyunlar", "path": "/oyunlar", "childOnly": true },
     { "key": "exams", "icon": "exam", "label": "İmtahanlar", "path": "/imtahanlar", "childOnly": true },
     { "key": "messages", "icon": "chat", "label": "Mesajlar", "path": "/mesajlar", "childOnly": true },
     { "key": "lessons", "icon": "lesson", "label": "Dərslər", "path": "/dersler", "childOnly": true },
     { "key": "child-messages", "icon": "chat", "label": "Uşaq Mesajları", "path": "/usaq-mesajlari", "parentOnly": true },
     { "key": "social", "icon": "users", "label": "Sosial", "path": "/sosial" },
-    { "key": "leagues", "icon": "trophy", "label": "Liqalar", "path": "/liqalar" },
-    { "key": "goals", "icon": "target", "label": "Məqsədlər", "path": "/məqsədlər" },
-    { "key": "wallet", "icon": "wallet", "label": "Cüzdan", "path": "/cüzdan" },
-    { "key": "notifications", "icon": "bell", "label": "Bildirişlər", "path": "/bildirişlər" },
+    { "key": "leagues", "icon": "trophy", "label": "Liqalar", "path": "/liqalar", "childOnly": true },
+    { "key": "goals", "icon": "target", "label": "Məqsədlər", "path": "/məqsədlər", "childOnly": true },
+    { "key": "wallet", "icon": "wallet", "label": "Cüzdan", "path": "/cüzdan", "childOnly": true },
+    { "key": "notifications", "icon": "bell", "label": "Bildirişlər", "path": "/bildirişlər", "childOnly": true },
     { "key": "settings", "icon": "gear", "label": "Tənzimləmələr", "path": "/tənzimləmələr" }
   ]
 }

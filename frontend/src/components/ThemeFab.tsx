@@ -1,24 +1,24 @@
 import { useState } from 'react';
 import { Palette, Check } from 'lucide-react';
-import { useAppStore, useActiveChild } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useIsParentSession } from '../store/useAppStore';
 import Modal from './ui/Modal';
 import Switch from './ui/Switch';
 import { THEME_OPTIONS, CHILD_DEFAULT_THEME } from '../lib/themes';
 
 /** A sticky, bottom-right theme picker — entirely a child's own thing. Never
- * rendered while authedAsParent is true: a parent always sees the app's
+ * rendered while isParent is true: a parent always sees the app's
  * normal look (see AppShell.tsx's useApplyChildTheme), so there's nothing
  * here for them to toggle in the first place. The selected palette lives on
  * the active child's own profile (useAppStore's `theme` field), the same
  * "unique per child, local-only" shape as habitDone/watchedPct/etc. */
 export default function ThemeFab() {
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  const isParent = useIsParentSession();
   const child = useActiveChild();
   const setChildTheme = useAppStore((s) => s.setChildTheme);
   const setThemeButtonHidden = useAppStore((s) => s.setThemeButtonHidden);
   const [open, setOpen] = useState(false);
 
-  if (authedAsParent || !child) return null;
+  if (isParent || !child) return null;
 
   const activeTheme = child.theme ?? CHILD_DEFAULT_THEME;
   const hidden = !!child.themeButtonHidden;

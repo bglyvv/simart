@@ -1,15 +1,15 @@
 import { useContext } from 'react';
 import { Bot } from 'lucide-react';
-import { useAppStore } from '../../store/useAppStore';
+import { useAppStore, useIsParentSession } from '../../store/useAppStore';
 import { useGuideStore } from '../../store/useGuideStore';
 import { GuideSlotContext } from './tourData';
 
 /** "Bələdçi" in the family app's Topbar: replays the tour for whoever is
- *  using the app right now (the parent tour after the PIN, else the child's).
+ *  using the app right now (the parent tour for a parent session, else the child's).
  *  Icon-only on phones, icon + label from `sm` up. */
 export default function GuideButton() {
   const inFamilyApp = useContext(GuideSlotContext);
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  const isParent = useIsParentSession();
   const hasChild = useAppStore((s) => s.children.length > 0);
   const start = useGuideStore((s) => s.start);
   const running = useGuideStore((s) => s.tour !== null);
@@ -20,7 +20,7 @@ export default function GuideButton() {
     <button
       type="button"
       data-tour="guide-replay"
-      onClick={() => start(authedAsParent ? 'parent' : 'child')}
+      onClick={() => start(isParent ? 'parent' : 'child')}
       disabled={running}
       aria-label="Bələdçi"
       title="Bələdçini yenidən göstər"

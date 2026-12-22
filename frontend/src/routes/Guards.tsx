@@ -8,11 +8,9 @@ import { fetchActiveFocusLock } from '../lib/focusService';
 import LandingPage from '../pages/LandingPage';
 import { appEntryPath } from '../lib/appEntry';
 
-/** Routes that need a created family profile (the "kid app" + analytics/settings).
- *  Checks `parent` first, not just whether any child exists (a real gap before
- *  this: a parent with no child yet got bounced to signup instead of
- *  add-child) — same two-step logic as RootRedirect below, now applied
- *  consistently at every entry point. */
+/** Pages both account kinds use (Settings, Social): a child account goes
+ *  straight in; a parent needs a session and at least one child (otherwise
+ *  the add-child/link page). */
 export function RequireFamily({ children }: { children: ReactNode }) {
   const session = useFamilySession();
   const isChildAccount = useAppStore((s) => !!s.childAccount);
@@ -24,26 +22,25 @@ export function RequireFamily({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Pages only a parent account uses (Ailə Üzvləri, a child's profile card),
- *  even without the PIN. A child account is sent to its home page. */
-export function RequireParentAccount({ children }: { children: ReactNode }) {
-  const isChildAccount = useAppStore((s) => !!s.childAccount);
-  if (isChildAccount) return <Navigate to="/ana-sehife" replace />;
-  return <RequireFamily>{children}</RequireFamily>;
-}
-
-/** Routes gated behind the parent PIN (analytics, the parent's messages
- *  view). A child account never opens them, whatever it does. */
-export function RequireParentAuth({ children }: { children: ReactNode }) {
+/** The child's own pages (habits, videos, games, leagues, exams, chat,
+ *  lessons…): child accounts only. A parent session is the parent view, so
+ *  it goes to its dashboard (or the link page while it has no child). */
+export function RequireChildAccount({ children }: { children: ReactNode }) {
   const session = useFamilySession();
   const isChildAccount = useAppStore((s) => !!s.childAccount);
   const childCount = useAppStore((s) => s.children.length);
-  const authed = useAppStore((s) => s.authedAsParent);
-  if (isChildAccount) return <Navigate to="/ana-sehife" replace />;
+  if (isChildAccount) return <>{children}</>;
   if (!session) return <Navigate to="/giris" replace />;
-  if (childCount === 0) return <Navigate to="/usaq-elave-et" replace />;
-  if (!authed) return <Navigate to="/aile-qapisi" replace />;
-  return <>{children}</>;
+  return <Navigate to={childCount === 0 ? '/usaq-elave-et' : '/analitika'} replace />;
+}
+
+/** Parent pages (analytics, family members, a child's profile card, the
+ *  parent's messages view). No PIN: a parent who logged in is a parent. A
+ *  child account is sent to its home page. */
+export function RequireParentAuth({ children }: { children: ReactNode }) {
+  const isChildAccount = useAppStore((s) => !!s.childAccount);
+  if (isChildAccount) return <Navigate to="/ana-sehife" replace />;
+  return <RequireFamily>{children}</RequireFamily>;
 }
 
 /** Gates `/animasiya` behind an active focus lock (the "2 video limit reached"

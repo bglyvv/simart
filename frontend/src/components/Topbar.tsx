@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Menu, Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useActivityStore } from '../store/useActivityStore';
-import { useActiveChild, useAppStore } from '../store/useAppStore';
+import { useActiveChild, useAppStore, useIsParentSession } from '../store/useAppStore';
 import { initialsOf } from './ui/initials';
 import GuideButton from './guide/GuideButton';
 
@@ -47,10 +47,10 @@ export default function Topbar({
  *  value (the admin's "AD"); otherwise it shows the real person: the parent
  *  in a parent session, else the active child. Never sample initials. */
 export function AvatarButton({ initials }: { initials?: string }) {
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  const isParent = useIsParentSession();
   const parentName = useAppStore((s) => s.parent?.name);
   const childName = useActiveChild()?.name;
-  const shown = (initials ?? initialsOf(authedAsParent ? parentName : (childName ?? parentName))).toLocaleUpperCase('az');
+  const shown = (initials ?? initialsOf(isParent ? parentName : (childName ?? parentName))).toLocaleUpperCase('az');
   return (
     <div
       aria-hidden={!shown}
@@ -92,6 +92,9 @@ export function IconButton({
 export function NotificationBell() {
   const navigate = useNavigate();
   const hasUnread = useActivityStore((s) => s.entries.some((e) => e.timestamp > s.lastSeenAt));
+  // The notifications page is a child page; a parent (on Sosial) has no bell.
+  const isParent = useIsParentSession();
+  if (isParent) return null;
   return (
     <button
       type="button"

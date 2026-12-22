@@ -135,7 +135,7 @@ func (s *Service) stepHabitProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	if st.task == nil {
 		tx.rollback(ctx)
-		taskNotFound(w, body.TaskID)
+		taskNotFound(w)
 		return
 	}
 	next, action := nextProgress(st.count, st.task.TargetCount, st.completionID != nil, body.Step)
@@ -198,7 +198,7 @@ func (s *Service) habitProgress(w http.ResponseWriter, r *http.Request) {
 		             UNION ALL
 		             SELECT task_id, true, 0 FROM habit_completions WHERE child_id = $1 AND log_date = $2
 		         ) u GROUP BY task_id
-		     ) g JOIN habit_tasks t ON t.id = g.task_id
+		     ) g JOIN habit_tasks t ON t.id = g.task_id AND NOT t.is_deleted
 		 ) x ON true
 		 WHERE c.id = $1 AND NOT c.is_deleted
 		 ORDER BY x.task_id`, childID, day.Time)

@@ -300,8 +300,9 @@ func progressWrite(childID, taskID uuid.UUID, logDate dates.Date, count int) que
 		[]any{childID, taskID, logDate.Time, count, now()}}
 }
 
-func taskNotFound(w http.ResponseWriter, id uuid.UUID) {
-	httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Habit task '%s' was not found.", id))
+// taskNotFound: an unknown or soft-deleted task.
+func taskNotFound(w http.ResponseWriter) {
+	httpx.Error(w, http.StatusNotFound, "Vərdiş tapılmadı.")
 }
 
 // wrongAnswersError aborts a completion: nothing is written.
@@ -321,25 +322,28 @@ func writeWrongAnswers(w http.ResponseWriter, err error) {
 
 // uncompleteSQL removes that day's completion, the XP it paid and the day's
 // progress, only when the child is the caller's ($4 = a parent's family, or
-// $6 = a child token's own id; the other one is the nil GUID), and returns the
-// child's family (NULL when there is no such active child).
+// $6 = a child token's own id; the other one is the nil GUID) and the task is
+// not deleted (a deleted task keeps the XP it paid). It returns the child's
+// family (NULL when there is no such active child) and whether the task exists.
 const uncompleteSQL = `
 WITH own AS (SELECT family_id FROM children WHERE id = $1 AND NOT is_deleted),
-     ok AS (SELECT 1 FROM own WHERE family_id = $4 OR $1 = $6),
+     tk AS (SELECT 1 FROM habit_tasks WHERE id = $2 AND NOT is_deleted),
+     ok AS (SELECT 1 FROM own WHERE (family_id = $4 OR $1 = $6) AND EXISTS (SELECT 1 FROM tk)),
      hc AS (SELECT id FROM habit_completions
             WHERE child_id = $1 AND task_id = $2 AND log_date = $3 AND EXISTS (SELECT 1 FROM ok) LIMIT 1),
      dx AS (DELETE FROM xp_transactions WHERE source_type = $5 AND source_id IN (SELECT id FROM hc)),
      dc AS (DELETE FROM habit_completions WHERE id IN (SELECT id FROM hc)),
      dp AS (DELETE FROM habit_progress
             WHERE child_id = $1 AND task_id = $2 AND log_date = $3 AND EXISTS (SELECT 1 FROM ok))
-SELECT (SELECT family_id FROM own)`
+SELECT (SELECT family_id FROM own), EXISTS (SELECT 1 FROM tk)`
 
 // uncompleteLocked runs begin + lock + uncompleteSQL + commit in one round
-// trip and returns the child's family.
-func (s *Service) uncompleteLocked(ctx context.Context, childID uuid.UUID, who caller, taskID uuid.UUID, logDate dates.Date) (*uuid.UUID, error) {
+// trip and returns the child's family and whether the task exists (not
+// deleted); nothing is removed when it doesn't.
+func (s *Service) uncompleteLocked(ctx context.Context, childID uuid.UUID, who caller, taskID uuid.UUID, logDate dates.Date) (*uuid.UUID, bool, error) {
 	conn, err := s.pool.Acquire(ctx)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	b := &pgx.Batch{}
 	b.Queue("begin")
@@ -348,12 +352,13 @@ func (s *Service) uncompleteLocked(ctx context.Context, childID uuid.UUID, who c
 	b.Queue("commit")
 	br := conn.SendBatch(ctx, b)
 	var family *uuid.UUID
+	var taskExists bool
 	_, err = br.Exec()
 	if err == nil {
 		_, err = br.Exec()
 	}
 	if err == nil {
-		err = br.QueryRow().Scan(&family)
+		err = br.QueryRow().Scan(&family, &taskExists)
 	}
 	if err == nil {
 		_, err = br.Exec()
@@ -363,8 +368,8 @@ func (s *Service) uncompleteLocked(ctx context.Context, childID uuid.UUID, who c
 	}
 	if err != nil {
 		(&lockedTx{conn: conn}).rollback(ctx)
-		return nil, err
+		return nil, false, err
 	}
 	conn.Release()
-	return family, nil
+	return family, taskExists, nil
 }

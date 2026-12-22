@@ -86,7 +86,7 @@ export default function LoginPage() {
     const childCount = me.kind === 'parent' ? me.children.length : 0;
     toast.success(`Xoş gəldiniz, ${account.fullName}!`);
     if (next?.startsWith('/qosul/')) navigate(next);
-    else if (childCount > 0) navigate(next ?? '/aile-qapisi');
+    else if (childCount > 0) navigate(next ?? '/analitika');
     else navigate('/usaq-elave-et');
   }
 

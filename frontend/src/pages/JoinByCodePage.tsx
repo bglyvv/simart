@@ -64,7 +64,7 @@ export default function JoinByCodePage() {
     return <Navigate to={`/giris?next=${encodeURIComponent(`/qosul/${code ?? rawCode}`)}`} replace />;
   }
 
-  const home = kind === 'child' ? '/ana-sehife' : childCount > 0 ? '/aile-qapisi' : '/usaq-elave-et';
+  const home = kind === 'child' ? '/ana-sehife' : childCount > 0 ? '/analitika' : '/usaq-elave-et';
 
   async function link() {
     if (!code || state.status !== 'ready' || blocked) return;
@@ -73,7 +73,7 @@ export default function JoinByCodePage() {
       const me = await linkAccount(code, token);
       applyMe(me);
       toast.success(linkedToastText(state.preview.name, kind));
-      navigate(kind === 'child' ? '/sosial' : me.kind === 'parent' && me.children.length > 0 ? '/aile-qapisi' : '/usaq-elave-et', {
+      navigate(kind === 'child' ? '/sosial' : me.kind === 'parent' && me.children.length > 0 ? '/analitika' : '/usaq-elave-et', {
         replace: true,
       });
     } catch (err) {

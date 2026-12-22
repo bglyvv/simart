@@ -32,7 +32,7 @@ export function stepPose(step: GuideStep): RobotPose {
   return step.pose ?? (step.target ? 'point' : 'explain');
 }
 
-/** Pages where each tour may start by itself. Never the public, auth, gate,
+/** Pages where each tour may start by itself. Never the public, auth,
  *  admin, teacher or partner pages, and never a focus lock or a running exam. */
 const CHILD_START_PAGES = new Set([
   '/ana-sehife',

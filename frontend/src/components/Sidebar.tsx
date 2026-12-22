@@ -5,7 +5,7 @@ import LogoMark from './LogoMark';
 import ChildSwitcher from './ChildSwitcher';
 import MobileDrawer from './MobileDrawer';
 import navData from '../data/sidebarNav.json';
-import { useAppStore, useActiveChild, useFamilySession } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession, useIsParentSession } from '../store/useAppStore';
 import { Icon } from '../lib/icons';
 import { isPathEnabled } from '../lib/features';
 import ThemeAvatar from './illustrations/ThemeAvatar';
@@ -48,21 +48,20 @@ export function UnreadBadge({ count }: { count: number }) {
   );
 }
 
-/** `parentOnly` items (Analitika Paneli, Ailə Üzvləri) only make sense for a
- * parent reviewing the family — a plain child session doesn't see them at
- * all, not greyed out, same as every other parent-only control in this app.
- * `childOnly` (Oyunlar) is the other direction — it's a kid's own feature,
- * not something a parent reviewing data needs cluttering their nav. */
+/** `parentOnly` items (Analitika Paneli, Ailə Üzvləri, Uşaq Mesajları) are
+ * the parent view; `childOnly` items are the child's own pages, which only
+ * child accounts open (the route guards send a parent to /analitika). Items
+ * with neither (Sosial, Tənzimləmələr) serve both. */
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
-  const unread = useChildUnread(!authedAsParent);
+  const isParent = useIsParentSession();
+  const unread = useChildUnread(!isParent);
   // An unlinked child account can't use Social until a parent is linked: the
   // item stays (it opens the "add a parent" screen) but shows a lock.
   const socialLocked = useAppStore((s) => !!s.childAccount && !s.childAccount.linked);
   const items = navData.nav.filter((item) => {
     if (!isPathEnabled(item.path)) return false;
-    if (item.parentOnly) return authedAsParent;
-    if (item.childOnly) return !authedAsParent;
+    if (item.parentOnly) return isParent;
+    if (item.childOnly) return !isParent;
     return true;
   });
 
@@ -94,11 +93,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const child = useActiveChild();
   const multiChild = useAppStore((s) => s.children.length > 1);
-  // Switching which child the app is acting as is a parent action — a plain
-  // child session (hasn't unlocked the Master PIN this session) never sees
-  // the option at all, not even disabled; they just see their own profile,
-  // same read-only card a single-child family always showed.
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  // Picking whose data the parent pages show is a parent action; a child
+  // account only ever sees its own profile card.
+  const isParent = useIsParentSession();
   const xp = child?.xp ?? 0;
 
   return (
@@ -113,8 +110,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <NavLinks onNavigate={onNavigate} />
       </div>
 
-      {multiChild && authedAsParent ? (
+      {multiChild && isParent ? (
         <div className="mt-4" data-tour="child-switcher">
+          <p className="mb-1.5 px-1 text-caption font-semibold text-text-500">Baxılan uşaq</p>
           <ChildSwitcher />
         </div>
       ) : (
@@ -124,7 +122,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-text-900">{child?.name ?? 'Uşaq'}</p>
-            <p className="truncate text-xs text-text-500">{xp.toLocaleString('az-AZ')} XP · Aktiv Profil</p>
+            <p className="truncate text-xs text-text-500">{xp.toLocaleString('az-AZ')} XP · {isParent ? 'Baxılan uşaq' : 'Aktiv Profil'}</p>
           </div>
         </div>
       )}

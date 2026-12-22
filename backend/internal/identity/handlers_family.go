@@ -22,6 +22,22 @@ import (
 
 var fourDigits = regexp.MustCompile(`^[0-9]{4}$`)
 
+// validOptionalPin: signup's PIN is optional since the family gate was
+// removed (2026-12-22). "" means no PIN; anything else must be 4 digits.
+func validOptionalPin(pin string) bool { return pin == "" || fourDigits.MatchString(pin) }
+
+// optionalPinHash hashes a signup PIN, or returns nil for "" (no PIN).
+func optionalPinHash(pin string) (*string, error) {
+	if pin == "" {
+		return nil, nil
+	}
+	h, err := password.Hash(pin)
+	if err != nil {
+		return nil, err
+	}
+	return &h, nil
+}
+
 const resetTokenLifetime = time.Hour
 
 func normalizeEmail(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
@@ -45,8 +61,8 @@ func (s *Service) signup(w http.ResponseWriter, r *http.Request) {
 	case blank(body.Password) || len([]rune(body.Password)) < 6:
 		httpx.Error(w, http.StatusBadRequest, "Password must be at least 6 characters.")
 		return
-	case !fourDigits.MatchString(body.Pin):
-		httpx.Error(w, http.StatusBadRequest, "PIN must be exactly 4 digits.")
+	case !validOptionalPin(body.Pin):
+		httpx.Error(w, http.StatusBadRequest, msgPinInvalid)
 		return
 	}
 
@@ -57,7 +73,7 @@ func (s *Service) signup(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w, r, err)
 		return
 	}
-	pinHash, err := password.Hash(body.Pin)
+	pinHash, err := optionalPinHash(body.Pin)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
@@ -305,7 +321,8 @@ func (s *Service) ownedChild(w http.ResponseWriter, r *http.Request) (*child, bo
 
 // verifyPin checks the caller's own parent PIN (parent tokens only: a child
 // account's token never opens parent pages). A wrong PIN is a normal
-// 200 {"valid": false}, not an error.
+// 200 {"valid": false}, not an error. A parent with no PIN is open (always
+// valid), the same rule as a child.
 func (s *Service) verifyPin(w http.ResponseWriter, r *http.Request) {
 	parentID, ok := auth.Subject(r)
 	if _, isParent := auth.FamilyID(r); !ok || !isParent {
@@ -321,7 +338,7 @@ func (s *Service) verifyPin(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]bool{"valid": p != nil && password.Verify(p.PinHash, body.Pin)})
+	httpx.JSON(w, http.StatusOK, map[string]bool{"valid": p != nil && (p.PinHash == nil || password.Verify(*p.PinHash, body.Pin))})
 }
 
 func (s *Service) changePin(w http.ResponseWriter, r *http.Request) {
@@ -335,7 +352,7 @@ func (s *Service) changePin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !fourDigits.MatchString(body.NewPin) {
-		httpx.Error(w, http.StatusBadRequest, "PIN must be exactly 4 digits.")
+		httpx.Error(w, http.StatusBadRequest, msgPinInvalid)
 		return
 	}
 	ctx := r.Context()
@@ -348,9 +365,16 @@ func (s *Service) changePin(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, fmt.Sprintf("Parent '%s' was not found.", parentID))
 		return
 	}
-	if !password.Verify(p.PinHash, body.CurrentPin) {
-		httpx.Error(w, http.StatusBadRequest, "Incorrect current PIN.")
-		return
+	// A parent with no PIN sets one without a currentPin.
+	if p.PinHash != nil {
+		if blank(body.CurrentPin) {
+			httpx.Error(w, http.StatusBadRequest, msgCurrentPinNeeded)
+			return
+		}
+		if !password.Verify(*p.PinHash, body.CurrentPin) {
+			httpx.Error(w, http.StatusBadRequest, msgCurrentPinWrong)
+			return
+		}
 	}
 	hash, err := password.Hash(body.NewPin)
 	if err != nil {

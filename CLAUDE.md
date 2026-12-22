@@ -3690,6 +3690,122 @@ reaches this page, so it still signs out from Settings.
   phone the button sits between the list and an open PIN keypad. Sign-out is
   local only: the JWT stays valid until it expires.
 
+## The family gate is gone (2026-12-22)
+
+User's request: "we don't need account switch window … each account will have
+its own email and pass login … parents can access data of their children from
+dropdown from main dashboard". This replaces the gate sign-out button added
+earlier the same day.
+
+**Decided by the user:** no parent PIN anywhere, and a parent session sees
+only parent pages. Child-side pages are for child accounts only, so a child
+profile without its own login («Hesabsız profil») can only be viewed.
+
+- **Entry:**
+  - a parent with children lands on `/analitika`;
+  - a parent with none lands on `/usaq-elave-et`;
+  - a child account lands on `/ana-sehife`.
+  `lib/appEntry.ts`, LoginPage, JoinByCodePage and AddChildPage all follow
+  this. `/aile-qapisi` now renders `RootRedirect`, and `FamilyGatePage.tsx`
+  was deleted.
+- **Guards** (`routes/Guards.tsx`):
+  - `RequireChildAccount` covers the child pages; a parent is sent to
+    `/analitika`.
+  - `RequireParentAuth` has no PIN check; `RequireParentAccount` was removed.
+  - `RequireFamily` (both kinds) covers `/tənzimləmələr` and `/sosial`.
+    Parents moderate there, and can't post.
+- **Store:** `authedAsParent` is removed, and `useIsParentSession()` replaces
+  it. Persist moved to v10, whose migrate drops only that field. `tryPin`,
+  `verifyPinAsync`, `verifyChildPinAsync` and `logoutParent` are gone.
+- **Navigation:**
+  - The child pages are `childOnly` in `sidebarNav.json`.
+  - A parent has its own bottom bar: Analitika, Ailə, Mesajlar, Sosial and
+    Daha.
+  - `ChildSwitcher` («Baxılan uşaq», no PIN) is in the sidebar, and in the
+    dashboard card when there are 2+ children.
+- **Custom habit creation** moved from `/vərdişlər` to Settings → Uşaqlar
+  (`components/habits/NewHabitCard.tsx`).
+- **Sign-out:** «Çıxış» in Settings and in the dashboard topbar, with a
+  ConfirmDialog, goes to `/giris` and runs `resetAll()`.
+- **Parent guide tour:** version 2, without the PIN steps.
+
+**Verified** by `simart-test` with a real local backend and throwaway
+accounts (3 parents, 5 children, all deleted; 0 left):
+- logins and landing pages;
+- redirects for every child page and every parent page;
+- dropdown switching against real data;
+- a custom habit made in Settings and used by the child;
+- `/qosul` linking, logged in and out;
+- the v9 → v10 upgrade;
+- both sign-outs and both tours;
+- 375px, both themes, and no console errors.
+
+**Open:**
+- **Logged-out visits:** `/aile-qapisi` shows the landing page, like any
+  unknown path.
+- **Social as a parent:** likes and comments act as the selected child
+  (older behaviour).
+- **Two «Aktiv uşaq» comboboxes** on the dashboard confuse screen readers.
+
+## PIN screens removed, custom habits list (2026-12-22)
+
+User's request, right after the gate removal: remove the PIN screens that no
+longer did anything, and let a parent see and remove the family's custom
+habits.
+
+- **Optional PIN (identity):** both signups accept a missing or `""` `pin`.
+  Any other value must be 4 digits. Migration
+  `identity/0005_parent_pin_optional.sql` drops NOT NULL on
+  `parents.pin_hash`; it was applied to Neon on 2026-12-22 by a local run.
+  The PIN endpoints stay, handle a null PIN, and answer in Azerbaijani. No
+  frontend caller is left. Contract: "Optional PIN (2026-12-22)" in
+  `backend/README.md`.
+- **Frontend PIN removal:**
+  - the PIN field is gone from both signups;
+  - the Master PIN, child PINs and the child's own PIN cards are gone from
+    Settings, and the parent's last section is «Çıxış və sıfırlama»;
+  - `PinPad.tsx` was deleted;
+  - `pin`, `setPin`, `changePinAsync`, `setChildPinAsync` and
+    `ChildProfile.hasPin` were removed. Persist is now **v11**, whose migrate
+    drops `pin` and `hasPin` and keeps the session;
+  - the PIN functions were removed from `identityService`.
+- **Custom habits (family):**
+  - `GET /api/habits/families/{familyId}/tasks` and
+    `DELETE .../tasks/{taskId}`, both parent only;
+  - delete is a soft delete. The habit disappears from the child's
+    categories, completions and progress, past XP stays, and the slot in the
+    5-habit limit is freed;
+  - un-completing a deleted habit gets 404, so paid XP can't be taken back;
+  - the custom-habit POST errors are Azerbaijani now.
+  Contract: "Family custom habits: list and remove (family)" in
+  `backend/README.md`.
+- **Frontend habits:** `components/habits/FamilyHabitsCard.tsx` in Settings
+  → Uşaqlar shows:
+  - each habit's title, category, XP, note and «Kimə: …», with «N / 5»;
+  - delete with a ConfirmDialog, after which focus moves to a neighbouring
+    row;
+  - empty, loading and error states.
+  `NewHabitCard`'s limit follows the list. Long words in habit titles and
+  notes now wrap on `/vərdişlər`.
+- **Verified** by `simart-test` in two rounds against a local backend and
+  Neon, with throwaway data deleted (0 left):
+  - the API: signups with and without a PIN, the PIN endpoints, and list and
+    delete with every status code;
+  - the v10 → v11 upgrade for a parent and a child;
+  - both signups through the UI;
+  - Settings for a parent and a child;
+  - the habit card by mouse and keyboard, including the 404 path, the limit
+    and the error state;
+  - the child's view before and after a delete;
+  - 375px, both themes, and no PIN text anywhere.
+- **Not verified:** Safari, Firefox, real phones, and admin views of
+  accounts without a PIN.
+- **Deploy:** the backend and frontend go together. The migration is already
+  on Neon.
+- **Leftovers:**
+  - the backend PIN endpoints and `hasPin` in responses are unused;
+  - the 5-habit limit isn't locked, so two parallel creates could make 6.
+
 ## Deployed 2026-12-21
 
 At the user's request ("commit and deploy everything"), commit `e9afa11` was

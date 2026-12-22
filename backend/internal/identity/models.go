@@ -99,7 +99,7 @@ type parent struct {
 	FullName     string
 	Email        string
 	PasswordHash string
-	PinHash      string
+	PinHash      *string // nil: no PIN (signup no longer asks for one)
 	InviteCode   *string
 }
 

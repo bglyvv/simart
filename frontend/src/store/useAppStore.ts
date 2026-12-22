@@ -11,10 +11,6 @@ import { formatTime } from '../lib/formatTime';
 import type { Playlist } from '../lib/contentService';
 import { CHILD_DEFAULT_THEME, DEFAULT_THEME } from '../lib/themes';
 import {
-  verifyPin as verifyPinApi,
-  changePin as changePinApi,
-  verifyChildPin as verifyChildPinApi,
-  setChildPin as setChildPinApi,
   type AccountKind,
   type ChildAccount,
   type ChildAccountSessionDTO,
@@ -46,19 +42,13 @@ export interface ChildProfileInput {
    *  backend's childDTO; a local-only child has none. */
   school?: string | null;
   age: number;
-  /** Whether a parent has set this child's own PIN (see backend's
-   * Child.PinHash) — null/omitted for a local-only child (childId null),
-   * which has no backend account to carry one. Gates switching into this
-   * child's account from the family gate or the sidebar ChildSwitcher
-   * whenever the session isn't already authedAsParent. */
-  hasPin?: boolean;
   /** True for a child with its own login (a child account). Only these can be
    *  unlinked by a parent. Optional: older stored profiles don't have it. */
   hasLogin?: boolean;
 }
 
 /** The logged-in child account (a child that signed up with its own email,
- *  password and PIN). Set instead of `parent`: a device holds either a parent
+ *  password). Set instead of `parent`: a device holds either a parent
  *  session or a child-account session, never both. */
 export interface ChildAccountSession {
   childId: string;
@@ -264,8 +254,6 @@ export interface AppState {
   /** Which of `children` the rest of the app currently reads/writes through
    * `useActiveChild()`/`getActiveChild()`. */
   activeChildId: string | null;
-  pin: string;
-  authedAsParent: boolean;
   /** Set for a child-account session (then `parent` is null). */
   childAccount: ChildAccountSession | null;
   /** The parents of the logged-in parent's family (both, when there are two),
@@ -295,38 +283,6 @@ export interface AppState {
    * behavior — adding a second+ child never silently switches who's active. */
   addChild: (c: ChildProfileInput) => void;
   setActiveChildId: (localId: string) => void;
-  setPin: (pin: string) => void;
-  /** Local-only comparison — the fallback path for a "davam edə bilərsən"
-   * profile with no backend account at all (nothing to verify a PIN against
-   * server-side). Every real backend-synced family goes through
-   * verifyPinAsync instead, which calls this only as that same fallback. */
-  tryPin: (pin: string) => boolean;
-  /** The real parent-gate check — backend-verified (POST /api/identity/
-   * verify-pin) when this is a backend-synced family, otherwise the same
-   * local tryPin comparison as before. Throws on a network/server error
-   * (callers should fail closed — never treat a thrown error as "PIN
-   * correct"), resolves to false on a genuinely wrong PIN. */
-  verifyPinAsync: (pin: string) => Promise<boolean>;
-  /** Backend-synced: POST /api/identity/change-pin (re-verifies currentPin
-   * server-side, throws with the backend's message on a mismatch or a
-   * malformed newPin). Local-only: compares currentPin against the local
-   * `pin` itself (there's no backend account to verify against), throwing
-   * the same shape of error on a mismatch so both paths can be handled
-   * identically by the caller. */
-  changePinAsync: (currentPin: string, newPin: string) => Promise<void>;
-  /** POST /api/identity/children/{childId}/verify-pin — only meaningful for a
-   * backend-synced child (childId not null); callers should skip this
-   * entirely for a local-only child or one whose hasPin is false, same "no
-   * PIN set = open" rule the backend itself also applies as a fallback.
-   * Throws on a network/server error, same fail-closed contract as
-   * verifyPinAsync — never treat a thrown error as "PIN correct." */
-  verifyChildPinAsync: (childId: string, pin: string) => Promise<boolean>;
-  /** POST /api/identity/children/{childId}/set-pin — a parent setting (newPin
-   * a 4-digit string) or clearing (newPin null) one child's PIN. Updates the
-   * matching child's local hasPin on success so the UI reflects it without a
-   * full re-fetch. */
-  setChildPinAsync: (childId: string, newPin: string | null, currentPin?: string) => Promise<void>;
-  logoutParent: () => void;
   resetAll: () => void;
 
   addXp: (amount: number) => void;
@@ -368,8 +324,6 @@ export const useAppStore = create<AppState>()(
       parent: null,
       children: [],
       activeChildId: null,
-      pin: '1234',
-      authedAsParent: false,
       childAccount: null,
       familyParents: [],
 
@@ -380,7 +334,7 @@ export const useAppStore = create<AppState>()(
           const sameParent = s.parent?.parentId === p.parentId && !s.childAccount;
           return sameParent
             ? { parent: p }
-            : { parent: p, childAccount: null, familyParents: [], authedAsParent: false };
+            : { parent: p, childAccount: null, familyParents: [] };
         }),
 
       startChildSession: (dto) =>
@@ -390,7 +344,6 @@ export const useAppStore = create<AppState>()(
           const profile = existing ? { ...existing, ...input } : createChildProfile(input);
           return {
             parent: null,
-            authedAsParent: false,
             familyParents: [],
             childAccount: {
               childId: dto.childId,
@@ -469,61 +422,11 @@ export const useAppStore = create<AppState>()(
 
       setActiveChildId: (localId) => set({ activeChildId: localId }),
 
-      setPin: (pin) => set({ pin }),
-      tryPin: (pin) => {
-        if (get().childAccount) return false;
-        const ok = pin === get().pin;
-        if (ok) set({ authedAsParent: true });
-        return ok;
-      },
-
-      verifyPinAsync: async (pin) => {
-        const { parent, childAccount } = get();
-        // A child account never opens parent pages, whatever PIN it types.
-        if (childAccount) return false;
-        if (parent?.token) {
-          const ok = await verifyPinApi(pin, parent.token);
-          if (ok) set({ authedAsParent: true });
-          return ok;
-        }
-        return get().tryPin(pin);
-      },
-
-      changePinAsync: async (currentPin, newPin) => {
-        const { parent } = get();
-        if (parent?.token) {
-          await changePinApi(currentPin, newPin, parent.token);
-          return;
-        }
-        if (currentPin !== get().pin) {
-          throw new Error('Incorrect current PIN.');
-        }
-        get().setPin(newPin);
-      },
-
-      verifyChildPinAsync: async (childId, pin) => {
-        const token = getFamilySession()?.token;
-        if (!token) return true;
-        return verifyChildPinApi(childId, pin, token);
-      },
-
-      setChildPinAsync: async (childId, newPin, currentPin) => {
-        const token = getFamilySession()?.token;
-        if (!token) return;
-        await setChildPinApi(childId, newPin, token, currentPin);
-        set((s) => ({
-          children: s.children.map((c) => (c.childId === childId ? { ...c, hasPin: newPin !== null } : c)),
-        }));
-      },
-
-      logoutParent: () => set({ authedAsParent: false }),
       resetAll: () =>
         set({
           parent: null,
           children: [],
           activeChildId: null,
-          pin: '1234',
-          authedAsParent: false,
           childAccount: null,
           familyParents: [],
         }),
@@ -640,7 +543,14 @@ export const useAppStore = create<AppState>()(
       // or a child-account session (`childAccount`). Every stored session
       // from before is a parent session, so it is kept as is; the two new
       // fields start empty.
-      version: 9,
+      //
+      // v10: no family gate and no parent PIN any more — a parent session is
+      // always the parent view, so the stored `authedAsParent` flag is
+      // dropped (see useIsParentSession). Sessions are kept.
+      //
+      // v11: PINs are gone from the app, so the stored local `pin` and each
+      // child's `hasPin` are dropped. Sessions are kept.
+      version: 11,
       migrate: (persisted, version) => {
         let state = version < 7 ? migrateToV7(persisted) : (persisted as AppState | null);
         if (!state) return state as unknown as AppState;
@@ -654,6 +564,23 @@ export const useAppStore = create<AppState>()(
         }
         if (version < 9) {
           state = { ...state, childAccount: null, familyParents: [] };
+        }
+        if (version < 10) {
+          const rest = { ...(state as AppState & { authedAsParent?: unknown }) };
+          delete rest.authedAsParent;
+          state = rest;
+        }
+        if (version < 11) {
+          const rest = { ...(state as AppState & { pin?: unknown }) };
+          delete rest.pin;
+          state = {
+            ...rest,
+            children: (rest.children ?? []).map((c) => {
+              const child = { ...(c as ChildProfile & { hasPin?: unknown }) };
+              delete child.hasPin;
+              return child;
+            }),
+          };
         }
         return state as AppState;
       },
@@ -700,8 +627,6 @@ function migrateToV7(persisted: unknown): AppState | null {
     parent: (p.parent as AppState['parent']) ?? null,
     children,
     activeChildId: children[0]?.localId ?? null,
-    pin: (p.pin as string) ?? '1234',
-    authedAsParent: (p.authedAsParent as boolean) ?? false,
   } as AppState;
 }
 
@@ -741,7 +666,6 @@ export function childInputFromDto(c: ChildAccount): ChildProfileInput {
     city: c.city,
     school: c.school ?? null,
     age: ageFromYear(year),
-    hasPin: c.hasPin,
     hasLogin: !!c.hasLogin,
   };
 }
@@ -779,6 +703,14 @@ export function getFamilySession(): FamilySession | null {
   const s = useAppStore.getState();
   const kind = sessionKind(s);
   return kind ? { kind, familyId: sessionFamilyId(s), token: sessionToken(s) } : null;
+}
+
+/** True while a parent account is logged in on this device. A parent session
+ *  is always the parent view (analytics, family, settings): there is no
+ *  family gate or parent PIN any more, and the child pages are for child
+ *  accounts only (see routes/Guards.tsx). */
+export function useIsParentSession(): boolean {
+  return useAppStore((s) => !!s.parent && !s.childAccount);
 }
 
 /** True while a child account (not a parent) is logged in on this device. */

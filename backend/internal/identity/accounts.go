@@ -40,6 +40,7 @@ const (
 	msgChildNotFound    = "Uşaq tapılmadı."
 	msgUnlinkNoLogin    = "Yalnız öz hesabı olan uşağı ailədən ayırmaq olar."
 	msgCurrentPinWrong  = "Hazırkı PIN yanlışdır."
+	msgCurrentPinNeeded = "Hazırkı PIN tələb olunur."
 	msgKindInvalid      = "kind 'parent' və ya 'child' olmalıdır."
 )
 
@@ -105,7 +106,7 @@ type childSignupBody struct {
 	Name        string  `json:"name"`
 	Email       string  `json:"email"`
 	Password    string  `json:"password"`
-	Pin         string  `json:"pin"`
+	Pin         string  `json:"pin"`         // optional: missing or "" = no PIN; otherwise 4 digits
 	AvatarEmoji string  `json:"avatarEmoji"` // optional: empty, missing or null = no avatar, stored as ""
 	Gender      string  `json:"gender"`
 	DateOfBirth Date    `json:"dateOfBirth"`
@@ -122,7 +123,7 @@ func (b childSignupBody) validate(today time.Time) string {
 		return msgEmailInvalid
 	case len([]rune(b.Password)) < 6 || blank(b.Password):
 		return msgPasswordShort
-	case !fourDigits.MatchString(b.Pin):
+	case !validOptionalPin(b.Pin):
 		return msgPinInvalid
 	case b.Gender != "boy" && b.Gender != "girl":
 		return msgGenderInvalid
@@ -153,7 +154,7 @@ func (s *Service) childSignup(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w, r, err)
 		return
 	}
-	pinHash, err := password.Hash(body.Pin)
+	pinHash, err := optionalPinHash(body.Pin)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
@@ -162,7 +163,7 @@ func (s *Service) childSignup(w http.ResponseWriter, r *http.Request) {
 	school, _ := normalizeSchool(body.School)
 	c := child{ID: uuid.New(), FamilyID: uuid.New(), Name: strings.TrimSpace(body.Name),
 		AvatarEmoji: strings.TrimSpace(body.AvatarEmoji), Gender: body.Gender, DateOfBirth: body.DateOfBirth.Time,
-		City: strings.TrimSpace(body.City), School: school, PinHash: &pinHash, Email: &email, PasswordHash: &passwordHash}
+		City: strings.TrimSpace(body.City), School: school, PinHash: pinHash, Email: &email, PasswordHash: &passwordHash}
 	err = s.store.createChildAccount(r.Context(), c)
 	if errors.Is(err, errEmailTaken) {
 		httpx.Error(w, http.StatusConflict, msgEmailTaken)

@@ -7,7 +7,7 @@ import ChatView from '../components/chat/ChatView';
 import { useAppStore, useActiveChild } from '../store/useAppStore';
 import type { Viewer } from '../lib/chatService';
 
-/** /usaq-mesajlari (parent PIN) — a child's chats with teachers and groups,
+/** /usaq-mesajlari (parent view) — a child's chats with teachers and groups,
  *  read-only: nothing can be sent and nothing is marked as read. */
 export default function ParentMessagesPage() {
   const openMenu = useOpenMobileMenu();

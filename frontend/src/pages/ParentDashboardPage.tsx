@@ -28,6 +28,8 @@ import {
   type PlayRecord,
 } from '../lib/gameStats';
 import AvatarGlyph from '../components/ui/AvatarGlyph';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import ChildSwitcher from '../components/ChildSwitcher';
 
 type Range = 'daily' | 'weekly' | 'monthly';
 const RANGE_LABEL: Record<Range, string> = { daily: 'Gündəlik', weekly: 'Həftəlik', monthly: 'Aylıq' };
@@ -83,7 +85,8 @@ export default function ParentDashboardPage() {
   const child = useActiveChild();
   const parent = useAppStore((s) => s.parent);
   const allChildren = useAppStore((s) => s.children);
-  const logoutParent = useAppStore((s) => s.logoutParent);
+  const resetAll = useAppStore((s) => s.resetAll);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [range, setRange] = useState<Range>('weekly');
   // A one-time snapshot, not a live clock — this page doesn't need the
   // filter boundary to tick in real time, and computing it during render
@@ -97,9 +100,11 @@ export default function ParentDashboardPage() {
   const a = useMemo(() => computeChildAnalytics(records, range, now), [records, range, now]);
   const name = child?.name ?? 'Uşağınız';
 
-  function handleLogout() {
-    logoutParent();
-    navigate('/aile-qapisi');
+  // Leave first, then clear: clearing while still here would let the route
+  // guard redirect to plain /giris before this navigate runs.
+  function signOut() {
+    navigate('/giris', { replace: true });
+    resetAll();
   }
 
   return (
@@ -111,7 +116,7 @@ export default function ParentDashboardPage() {
         actions={
           <>
             <button
-              onClick={handleLogout}
+              onClick={() => setConfirmSignOut(true)}
               type="button"
               className="press flex size-11 items-center justify-center rounded-full border border-border text-text-500 transition-colors hover:bg-surface-alt"
               aria-label="Çıxış"
@@ -186,6 +191,13 @@ export default function ParentDashboardPage() {
                   </span>
                   <p className="mt-3 font-bold text-text-900">{name}</p>
                   <p className="text-caption text-text-500">{child ? `${child.age} yaş · ` : ''}İzlənən profil</p>
+                  {/* Whose data this is: the same picker as the sidebar's,
+                      here too so it's at hand on a phone. */}
+                  {allChildren.length > 1 && (
+                    <div className="mt-3 w-full text-left" data-tour="analytics-child-switcher">
+                      <ChildSwitcher />
+                    </div>
+                  )}
                 </div>
                 <StatList range={range} a={a} loading={loading} />
               </Card>
@@ -268,6 +280,15 @@ export default function ParentDashboardPage() {
           )}
         </div>
       </main>
+
+      <ConfirmDialog
+        open={confirmSignOut}
+        onClose={() => setConfirmSignOut(false)}
+        onConfirm={signOut}
+        title="Hesabdan çıxılsın?"
+        text="Yenidən daxil olmaq üçün e-poçtunuz və şifrəniz lazım olacaq."
+        confirmLabel="Çıx"
+      />
     </AppShell>
   );
 }

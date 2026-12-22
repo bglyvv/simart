@@ -3,7 +3,7 @@ import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import ThemeFab from './ThemeFab';
 import { useUiStore } from '../store/useUiStore';
-import { useAppStore, useActiveChild, useFamilySession } from '../store/useAppStore';
+import { useAppStore, useActiveChild, useFamilySession, useIsParentSession } from '../store/useAppStore';
 import { fetchChildXp } from '../lib/habitsService';
 import { useActiveThemeId } from '../lib/useActiveTheme';
 import LiveLessonBanner from './lesson/LiveLessonBanner';
@@ -13,7 +13,7 @@ import { GuideSlotContext } from './guide/tourData';
 /** Applies the active child's own chosen color theme (see src/lib/themes.ts
  * and index.css's [data-theme] blocks) to the whole document — every page
  * routes through AppShell, so this is the one place that needs to know
- * about theming at all. Forced back to DEFAULT_THEME while authedAsParent
+ * about theming at all. Forced back to DEFAULT_THEME while isParent
  * is true, regardless of what the child has chosen — a parent always sees
  * the app's normal look (see ThemeFab's own doc comment for why this is a
  * child-only preference). */
@@ -69,9 +69,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useApplyChildTheme();
   // ThemeFab floats over the bottom-right corner: leave room under the page
   // so its last controls (e.g. InviteCard's «Skan et») can scroll clear of it.
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  const isParent = useIsParentSession();
   const activeChild = useActiveChild();
-  const fabShown = !authedAsParent && !!activeChild && !activeChild.themeButtonHidden;
+  const fabShown = !isParent && !!activeChild && !activeChild.themeButtonHidden;
 
   return (
     <GuideSlotContext.Provider value={true}>

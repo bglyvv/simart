@@ -16,12 +16,9 @@
  * child profile(s) belong to a returning parent on a device with nothing cached
  * locally — login alone only ever returns family/parent info, never children.
  *
- * SignupPage also sets the local PIN gate (useAppStore.setPin) directly from what
- * the user just entered — that's a separate, unrelated bridge for
- * FamilyGatePage's local PIN check, not real verification against the backend.
- * LoginPage can't do the same (login verifies the password, not the PIN — there's
- * no PIN-verify endpoint), so a returning parent's local `pin` stays whatever was
- * already cached on that device (or the '1234' default on a brand-new one).
+ * Signup sends no PIN: PINs protect nothing in the app any more (no family
+ * gate, no parent PIN). The backend's PIN endpoints still exist but have no
+ * caller here.
  */
 import { fetchOrOffline, isOffline } from './net';
 
@@ -31,7 +28,6 @@ export interface SignUpFamilyInput {
   fullName: string;
   email: string;
   password: string;
-  pin: string;
 }
 
 export interface LoginInput {
@@ -58,10 +54,9 @@ export interface ChildAccount {
   city: string;
   /** The school's plain name, or null when none was given. */
   school?: string | null;
-  /** Whether a parent has set a PIN for this child — never the PIN itself.
-   * Gates one sibling switching into another's account; see
-   * verifyChildPin/setChildPin below. */
-  hasPin: boolean;
+  /** Whether the child has a PIN. The app no longer uses PINs; kept only
+   *  because the backend still sends it. */
+  hasPin?: boolean;
   /** True for a child with its own login (email + password). Only these can
    *  be unlinked from a family. Absent on very old responses. */
   hasLogin?: boolean;
@@ -90,7 +85,7 @@ async function postJson<TResult>(path: string, body: unknown, token?: string): P
   return (await response.json()) as TResult;
 }
 
-/** For ForgotPassword/ResetPassword/ChangePin — all return 204 No Content on
+/** For ForgotPassword/ResetPassword and the profile-change decisions — all return 204 No Content on
  * success, no body to parse (postJson would throw trying to parse an empty
  * response). */
 async function postVoid(path: string, body: unknown, token?: string): Promise<void> {
@@ -135,47 +130,6 @@ export function forgotPassword(email: string, kind: AccountKind = 'parent'): Pro
  * used to probe which case occurred. */
 export function resetPassword(token: string, newPassword: string): Promise<void> {
   return postVoid('/api/identity/reset-password', { token, newPassword });
-}
-
-/** POST /api/identity/verify-pin — checks the supplied PIN against the caller's
- * own backend-stored hash (the token's own subject, never a parentId the
- * caller passes in). A plain true/false answer, not a 401/403 on a wrong
- * PIN — the bearer token alone already proves "this session is this parent";
- * what's being checked is "do they currently know the PIN." */
-export async function verifyPin(pin: string, token: string): Promise<boolean> {
-  const result = await postJson<{ valid: boolean }>('/api/identity/verify-pin', { pin }, token);
-  return result.valid;
-}
-
-/** POST /api/identity/change-pin — requires the current PIN (re-verified
- * server-side before anything is written) alongside the new one. Throws with
- * an English backend message on a wrong current PIN or a malformed new one
- * (not exactly 4 digits) — same known-substring-to-Azerbaijani mapping
- * pattern as every other backend error surfaced in this app's UI. */
-export function changePin(currentPin: string, newPin: string, token: string): Promise<void> {
-  return postVoid('/api/identity/change-pin', { currentPin, newPin }, token);
-}
-
-/** POST /api/identity/children/{childId}/verify-pin — checks a child's own,
- * optional PIN (gates one sibling switching into another's account; see
- * Child.PinHash's doc comment in the backend). A plain true/false answer,
- * same posture as verifyPin above — this isn't itself a 401/403 boundary,
- * the bearer token (any family member's session) already proves "this is a
- * legitimate attempt to use this family's app." Resolves true when the
- * target child has no PIN set at all. */
-export async function verifyChildPin(childId: string, pin: string, token: string): Promise<boolean> {
-  const result = await postJson<{ valid: boolean }>(`/api/identity/children/${childId}/verify-pin`, { pin }, token);
-  return result.valid;
-}
-
-/** POST /api/identity/children/{childId}/set-pin — a parent setting (or,
- * with newPin null, clearing) their own child's PIN directly; unlike
- * changePin there's no "current PIN" to prove first, since the parent
- * administers this on the child's behalf. */
-export function setChildPin(childId: string, newPin: string | null, token: string, currentPin?: string): Promise<void> {
-  // A child account changing its own PIN must prove the current one; a
-  // parent sets or clears it without.
-  return postVoid(`/api/identity/children/${childId}/set-pin`, currentPin ? { newPin, currentPin } : { newPin }, token);
 }
 
 export interface ChildProfileChangeRequest {
@@ -361,7 +315,6 @@ export interface SignUpChildInput {
   name: string;
   email: string;
   password: string;
-  pin: string;
   avatarEmoji: string;
   gender: 'boy' | 'girl';
   /** 'YYYY-MM-DD' */

@@ -1,14 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Check, Settings as SettingsIcon, Plus, Sparkles, Clock, X, HelpCircle, Minus, Hourglass } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Settings as SettingsIcon, Clock, X, HelpCircle, Minus, Hourglass } from 'lucide-react';
 import { toast } from 'sonner';
 import AppShell, { useOpenMobileMenu } from '../components/AppShell';
 import Topbar, { AvatarButton, XpPill, IconButton, NotificationBell } from '../components/Topbar';
 import Card from '../components/ui/Card';
 import ProgressBar from '../components/ui/ProgressBar';
 import IconTile from '../components/ui/IconTile';
-import Button from '../components/ui/Button';
-import Select from '../components/ui/Select';
-import Input from '../components/ui/Input';
 import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
 import EmptyState from '../components/ui/EmptyState';
@@ -30,9 +27,6 @@ import {
   fetchHabitStreak,
   completeHabitTask,
   uncompleteHabitTask,
-  createFamilyHabitTask,
-  MAX_FAMILY_TASKS,
-  MAX_TASK_XP,
   type HabitCategory as BackendHabitCategory,
   type HabitStreak,
   type HabitQuestion,
@@ -212,12 +206,6 @@ export default function HabitsPage() {
   // edə bilərsən" path has neither, and keeps the exact old mock-JSON
   // behavior below, same split AddChildPage already made for signup itself.
   const useBackend = !!(session?.familyId && child?.childId);
-  // Creating/configuring a habit (title, XP value, which sibling it goes to)
-  // is a parent action — this page itself isn't PIN-gated (a child uses it
-  // every day), so the create-habit entry point only renders once the parent
-  // has actually unlocked the dashboard this session, same session flag
-  // Liqalar's redeem lock already uses in the other direction.
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
   const today = todayIso();
 
   const [categories, setCategories] = useState<BackendHabitCategory[] | null>(null);
@@ -891,17 +879,6 @@ export default function HabitsPage() {
               <StatTile icon="flame" art="flame" tint="amber-100" value={`${weeklyStreakDisplay.badgeDays} gün`} label="Ardıcıl seriya" />
             </div>
 
-            {useBackend && authedAsParent && session?.familyId && child?.childId && (
-              <div data-tour="habits-new">
-              <NewHabitCard
-                familyId={session.familyId}
-                token={session.token}
-                activeChildId={child.childId}
-                onCreated={loadFromBackend}
-              />
-              </div>
-            )}
-
             {useBackend && !categories && !loadError && (
               <Card padding="lg"><LoadingState inline /></Card>
             )}
@@ -985,10 +962,10 @@ export default function HabitsPage() {
                           )}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className={`block text-body font-semibold ${row.done ? 'text-text-500 line-through' : 'text-text-900'}`}>
+                          <span className={`block text-body font-semibold [overflow-wrap:anywhere] ${row.done ? 'text-text-500 line-through' : 'text-text-900'}`}>
                             {row.title}
                           </span>
-                          {row.note && <span className="block text-caption text-text-500">{row.note}</span>}
+                          {row.note && <span className="block whitespace-pre-line text-caption text-text-500 [overflow-wrap:anywhere]">{row.note}</span>}
                           {multi && (
                             <span
                               aria-hidden
@@ -1005,7 +982,7 @@ export default function HabitsPage() {
                             </span>
                           )}
                         </span>
-                        <span className={`shrink-0 text-body-sm font-bold tabular-nums ${row.done ? 'text-success' : 'text-text-500'}`}>
+                        <span className={`shrink-0 whitespace-nowrap text-body-sm font-bold tabular-nums ${row.done ? 'text-success' : 'text-text-500'}`}>
                           +{row.xpValue} XP
                         </span>
                       </button>
@@ -1141,191 +1118,6 @@ function StatTile({
         <p className="font-display text-h4 font-semibold tabular-nums text-text-900">{value}</p>
         <p className="text-caption text-text-500">{label}</p>
       </div>
-    </Card>
-  );
-}
-
-/** Moved here from SettingsPage.tsx — "there should be places to add habits"
- * for the family itself, now with a per-child assignment picker
- * (HabitTaskAssignment, see backend/README.md) instead of silently going to
- * every child in the family. Capped at MAX_FAMILY_TASKS/family and
- * MAX_TASK_XP/task — enforced again server-side, this is just so the form
- * can disable itself instead of waiting on a 409/400 round trip. */
-function NewHabitCard({
-  familyId,
-  token,
-  activeChildId,
-  onCreated,
-}: {
-  familyId: string;
-  token: string;
-  activeChildId: string;
-  onCreated: () => void;
-}) {
-  const allChildren = useAppStore((s) => s.children).filter((c) => !!c.childId);
-  const [categories, setCategories] = useState<BackendHabitCategory[] | null>(null);
-  const [customCount, setCustomCount] = useState(0);
-  const [open, setOpen] = useState(false);
-  const [categoryId, setCategoryId] = useState('');
-  const [title, setTitle] = useState('');
-  const [note, setNote] = useState('');
-  const [xpValue, setXpValue] = useState('5');
-  const [selectedChildIds, setSelectedChildIds] = useState<string[]>(() => [activeChildId]);
-  const [submitting, setSubmitting] = useState(false);
-
-  function load() {
-    fetchHabitCategories({ familyId, token })
-      .then((cats) => {
-        setCategories(cats);
-        setCategoryId((current) => current || cats[0]?.id || '');
-        setCustomCount(cats.flatMap((c) => c.tasks.filter((t) => t.isCustom)).length);
-      })
-      .catch((err) => console.error('Vərdişlər yüklənmədi:', err));
-  }
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(load, [familyId]);
-
-  const atLimit = customCount >= MAX_FAMILY_TASKS;
-
-  function toggleChild(childId: string) {
-    setSelectedChildIds((prev) =>
-      prev.includes(childId) ? prev.filter((id) => id !== childId) : [...prev, childId],
-    );
-  }
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!categoryId) {
-      toast.error('Kateqoriya seçin.');
-      return;
-    }
-    if (!title.trim()) {
-      toast.error('Vərdişin başlığı tələb olunur.');
-      return;
-    }
-    const xp = Number(xpValue);
-    if (!Number.isFinite(xp) || xp <= 0 || xp > MAX_TASK_XP) {
-      toast.error(`XP 1 ilə ${MAX_TASK_XP} arasında olmalıdır.`);
-      return;
-    }
-    if (selectedChildIds.length === 0) {
-      toast.error('Ən azı bir uşaq seçin.');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await createFamilyHabitTask(
-        familyId,
-        { categoryId, title: title.trim(), note: note.trim() || undefined, xpValue: xp, childIds: selectedChildIds },
-        token,
-      );
-      toast.success(`"${title.trim()}" vərdişi əlavə edildi.`);
-      setTitle('');
-      setNote('');
-      setXpValue('5');
-      setSelectedChildIds([activeChildId]);
-      setOpen(false);
-      load();
-      onCreated();
-    } catch (err) {
-      toast.error(isOffline(err) ? (err as Error).message : 'Vərdiş əlavə edilə bilmədi.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  if (!open) {
-    return (
-      <Button onClick={() => setOpen(true)} variant="secondary" size="sm" disabled={atLimit || !categories}>
-        <Plus size={15} /> {atLimit ? `Limitə çatdınız (${customCount}/${MAX_FAMILY_TASKS})` : 'Yeni Vərdiş'}
-      </Button>
-    );
-  }
-
-  return (
-    <Card padding="lg">
-      <div className="mb-1 flex items-center justify-between">
-        <h3 className="font-display font-semibold text-text-900">Yeni Vərdiş</h3>
-        <span className="text-caption font-bold tabular-nums text-text-500">{customCount} / {MAX_FAMILY_TASKS}</span>
-      </div>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <label>
-          <span className="mb-1.5 block text-caption font-bold text-text-700">KATEQORİYA</span>
-          <Select variant="bold"
-            value={categoryId}
-            onChange={setCategoryId}
-            options={(categories ?? []).map((c) => ({ value: c.id, label: c.title }))}
-          />
-        </label>
-        <label>
-          <span className="mb-1.5 block text-caption font-bold text-text-700">BAŞLIQ</span>
-          <Input
-            variant="bold"
-            size="sm"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Otağı yığışdırmaq"
-          />
-        </label>
-        <label>
-          <span className="mb-1.5 block text-caption font-bold text-text-700">QEYD (OPSİONAL)</span>
-          <Input
-            variant="bold"
-            size="sm"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Qeyd"
-          />
-        </label>
-        <label>
-          <span className="mb-1.5 block text-caption font-bold text-text-700">XP (maks. {MAX_TASK_XP})</span>
-          <Input
-            variant="bold"
-            size="sm"
-            fullWidth={false}
-            value={xpValue}
-            onChange={(e) => setXpValue(e.target.value)}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={MAX_TASK_XP}
-            className="w-28"
-          />
-        </label>
-        {allChildren.length > 1 && (
-          <fieldset>
-            <legend className="mb-1.5 block text-caption font-bold text-text-700">KİMƏ AİD OLSUN</legend>
-            <div className="flex flex-wrap gap-2">
-              {allChildren.map((c) => {
-                const selected = selectedChildIds.includes(c.childId!);
-                return (
-                  <button
-                    key={c.localId}
-                    type="button"
-                    onClick={() => toggleChild(c.childId!)}
-                    aria-pressed={selected}
-                    className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-body-sm font-semibold transition-colors ${
-                      selected ? 'border-success bg-success-tint text-success' : 'border-border text-text-500'
-                    }`}
-                  >
-                    {c.avatar && <span>{c.avatar}</span>}
-                    <span>{c.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-        )}
-        <div className="flex gap-2">
-          <Button type="submit" size="sm" variant="success" loading={submitting}>
-            <Sparkles size={14} /> Yarat
-          </Button>
-          <Button type="button" onClick={() => setOpen(false)} variant="ghost" size="sm">
-            Ləğv et
-          </Button>
-        </div>
-      </form>
     </Card>
   );
 }

@@ -315,8 +315,9 @@ test child. Test rows were deleted (0 left).
 
 ## Child accounts and linking (identity)
 
-Since 2026-12-21 a child can have its own account (email, password and a
-required 4-digit PIN) and is linked to a parent by an invite code. A family
+Since 2026-12-21 a child can have its own account (email, password and an
+optional 4-digit PIN, see "Optional PIN" below) and is linked to a parent
+by an invite code. A family
 has at most 2 parents and any number of children; a child is in exactly one
 family. Children created the old way (by a parent, no login) keep working in
 their family; the old `POST /api/identity/families/{familyId}/children`
@@ -397,8 +398,9 @@ the two last fields):
 `avatarEmoji` is `""` for a child with no avatar (see "No avatar" below).
 
 - `POST /api/identity/child/signup` (no token)
-  `{name, email, password, pin, avatarEmoji?, gender: "boy"|"girl", dateOfBirth: "YYYY-MM-DD", city}`
-  (`avatarEmoji` empty, blank, `null` or missing = no avatar, stored as `""`)
+  `{name, email, password, pin?, avatarEmoji?, gender: "boy"|"girl", dateOfBirth: "YYYY-MM-DD", city}`
+  (`avatarEmoji` empty, blank, `null` or missing = no avatar, stored as `""`;
+  `pin` missing or `""` = no PIN, see "Optional PIN")
   → 201 `childAccountDTO` = `{childId, familyId, email, token, child: childDTO, linked: false, parents: []}`.
   Creates a new parentless family. 400 (first problem only):
   `Ad tələb olunur.` · `Düzgün e-poçt ünvanı daxil edin.` ·
@@ -413,7 +415,8 @@ the two last fields):
   same text as the parent login on purpose, also for a deactivated account).
   Parent and child logins are separate: each only finds its own kind.
 - `POST /api/identity/signup` (parent): unchanged, except its 409
-  (`Email '…' is already registered.`) now also covers a child's email.
+  (`Email '…' is already registered.`) now also covers a child's email, and
+  `pin` is optional since 2026-12-22 (see "Optional PIN").
 - `GET /api/identity/me` (parent or child token):
   - parent → `{kind: "parent", parentId, familyId, fullName, email, token, children: [childDTO], parents: [{parentId, fullName}]}`.
     `token` is always a fresh token: a link can move a parent into another
@@ -468,6 +471,37 @@ the old PIN), `POST .../profile-change-requests`,
 response has `status: "approved"`, and any older pending request (from
 before an unlink) is closed as `rejected`. With a parent in the family they
 stay `pending` until a parent approves, as before.
+
+#### Optional PIN (2026-12-22)
+
+The family gate was removed from the app, so PINs protect nothing in the
+frontend and signup no longer asks for one.
+
+- **Signup**, `POST /api/identity/signup` (parent) and
+  `POST /api/identity/child/signup`: `pin` may be missing or `""`, and the
+  account is created with no PIN (`pin_hash` NULL). Any other value must be
+  exactly 4 digits (a blank `"    "` counts as malformed), and is stored as
+  before, so older clients that still send a PIN keep working. Malformed →
+  400 `PIN 4 rəqəmdən ibarət olmalıdır.` (the parent signup used to answer
+  in English, `PIN must be exactly 4 digits.`). Responses are unchanged;
+  a child's `hasPin` is `false` when signed up without one.
+- **Schema:** identity migration `0005_parent_pin_optional.sql` drops
+  `NOT NULL` from `parents.pin_hash`. `children.pin_hash` was already
+  nullable.
+- **`POST /api/identity/verify-pin`** (parent): a parent with no PIN gets
+  200 `{"valid": true}` for any PIN, the same rule the child endpoint
+  already had.
+- **`POST /api/identity/change-pin`** (parent) `{currentPin, newPin}`:
+  - `newPin` not 4 digits → 400 `PIN 4 rəqəmdən ibarət olmalıdır.`
+    (was `PIN must be exactly 4 digits.`);
+  - a parent with no PIN sets one without `currentPin` (it is ignored) → 204;
+  - a parent with a PIN and a blank `currentPin` → 400
+    `Hazırkı PIN tələb olunur.`; a wrong one → 400 `Hazırkı PIN yanlışdır.`
+    (was `Incorrect current PIN.`).
+- **Child PIN endpoints** (`.../children/{childId}/verify-pin`, `set-pin`)
+  are unchanged: no PIN means always valid, and a child account with no PIN
+  sets one without `currentPin`.
+- Login, `/me`, linking and everything else never read the PIN.
 
 ### Moving people between families
 
@@ -622,6 +656,45 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
     (`GET /api/exam-attempts/{attemptId}` for the author, and the response of
     `POST /api/exam-attempts/{attemptId}/grade`): `school` next to
     `childName`. The child's own view of that endpoint has neither field.
+
+## Family custom habits: list and remove (family)
+
+Added 2026-12-22 for the parent's Settings card (`internal/family/family_tasks.go`).
+No migration. Both endpoints are **parent token only**: a child token, an
+admin token or another family's parent gets an empty 403; no token 401.
+
+- **`GET /api/habits/families/{familyId}/tasks`** → 200, the family's
+  non-deleted custom habits (`habit_tasks.family_id = familyId`), sorted by
+  category title then task title; `[]` when none:
+  `[{ id, categoryId, categoryTitle, title, note (string|null), xpValue,
+  childIds: [uuid] }]`. `childIds` are the children the habit was assigned to
+  (`habit_task_assignments`). `habit_tasks` has no creation-time column, so
+  there is no `createdAt`.
+  (`GET /api/habits/categories?familyId=` still returns the same tasks mixed
+  into their categories with `isCustom: true`; this endpoint is the flat list.)
+- **`DELETE /api/habits/families/{familyId}/tasks/{taskId}`** → 204. Soft
+  delete: `is_deleted = true`, `deleted_at = now()` (`deleted_by` stays NULL;
+  it is a foreign key to `admins`). 404 `{"error":"Vərdiş tapılmadı."}` for an
+  unknown id, a catalog task, another family's task or one already deleted (so
+  a second delete is 404). A malformed id is an empty 404, like every path id.
+- **What a delete changes:** the task leaves `GET /api/habits/categories`, and
+  its rows leave `GET .../children/{id}/completions` and
+  `GET .../children/{id}/progress` for every date. The rows themselves, the
+  assignments and the XP already paid (`xp_transactions`) are kept, and the
+  streak still counts those past days. Completing, stepping (+1 or -1) or
+  un-completing (`DELETE .../completions/{taskId}`) a deleted task is refused
+  with 404 `{"error":"Vərdiş tapılmadı."}` and changes nothing, so the XP
+  already paid can't be taken back. The 5-per-family limit counts only
+  non-deleted tasks, so a delete frees a slot.
+- **Messages (2026-12-22):** every task 404 in the completion, progress and
+  uncomplete endpoints is now «Vərdiş tapılmadı.» (was
+  "Habit task '…' was not found."). Un-completing an unknown task id is 404
+  too (was 204); a live task with nothing to undo is still 204. The custom
+  habit `POST /api/habits/families/{familyId}/tasks` errors are Azerbaijani:
+  «Vərdişin başlığı tələb olunur.», «XP müsbət ədəd olmalıdır.», «Ailənin
+  vərdişi ən çox 10 XP ola bilər.» (400), «Kateqoriya tapılmadı.» (404),
+  «Ailə ən çox 5 fərdi vərdiş yarada bilər.» (409), «Ən azı bir uşaq
+  seçilməlidir.» (400).
 
 ## Habit questions (family)
 
@@ -781,6 +854,7 @@ child exists); its own deleted child is 404.
   `GET /api/social/leaderboard`.
 
 **A child token can't call** (empty 403): `POST /api/habits/families/{familyId}/tasks`,
+`GET /api/habits/families/{familyId}/tasks`, `DELETE /api/habits/families/{familyId}/tasks/{taskId}`,
 `GET /api/leagues/pending-redemptions`, `POST /api/leagues/redemptions/{id}/approve|reject`,
 `POST /api/wallet/children/{id}/allowance`, `POST /api/social/posts/{postId}/approve`,
 and the admin catalog endpoints (`POST /api/habits/categories`,

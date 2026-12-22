@@ -25,7 +25,7 @@ const REWARD_ILLUSTRATIONS: Record<string, (props: { className?: string }) => Re
   gift: ControllerArt,
   ticket: ParkArt,
 };
-import { useAppStore, useActiveChild, LEAGUE_TIERS, EMPTY_RECORD, useFamilySession } from '../store/useAppStore';
+import { useAppStore, useActiveChild, LEAGUE_TIERS, EMPTY_RECORD, useFamilySession, useIsParentSession } from '../store/useAppStore';
 import { useActivityStore } from '../store/useActivityStore';
 import { bigCelebrate } from '../lib/confetti';
 import { fetchRewards, redeemReward as redeemRewardRequest, type Reward as BackendReward } from '../lib/leaguesService';
@@ -73,10 +73,9 @@ export default function LeaguesPage() {
   const addXp = useAppStore((s) => s.addXp);
   const redeemedRewards = child?.redeemedRewards ?? EMPTY_RECORD;
   const redeemRewardLocal = useAppStore((s) => s.redeemReward);
-  // A parent who just unlocked the dashboard this session shouldn't be able
-  // to redeem on the child's behalf — "Bu əməliyyatı yalnız uşaqlar özləri
-  // edə bilər." Reuses the existing PIN-gate session flag, no backend change.
-  const authedAsParent = useAppStore((s) => s.authedAsParent);
+  // Redeeming is the child's own action. The route guard already keeps a
+  // parent session off this page; this is a second guard in case it renders.
+  const isParent = useIsParentSession();
   const addActivity = useActivityStore((s) => s.addEntry);
   const [pendingReward, setPendingReward] = useState<RewardRow | null>(null);
   const [backendRewards, setBackendRewards] = useState<BackendReward[] | null>(null);
@@ -250,11 +249,8 @@ export default function LeaguesPage() {
                 : !!redeemedRewards[reward.title];
               const pending = useBackend && reward.redemptionStatus === 'pending';
               const affordable = xp >= reward.costXp;
-              // A parent who unlocked the dashboard this session can look, but
-              // the redeem action itself is the child's own to make — the
-              // button isn't just disabled, it's not rendered at all for a
-              // parent (only a plain status note in its place).
-              const parentLocked = authedAsParent && !redeemed;
+              // Never a redeem button for a parent session (see isParent).
+              const parentLocked = isParent && !redeemed;
               const redeemButton = (
                 <Button
                   type="button"
