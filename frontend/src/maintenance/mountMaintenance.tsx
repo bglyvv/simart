@@ -9,7 +9,7 @@ robots.name = 'robots'
 robots.content = 'noindex'
 document.head.appendChild(robots)
 
-document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#1d013f')
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#5f346f')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

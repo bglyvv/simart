@@ -18,19 +18,24 @@
   src:url('../assets/fonts/nunito-latin.woff2') format('woff2-variations'),url('../assets/fonts/nunito-latin.woff2') format('woff2');
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
-html,body{margin:0;padding:0;background:#1d013f}
+html,body{margin:0;padding:0;background:#6b3e7b}
 body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 #root{min-height:100dvh}
 
 .mt-page{
-  /* Sampled from the banner: darkest at its left edge, a little lighter
-     towards the middle, so the page and the picture meet without a seam. */
-  --mt-bg:linear-gradient(90deg,#1d013f 0%,#23014a 30%,#2a0156 60%,#2d0159 100%);
+  /* The banner's background is a textured purple, not a flat colour, so
+     the page around the picture is tiled with texture.webp: a seamless tile
+     cut from the banner's plain left part (x 20–580, y 15–815, made
+     seamless by cross-fading with a half-offset copy). --mt-tile is its
+     width at the picture's current scale (560 of the banner's 1672 px), so
+     the grain matches where the picture fades out. The colour under it is
+     the tile's average. */
+  --mt-tile:33.5vw;
   --mt-yellow:#ffd21f;
   position:relative;box-sizing:border-box;
   height:100vh;height:100dvh;overflow:hidden;
   display:flex;align-items:center;
-  background:var(--mt-bg);
+  background:#6b3e7b url('../assets/maintenance/texture.webp') 0 0/var(--mt-tile) auto repeat;
   font-family:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color:#fff;
 }
@@ -81,7 +86,9 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
   .mt-page{
     flex-direction:column;align-items:stretch;
     height:auto;min-height:100vh;min-height:100dvh;overflow:visible;
-    background:linear-gradient(180deg,#1d013f 0%,#25014d 45%,#2c0158 100%);
+    /* here the picture is scaled to the art box's height, 100vw/.95 tall
+       (capped at 58dvh): 560/941 of that is the tile. */
+    --mt-tile:min(62.6vw,34.5dvh);
   }
   .mt-copy{
     width:auto;margin-block:auto;
