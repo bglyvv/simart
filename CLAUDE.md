@@ -3675,6 +3675,21 @@ QuizPlayPage and ExamTakePage. Ranking nicknames truncate.
 **Not verified:** Safari, Firefox and real phones, admin pages (no
 password), and a full exam run in the panel.
 
+## Sign out from the family gate (2026-12-22)
+
+User's request: the profile picker (`/aile-qapisi`) had no way to log out.
+`FamilyGatePage.tsx` now has an outline «Çıxış» button under the profile
+list. It opens a `ConfirmDialog` («Hesabdan çıxılsın?», no PIN), then
+navigates to `/giris` (replace) and calls `resetAll()`. A child account never
+reaches this page, so it still signs out from Settings.
+- **Verified** by `simart-test` with a real local parent and a linked child
+  account (throwaway, deleted, 0 left): cancel/Escape, keyboard and focus
+  trap, both PIN panels open, 375px and desktop, both themes, the reset store,
+  and redirects after sign-out.
+- **Notes:** the confirm button is purple (as in Settings), not red; on a
+  phone the button sits between the list and an open PIN keypad. Sign-out is
+  local only: the JWT stays valid until it expires.
+
 ## Deployed 2026-12-21
 
 At the user's request ("commit and deploy everything"), commit `e9afa11` was

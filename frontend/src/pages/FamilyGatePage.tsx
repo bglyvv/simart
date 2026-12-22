@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Lock } from 'lucide-react';
+import { ArrowRight, Lock, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import LogoMark from '../components/LogoMark';
 import PinPad from '../components/ui/PinPad';
 import { DUR, EASE_OUT } from '../components/ui/motion';
 import { useAppStore } from '../store/useAppStore';
 import AvatarGlyph from '../components/ui/AvatarGlyph';
+import Button from '../components/ui/Button';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 export default function FamilyGatePage() {
   const navigate = useNavigate();
@@ -17,6 +19,17 @@ export default function FamilyGatePage() {
   const verifyPinAsync = useAppStore((s) => s.verifyPinAsync);
   const verifyChildPinAsync = useAppStore((s) => s.verifyChildPinAsync);
   const logoutParent = useAppStore((s) => s.logoutParent);
+  const resetAll = useAppStore((s) => s.resetAll);
+  // Signing out of the whole account from a shared device: confirmed first,
+  // but no parent PIN needed (same as AddChildPage's "Çıxış").
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+
+  // Leave first, then clear: clearing while still here would let this page's
+  // own `!parent` redirect run before the navigate (same order as Settings).
+  function signOut() {
+    navigate('/giris', { replace: true });
+    resetAll();
+  }
   // Which panel is open on the right — the parent's Master PIN gate, or a
   // specific child's own PIN (see Child.PinHash). Previously this only ever
   // tracked the parent card (`gateOpen`); a child card used to enter
@@ -177,6 +190,12 @@ export default function FamilyGatePage() {
                 <Lock size={16} aria-label="PIN tələb olunur" className="shrink-0 text-text-400" />
               </button>
             )}
+
+            <div className="mt-6 flex justify-center">
+              <Button type="button" variant="outline" size="sm" onClick={() => setConfirmSignOut(true)}>
+                <LogOut size={16} aria-hidden /> Çıxış
+              </Button>
+            </div>
           </motion.div>
 
           {/* Parental gate — only once the parent profile above is selected */}
@@ -228,6 +247,15 @@ export default function FamilyGatePage() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmSignOut}
+        onClose={() => setConfirmSignOut(false)}
+        onConfirm={signOut}
+        title="Hesabdan çıxılsın?"
+        text="Yenidən daxil olmaq üçün e-poçtunuz və şifrəniz lazım olacaq."
+        confirmLabel="Çıx"
+      />
     </div>
   );
 }
