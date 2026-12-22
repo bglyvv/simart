@@ -36,8 +36,6 @@ export default function PanelChooserPage() {
       icon: <Handshake size={24} />,
       iconClass: 'bg-surface-alt text-text-700',
       to: partnerSignedIn ? '/partners' : '/partners/login',
-      // Businesses can sign up themselves (an admin approves the account).
-      extra: partnerSignedIn ? null : { to: '/partners/qeydiyyat', label: 'Hesabınız yoxdur? Qeydiyyatdan keçin' },
     },
     {
       key: 'exam',
@@ -54,9 +52,6 @@ export default function PanelChooserPage() {
       icon: <GraduationCap size={24} />,
       iconClass: 'bg-surface-alt text-text-700',
       to: teacherSignedIn ? '/muellim' : '/muellim/giris',
-      // Teachers can sign up themselves (an admin approves the account).
-      // A sibling link below the card, not nested inside its button.
-      extra: teacherSignedIn ? null : { to: '/muellim/qeydiyyat', label: 'Hesabınız yoxdur? Qeydiyyatdan keçin' },
     },
   ];
 
@@ -82,31 +77,19 @@ export default function PanelChooserPage() {
           transition={{ delay: 0.1 }}
         >
           {options.map((o) => (
-            <div key={o.key} className="mb-4">
-              <button
-                type="button"
-                onClick={() => navigate(o.to)}
-                className="flex w-full items-center gap-4 rounded-md border border-border bg-surface px-6 py-5 text-left transition-colors hover:bg-surface-alt"
-              >
-                <div className={`flex size-14 shrink-0 items-center justify-center rounded-full ${o.iconClass}`}>{o.icon}</div>
-                <div className="flex-1">
-                  <p className="text-body-lg font-bold text-text-900">{o.title}</p>
-                  <p className="mt-0.5 text-body-sm text-text-500">{o.subtitle}</p>
-                </div>
-                <ArrowRight size={18} className="text-text-400" />
-              </button>
-              {'extra' in o && o.extra && (
-                <Link
-                  to={o.extra.to}
-                  // Both links read the same, so name the panel for screen readers.
-                  aria-label={`${o.extra.label} — ${o.title}`}
-                  // min-h-11: a 44px tap target on phones; the text looks the same.
-                  className="mt-0.5 ml-6 inline-flex min-h-11 items-center rounded-sm text-body-sm font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {o.extra.label}
-                </Link>
-              )}
-            </div>
+            <button
+              key={o.key}
+              type="button"
+              onClick={() => navigate(o.to)}
+              className="mb-4 flex w-full items-center gap-4 rounded-md border border-border bg-surface px-6 py-5 text-left transition-colors hover:bg-surface-alt"
+            >
+              <div className={`flex size-14 shrink-0 items-center justify-center rounded-full ${o.iconClass}`}>{o.icon}</div>
+              <div className="flex-1">
+                <p className="text-body-lg font-bold text-text-900">{o.title}</p>
+                <p className="mt-0.5 text-body-sm text-text-500">{o.subtitle}</p>
+              </div>
+              <ArrowRight size={18} className="text-text-400" />
+            </button>
           ))}
         </motion.div>
 

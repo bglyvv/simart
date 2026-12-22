@@ -3950,8 +3950,9 @@ person).
     (`RESET_VARIANTS`). Families see it exactly as before.
   - **Admin:** `/admin/partners` («Partnyorlar» in the admin sidebar) has the
     tabs Gözləyənlər / Aktiv / Rədd edilənlər, with approve and reject.
-  - **`/daxil-ol`:** a partner signup link was added. Both signup links have
-    44px tap targets.
+  - **`/daxil-ol`:** partner and teacher signup links were added, then
+    removed the same day at the user's request («remove them»). The signup
+    pages are reached only from the teacher and partner login pages.
   - **Shared changes:** `Select` takes `aria-invalid` and `aria-describedby`.
     The family forgot page shows its own 429 text («sən» for a child).
 - **Verified** by `simart-test` against a local backend, with throwaway rows
