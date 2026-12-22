@@ -4029,6 +4029,10 @@ always on.
   - A deadline that falls right after another can be handed in up to about a
     minute later, because of the 1-minute gap between sweeps.
   - An attempt that keeps failing to hand in brings back a query every minute.
+- **Deployed 2026-12-22:** commit `217accc` was pushed to `main`; Render
+  redeployed it and `/readyz` shows all 8 services ok. That the new build is
+  the one serving was not checked from outside, since this change has no
+  visible API.
 - **Not verified:** that Neon actually suspends in production. Watch the
   compute state in the Neon console after about 5 idle minutes.
 
