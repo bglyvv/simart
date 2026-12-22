@@ -4088,8 +4088,12 @@ deploys there, then goes to production).
 - **How deploys work now:** a push to `main` deploys production (Netlify
   `simart-prod` and Render `simart-prod`); a push to `test` deploys the test
   site (Netlify `simart-test` and Render `simart-test`). Manual
-  `netlify deploy` is no longer used. "Commit and push" to `main` goes live;
-  work meant for checking first goes to `test`, then is merged into `main`.
+  `netlify deploy` is no longer used.
+- **Decided by the user (2026-12-22): work happens on `test`.** The local
+  checkout stays on the `test` branch, and "commit and push" means push to
+  `test` only. `main` stays as it is (simart.az shows the maintenance page)
+  until the user explicitly asks to release to production; only then merge
+  `test` into `main`.
 - **Verified:** `simart.az` served by Netlify with a valid certificate,
   `www` redirects to it, CORS allows all four origins, the new site reads the
   backend (books 200), and a reset email from `simart.az` linked to
