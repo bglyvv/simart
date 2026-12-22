@@ -211,7 +211,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 
 `internal/platform/migrate` applies a service's SQL files at start-up. Each
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
-`0001_teachers.sql`, `0002_guide_progress.sql` (the guide tour's "already seen" state) `0003_child_accounts.sql` (child logins, invite codes, retired families) and `0004_child_school.sql` (the child's school), `exam` has `0001_exam.sql` and
+`0001_teachers.sql`, `0002_guide_progress.sql` (the guide tour's "already seen" state) `0003_child_accounts.sql` (child logins, invite codes, retired families), `0004_child_school.sql` (the child's school), `0005_parent_pin_optional.sql` (parent PIN optional) and `0006_teacher_status.sql` (teacher signup status), `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
 `0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time), `0003_habit_catalog.sql` (the approved habit catalog) `0004_habit_questions.sql` (habit questions) `0005_habit_progress.sql` (habit parts) and `0006_habit_more_icons.sql` (icons for the other 15 habits). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
@@ -551,6 +551,90 @@ without a login) and `hasLogin`.
 - The Social gate and the child-token checks in other services are theirs
   (see "Child account tokens and the Social gate").
 
+## Teacher signup and approval (identity)
+
+Added 2026-12-22. Decided by the user: **public teacher signup, but the
+account can't log in until an admin approves it.** Admin-created teachers are
+still active at once.
+
+**Schema** (`identity/0006_teacher_status.sql`): `teachers` gains
+`status text NOT NULL DEFAULT 'active'` (`pending` | `active` | `rejected`,
+checked), `school text NULL`, `reviewed_at`, `reviewed_by`. Every existing
+teacher becomes `active` through the default, and the old admin-create INSERT
+doesn't name the column, so code from before the change behaves as before.
+
+**Status and deactivation are separate.** `is_deleted` (deactivate /
+reactivate, unchanged) sits on top of the status: a deactivated teacher fails
+login with the plain 401 whatever its status, approve/reject treat it as not
+found (404), and reactivating brings back the status it had. Deactivate and
+reactivate work for any status.
+
+**Email:** unique among teachers only (the existing case-sensitive unique
+index on stored, lower-cased emails, `INSERT … ON CONFLICT DO NOTHING`, so two
+signups with one email can't both succeed; no advisory lock is needed for a
+one-table check). A teacher may share an email with a parent or child
+account, as admin-created teachers always could: the logins and tokens are
+separate. A rejected or deactivated teacher keeps the email (signup again →
+409); the admin can approve a rejected one instead.
+
+**Password:** at least 8 characters, the teacher rule already used by
+admin-create and password change (stricter than the family's 6, since a
+teacher reaches many children's results).
+
+### `POST /api/teachers/signup` (public)
+
+Body: `{"fullName", "email", "password", "school"?}`.
+- 201 `{"status":"pending"}`. **No token.**
+- 400 (`{"error"}`):
+  - «Ad Soyad tələb olunur (ən çox 100 simvol).»
+  - «Düzgün e-poçt daxil edin.» (one `@`, a dot in the domain, no spaces,
+    ≤ 200 characters; trimmed and lower-cased before checking)
+  - «Şifrə ən azı 8 simvol olmalıdır.»
+  - «Məktəbin adı ən çox 200 simvol ola bilər.» (`school` is optional;
+    blank → null)
+- 409 `{"error":"Bu e-poçtla müəllim hesabı artıq var.","code":"email_taken"}`
+- 429 «Çox cəhd edildi. Bir az sonra yenidən yoxlayın.» — 10 signups per
+  client IP per hour (in memory, per process).
+
+### `POST /api/teachers/login` (changed)
+
+The password is checked first, so the order is:
+1. no such (non-deactivated) teacher, or a wrong password → 401
+   `{"error":"E-poçt və ya şifrə yanlışdır."}` (as before; never says whether
+   the email exists or what its status is);
+2. `pending` → 403 `{"error":"Hesabınız hələ admin tərəfindən təsdiqlənməyib. Təsdiqdən sonra daxil ola biləcəksiniz.","code":"pending_approval"}`;
+3. `rejected` → 403 `{"error":"Müəllim hesabı üçün müraciətiniz təsdiq edilmədi. Ətraflı məlumat üçün bizimlə əlaqə saxlayın.","code":"rejected"}`;
+4. `active` → 200, unchanged (`{teacherId, fullName, email, token}`).
+
+### Admin
+
+- `GET /api/admin/teachers[?deactivated=true][&status=pending|active|rejected]`:
+  every non-deactivated teacher (or the deactivated ones), of every status
+  unless `status` is given (a bad value → 400). Each row is now
+  `{teacherId, fullName, email, school, status, createdAt, reviewedAt,
+  deactivatedAt?}`; `createdAt` is the signup date, `school` and
+  `reviewedAt` may be null. Order: by name, as before.
+- `POST /api/admin/teachers` (admin-create): unchanged, creates `active`.
+  Its email check is the signup's (a dot in the domain is now required).
+- `POST /api/admin/teachers/{id}/approve` → 204. `pending` or `rejected` →
+  `active` (the admin may change their mind). Already active → 409
+  «Bu müəllim artıq təsdiqlənib.»
+- `POST /api/admin/teachers/{id}/reject` → 204. Only `pending` → `rejected`.
+  Active → 409 «Təsdiqlənmiş müəllimi rədd etmək olmaz. Hesabı deaktiv
+  edin.»; already rejected → 409 «Bu müraciət artıq rədd edilib.»
+- Both: unknown, malformed or deactivated id → 404; no token 401; a
+  non-admin token 403. Each records `reviewed_at`/`reviewed_by`, under a row
+  lock.
+
+### Not built
+
+- **Password reset for teachers:** there is none.
+  `POST /api/identity/forgot-password` takes `kind` `parent` | `child` only;
+  a teacher who forgets the password asks the admin
+  (`POST /api/admin/teachers/{id}/password`).
+- No email to the teacher on approve/reject, and no notification to the
+  admin on a new signup.
+
 ## Exam module
 
 Exams (single choice, multiple choice and open questions) that children take
@@ -558,7 +642,8 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
 
 - **Authors** are the admin and **teachers**. Teacher accounts live in
   identity (`teachers`, `teacherId` JWT claim); the admin creates them
-  (`/api/admin/teachers`), there is no signup. Each author sees and edits only
+  (`/api/admin/teachers`), or a teacher signs up and waits for the admin's
+  approval (see "Teacher signup and approval (identity)"). Each author sees and edits only
   their own exams.
 - **Reaching children:** a teacher's class has a 6-character join code (no
   0/O/1/I/L); a parent enters it for a child, or a child account for itself

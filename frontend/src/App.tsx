@@ -38,6 +38,7 @@ import AdminBooksPage from './pages/AdminBooksPage';
 import PartnerLoginPage from './pages/PartnerLoginPage';
 import PartnerDashboardPage from './pages/PartnerDashboardPage';
 import TeacherLoginPage from './pages/TeacherLoginPage';
+import TeacherSignupPage from './pages/TeacherSignupPage';
 import TeacherExamsPage from './pages/TeacherExamsPage';
 import TeacherClassesPage from './pages/TeacherClassesPage';
 import TeacherGradingPage from './pages/TeacherGradingPage';
@@ -133,6 +134,7 @@ export default function App() {
           <Route path="/partners" element={<RequirePartnerAuth><PartnerDashboardPage /></RequirePartnerAuth>} />
 
           <Route path="/muellim/giris" element={<TeacherLoginPage />} />
+          <Route path="/muellim/qeydiyyat" element={<TeacherSignupPage />} />
           <Route path="/muellim" element={<RequireTeacherAuth><TeacherExamsPage kind="exam" /></RequireTeacherAuth>} />
           <Route path="/muellim/viktorinalar" element={<RequireTeacherAuth><TeacherExamsPage kind="quiz" /></RequireTeacherAuth>} />
           <Route path="/muellim/sinifler" element={<RequireTeacherAuth><TeacherClassesPage /></RequireTeacherAuth>} />

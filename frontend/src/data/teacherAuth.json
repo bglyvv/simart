@@ -1,0 +1,55 @@
+{
+  "login": {
+    "panel": {
+      "greeting": "Xoş gəlmisiniz, müəllim!",
+      "subtitle": "Dərsləriniz, sinifləriniz və imtahanlarınız sizi gözləyir."
+    },
+    "title": "Müəllim girişi",
+    "subtitle": "Müəllim hesabınızın e-poçtu və şifrəsini daxil edin.",
+    "cta": "Daxil ol",
+    "emptyFields": "E-poçt və şifrənizi daxil edin.",
+    "wrongCredentials": "E-poçt və ya şifrə yanlışdır.",
+    "genericError": "Daxil olmaq mümkün olmadı.",
+    "forgotPrefix": "Şifrəni unutmusunuz?",
+    "forgotLink": "Admin ilə əlaqə saxlayın.",
+    "signupPrompt": "Hesabınız yoxdur?",
+    "signupLink": "Müəllim kimi qeydiyyatdan keçin",
+    "pending": {
+      "title": "Hesabınız təsdiq gözləyir",
+      "text": "Müraciətiniz admin tərəfindən hələ yoxlanılmayıb. Təsdiqdən sonra bu e-poçt və şifrə ilə daxil ola biləcəksiniz."
+    },
+    "rejected": {
+      "title": "Müraciətiniz təsdiq edilmədi",
+      "text": "Müəllim hesabı üçün müraciətiniz qəbul olunmadı. Ətraflı məlumat üçün bizimlə əlaqə saxlayın.",
+      "link": "Əlaqə səhifəsi"
+    },
+    "welcome": "Xoş gəlmisiniz, {name}!"
+  },
+  "signup": {
+    "panel": {
+      "greeting": "Bizə qoşulun, müəllim!",
+      "subtitle": "Uşaqlar üçün dərsləri birlikdə maraqlı edək."
+    },
+    "title": "Müəllim qeydiyyatı",
+    "subtitle": "Müraciətinizi göndərin. Admin təsdiq etdikdən sonra daxil ola biləcəksiniz.",
+    "cta": "Müraciət göndər",
+    "passwordHint": "Ən azı 8 simvol",
+    "schoolHint": "İstəyə bağlı — siyahıda yoxdursa, «Digər»i seçin.",
+    "errors": {
+      "fullName": "Ad və soyadınızı daxil edin.",
+      "email": "Düzgün e-poçt ünvanı daxil edin.",
+      "password": "Şifrə ən azı 8 simvol olmalıdır.",
+      "confirm": "Şifrələr uyğun gəlmir.",
+      "emailTaken": "Bu e-poçtla müəllim hesabı artıq var. Daxil olmağa çalışın.",
+      "rateLimited": "Çox cəhd edildi. Bir az sonra yenidən yoxlayın.",
+      "generic": "Müraciəti göndərmək mümkün olmadı. Yenidən cəhd edin."
+    },
+    "loginPrompt": "Artıq hesabınız var?",
+    "loginLink": "Daxil olun",
+    "success": {
+      "title": "Müraciətiniz göndərildi",
+      "text": "Admin müraciətinizi yoxlayacaq. Təsdiqdən sonra {email} ünvanı və seçdiyiniz şifrə ilə daxil ola biləcəksiniz.",
+      "cta": "Girişə qayıt"
+    }
+  }
+}

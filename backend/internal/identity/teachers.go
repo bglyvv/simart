@@ -3,6 +3,7 @@ package identity
 import (
 	"context"
 	"embed"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -25,12 +26,18 @@ var Migrations embed.FS
 // children's results.
 const minTeacherPassword = 8
 
+// teacherDTO is one row of the admin's teacher list. CreatedAt is the signup
+// (or admin-create) date. Status is "pending", "active" or "rejected" (see
+// teacher_signup.go); deactivation is separate (DeletedAt).
 type teacherDTO struct {
-	TeacherID uuid.UUID  `json:"teacherId"`
-	FullName  string     `json:"fullName"`
-	Email     string     `json:"email"`
-	CreatedAt time.Time  `json:"createdAt"`
-	DeletedAt *time.Time `json:"deactivatedAt,omitempty"`
+	TeacherID  uuid.UUID  `json:"teacherId"`
+	FullName   string     `json:"fullName"`
+	Email      string     `json:"email"`
+	School     *string    `json:"school"`
+	Status     string     `json:"status"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	ReviewedAt *time.Time `json:"reviewedAt"`
+	DeletedAt  *time.Time `json:"deactivatedAt,omitempty"`
 }
 
 type teacherAccountDTO struct {
@@ -42,7 +49,9 @@ type teacherAccountDTO struct {
 
 // ---------------------------------------------------------------- teacher login and own password
 
-// teacherLogin: deactivated teachers fail like a wrong password.
+// teacherLogin: deactivated teachers fail like a wrong password. A pending or
+// rejected account gets 403 with a code, but only after the password matched,
+// so a wrong password never tells whether the email exists.
 func (s *Service) teacherLogin(w http.ResponseWriter, r *http.Request) {
 	var body struct{ Email, Password string }
 	if !httpx.Decode(w, r, &body) {
@@ -52,13 +61,18 @@ func (s *Service) teacherLogin(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "E-poçt və şifrə tələb olunur.")
 		return
 	}
-	t, err := s.store.teacherByEmail(r.Context(), normalizeEmail(body.Email))
+	t, status, err := s.store.teacherLoginRow(r.Context(), normalizeEmail(body.Email))
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
-	if t == nil || !password.Verify(t.PasswordHash, body.Password) {
-		httpx.Error(w, http.StatusUnauthorized, "E-poçt və ya şifrə yanlışdır.")
+	verified := t != nil && password.Verify(t.PasswordHash, body.Password)
+	if code, msg, ok := teacherLoginOutcome(t != nil, verified, status); !ok {
+		if code == http.StatusUnauthorized {
+			httpx.Error(w, code, msg)
+		} else {
+			codedError(w, code, msg, statusErrorCode(status))
+		}
 		return
 	}
 	token, err := s.tokens.IssueTeacher(t.ID, t.Email)
@@ -110,7 +124,13 @@ func (s *Service) adminTeachers(w http.ResponseWriter, r *http.Request) {
 	if !requireAdmin(w, r) {
 		return
 	}
-	list, err := s.store.teachers(r.Context(), r.URL.Query().Get("deactivated") == "true")
+	q := r.URL.Query()
+	status := q.Get("status")
+	if status != "" && !validTeacherStatus(status) {
+		httpx.Error(w, http.StatusBadRequest, "status 'pending', 'active' və ya 'rejected' olmalıdır.")
+		return
+	}
+	list, err := s.store.teachers(r.Context(), q.Get("deactivated") == "true", status)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return
@@ -127,15 +147,7 @@ func (s *Service) adminCreateTeacher(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := normalizeEmail(body.Email)
-	switch {
-	case blank(body.FullName) || len([]rune(strings.TrimSpace(body.FullName))) > 100:
-		httpx.Error(w, http.StatusBadRequest, "Ad Soyad tələb olunur (ən çox 100 simvol).")
-		return
-	case !strings.Contains(email, "@") || len(email) > 200:
-		httpx.Error(w, http.StatusBadRequest, "Düzgün e-poçt daxil edin.")
-		return
-	}
-	if msg := teacherPasswordProblem(body.Password); msg != "" {
+	if msg := teacherAccountProblem(body.FullName, email, body.Password); msg != "" {
 		httpx.Error(w, http.StatusBadRequest, msg)
 		return
 	}
@@ -144,7 +156,9 @@ func (s *Service) adminCreateTeacher(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w, r, err)
 		return
 	}
-	t := teacherDTO{TeacherID: uuid.New(), FullName: strings.TrimSpace(body.FullName), Email: email, CreatedAt: now()}
+	// Admin-created teachers are active at once.
+	t := teacherDTO{TeacherID: uuid.New(), FullName: strings.TrimSpace(body.FullName), Email: email,
+		Status: teacherActive, CreatedAt: now()}
 	created, err := s.store.insertTeacher(r.Context(), t, hash)
 	if err != nil {
 		httpx.Internal(w, r, err)
@@ -249,26 +263,40 @@ func (s *Service) setTeacherPassword(ctx context.Context, id uuid.UUID, plain st
 
 // ---------------------------------------------------------------- store
 
-func (s *store) teacherByEmail(ctx context.Context, email string) (*account, error) {
-	return scanAccount(s.pool.QueryRow(ctx,
-		`SELECT id, full_name, email, password_hash FROM teachers WHERE email = $1 AND NOT is_deleted`, email))
-}
-
 func (s *store) teacherByID(ctx context.Context, id uuid.UUID) (*account, error) {
 	return scanAccount(s.pool.QueryRow(ctx,
 		`SELECT id, full_name, email, password_hash FROM teachers WHERE id = $1 AND NOT is_deleted`, id))
 }
 
-func (s *store) teachers(ctx context.Context, deactivated bool) ([]teacherDTO, error) {
+// teacherLoginRow is the active-or-not row for login, with its status.
+// Deactivated teachers aren't found (they fail like a wrong password).
+func (s *store) teacherLoginRow(ctx context.Context, email string) (*account, string, error) {
+	var a account
+	var status string
+	err := s.pool.QueryRow(ctx,
+		`SELECT id, full_name, email, password_hash, status FROM teachers WHERE email = $1 AND NOT is_deleted`, email).
+		Scan(&a.ID, &a.Name, &a.Email, &a.PasswordHash, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, "", nil
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	return &a, status, nil
+}
+
+// teachers lists active (not deactivated) or deactivated teachers, of every
+// status unless status is set.
+func (s *store) teachers(ctx context.Context, deactivated bool, status string) ([]teacherDTO, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT id, full_name, email, created_at, deleted_at FROM teachers
-		 WHERE is_deleted = $1 ORDER BY full_name`, deactivated)
+		`SELECT id, full_name, email, school, status, created_at, reviewed_at, deleted_at FROM teachers
+		 WHERE is_deleted = $1 AND ($2 = '' OR status = $2) ORDER BY full_name`, deactivated, status)
 	if err != nil {
 		return nil, err
 	}
 	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (teacherDTO, error) {
 		var t teacherDTO
-		err := row.Scan(&t.TeacherID, &t.FullName, &t.Email, &t.CreatedAt, &t.DeletedAt)
+		err := row.Scan(&t.TeacherID, &t.FullName, &t.Email, &t.School, &t.Status, &t.CreatedAt, &t.ReviewedAt, &t.DeletedAt)
 		return t, err
 	})
 	if list == nil {
@@ -280,9 +308,9 @@ func (s *store) teachers(ctx context.Context, deactivated bool) ([]teacherDTO, e
 // insertTeacher reports false when the email is already taken.
 func (s *store) insertTeacher(ctx context.Context, t teacherDTO, hash string) (bool, error) {
 	tag, err := s.pool.Exec(ctx,
-		`INSERT INTO teachers (id, full_name, email, password_hash, created_at)
-		 VALUES ($1, $2, $3, $4, $5) ON CONFLICT (email) DO NOTHING`,
-		t.TeacherID, t.FullName, t.Email, hash, t.CreatedAt)
+		`INSERT INTO teachers (id, full_name, email, password_hash, created_at, status, school)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (email) DO NOTHING`,
+		t.TeacherID, t.FullName, t.Email, hash, t.CreatedAt, t.Status, t.School)
 	if err != nil {
 		return false, err
 	}

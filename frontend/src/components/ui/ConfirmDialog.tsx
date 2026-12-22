@@ -37,7 +37,7 @@ export default function ConfirmDialog({
   };
   return (
     <Modal open={open} onClose={close} title={title}>
-      {text && <div className="text-body-sm leading-relaxed text-text-700">{text}</div>}
+      {text && <div className="text-body-sm leading-relaxed text-text-700 [overflow-wrap:anywhere]">{text}</div>}
       {children && <div className={text ? 'mt-4' : ''}>{children}</div>}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="secondary" size="sm" onClick={close} disabled={loading}>

@@ -2517,7 +2517,8 @@ Requested explicitly: "a separate exam module" with multiple-choice exams
 (including more than one correct answer), open-ended exams, and a Kahoot-like
 quiz joined by QR with no account. Decided with the user up front:
 - **Authors:** the admin and a **new teacher role**; the admin creates teacher
-  accounts (no signup).
+  accounts (since 2026-12-22 teachers can also sign up, pending admin
+  approval — see "Teacher signup and approval" below).
 - **Takers:** children inside the family app. Teachers reach them through
   **classes with a join code** that a parent enters in Settings; admin exams
   go to all children, optionally an age range.
@@ -3828,6 +3829,67 @@ User's request: the login page had no way back to the public site, and
   - the header on `/`, `/haqqinda` and `/elaqe`.
 - **Note:** the logo and the pill share the name «Ana səhifəyə qayıt». On
   `/qosul` the error button with the same name goes to the app, not to `/`.
+
+## Teacher signup and approval (2026-12-22)
+
+User's request: a teacher register page and a teacher login page, with the
+user's own illustration as the left banner. **Decided by the user:** anyone
+can sign up as a teacher, but the account can't log in until the admin
+approves it.
+
+- **Backend (identity):** contract in "Teacher signup and approval
+  (identity)" in `backend/README.md`.
+  - Migration `identity/0006_teacher_status.sql` adds `teachers.status`
+    (`pending`/`active`/`rejected`, default `active`), `school`,
+    `reviewed_at` and `reviewed_by`. It was applied to Neon on 2026-12-22 by
+    a local start.
+  - `POST /api/teachers/signup {fullName, email, password, school?}` gives
+    201 `{status:"pending"}` with no token. The password needs 8+
+    characters, the teacher rule. The email is unique among teachers only.
+    There are 10 signups per IP per hour, counted in memory.
+  - Login checks the password first. A wrong password is always the plain
+    401. A pending account gets 403 `pending_approval`, a rejected one 403
+    `rejected`.
+  - Admin: the teacher list has `status`, `school`, `createdAt` and
+    `reviewedAt`, and a `?status=` filter. `POST
+    /api/admin/teachers/{id}/approve` works from pending or rejected, and
+    `.../reject` from pending only. Admin-created teachers are active at
+    once.
+  - Deactivation (`is_deleted`) is a separate switch on top of the status.
+- **Frontend:**
+  - `/muellim/qeydiyyat` (`TeacherSignupPage.tsx`, with `SchoolField` for
+    the school) and `/muellim/giris` now use `AuthLayout` with the art
+    `assets/auth/teacher-class.webp` (art kind `'teacher'`, no reveal). Copy
+    is in `data/teacherAuth.json`.
+  - Pending and rejected logins show notices, not red errors. There is no
+    teacher password reset: «Şifrəni unutmusunuz? Admin ilə əlaqə
+    saxlayın.» links to `/elaqe`.
+  - `/admin/teachers` has the tabs «Gözləyənlər (N)», «Aktiv», «Rədd
+    edilənlər» and «Deaktiv edilmiş», status badges, «Təsdiqlə», and «Rədd
+    et» behind a ConfirmDialog.
+  - `/daxil-ol`: the teacher card has «Hesabınız yoxdur? Qeydiyyatdan
+    keçin», hidden for a signed-in teacher.
+  - Shared fixes: `Field` keeps a caller's own `aria-invalid`, and
+    `ConfirmDialog` text wraps long words.
+- **Verified** by `simart-test` with throwaway teachers (0 left):
+  - every signup and login status, including the 429 and the 401 for a
+    wrong password in every state;
+  - the admin routes' 401/403;
+  - the pages at 375, 1024×640 and 1440;
+  - the other logins' art unchanged;
+  - the `/daxil-ol` link;
+  - the admin page with a mocked API.
+- **Not verified:** a real admin approve or reject, since there is no admin
+  password here and minting an admin token was refused. Also not verified:
+  Safari, Firefox and real phones.
+- **Not built:**
+  - emails on approval or rejection;
+  - a notice to the admin when someone signs up;
+  - a teacher password reset.
+- **Leftovers:**
+  - the `/daxil-ol` link is a 21px touch target;
+  - the teacher pages' tab title is «SİMART · Ailə Hesabı»;
+  - a teacher token stays valid after deactivation, as before.
 
 ## Deployed 2026-12-21
 

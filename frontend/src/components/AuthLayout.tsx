@@ -8,6 +8,7 @@ import { canvasScale, drawRevealGlow, REVEAL_MS, revealMask } from './authArtRev
 import childReadingArt from '../assets/auth/child-reading.webp';
 import familyReadingArt from '../assets/auth/family-reading.webp';
 import examChildArt from '../assets/auth/exam-child.webp';
+import teacherClassArt from '../assets/auth/teacher-class.webp';
 
 /** Shared two-panel shell for every pre-login/auth screen (login, signup,
  *  forgot/reset password) — a panel on the left on desktop, stacked above the
@@ -27,8 +28,9 @@ import examChildArt from '../assets/auth/exam-child.webp';
  *  form. */
 
 /** Which illustration the art panel shows. `exam` is the exam panel's
- *  login (child accounts only): one fixed picture, no kind switch. */
-export type AuthArt = 'child' | 'family' | 'exam';
+ *  login (child accounts only) and `teacher` the teacher login and signup:
+ *  each one fixed picture, no kind switch. */
+export type AuthArt = 'child' | 'family' | 'exam' | 'teacher';
 
 /** The art panel's copy: a big greeting («Salam!», «Xoş gəlmisiniz!») and a
  *  short line under it. */
@@ -61,6 +63,15 @@ function useIsLg() {
 type ArtSpec = { ratio: number; headTop: number; sky: string };
 const READING_ART: ArtSpec = { ratio: 1046 / 1504, headTop: 0.278, sky: '#4a19a3' };
 const EXAM_ART: ArtSpec = { ratio: 1045 / 1505, headTop: 0.272, sky: '#43189a' };
+/** The teacher with two children over a glowing book (1045 × 1505). Its
+ *  highest head is the teacher's hair bun, 369/1505 = 0.245. */
+const TEACHER_ART: ArtSpec = { ratio: 1045 / 1505, headTop: 0.24, sky: '#330f7d' };
+
+/** Pictures that never switch (no reveal, no second layer). */
+const SINGLE_ART: Partial<Record<AuthArt, { spec: ArtSpec; src: string }>> = {
+  exam: { spec: EXAM_ART, src: examChildArt },
+  teacher: { spec: TEACHER_ART, src: teacherClassArt },
+};
 /** Horizontal anchor, like `object-position: 50%`. */
 const ART_ANCHOR_X = 0.5;
 /** The share of the art's width that must stay in the panel (the family's
@@ -231,7 +242,7 @@ function useArtReveal(target: 0 | 1, box: ArtBox | null, reduceMotion: boolean, 
   // Decode both images once, here only (from lg up).
   useLayoutEffect(() => {
     const e = engine.current;
-    // The exam picture never switches: nothing to decode or animate.
+    // A single picture never switches: nothing to decode or animate.
     if (!active) return;
     const imgs = [childReadingArt, familyReadingArt].map((src) => {
       const img = new Image();
@@ -356,10 +367,11 @@ function ArtPanel({ copy, entrance }: { copy: ArtPanelCopy; entrance: boolean })
   const sectionRef = useRef<HTMLElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
   const [art, setArt] = useState<ArtBox | null>(null);
-  // The exam panel shows one picture: no family layers, no reveal.
-  const exam = copy.art === 'exam';
-  const spec = exam ? EXAM_ART : READING_ART;
-  const baseArt = exam ? examChildArt : childReadingArt;
+  // The exam and teacher panels show one picture: no family layers, no reveal.
+  const single = SINGLE_ART[copy.art];
+  const exam = !!single;
+  const spec = single?.spec ?? READING_ART;
+  const baseArt = single?.src ?? childReadingArt;
   const { canvasRef, familyImgRef, familyBackdropRef } = useArtReveal(copy.art === 'family' ? 1 : 0, art, reduceMotion, !exam);
 
   useLayoutEffect(() => {
@@ -495,8 +507,9 @@ export default function AuthLayout({
 
   // Only from lg up, where the art shows: the shown one first.
   if (artPanel && isLg) {
-    if (artPanel.art === 'exam') {
-      preload(examChildArt, { as: 'image', fetchPriority: 'high' });
+    const single = SINGLE_ART[artPanel.art];
+    if (single) {
+      preload(single.src, { as: 'image', fetchPriority: 'high' });
     } else {
       preload(childReadingArt, { as: 'image', fetchPriority: artPanel.art === 'child' ? 'high' : 'low' });
       preload(familyReadingArt, { as: 'image', fetchPriority: artPanel.art === 'family' ? 'high' : 'low' });
@@ -525,9 +538,10 @@ export default function AuthLayout({
         // scrolls.
         <div className="relative w-full shrink-0 overflow-hidden bg-primary lg:sticky lg:top-0 lg:h-dvh lg:w-[42%] lg:self-start">
           {artPanel ? (
-            // A fresh panel when moving between the exam login and the
-            // normal one, since they use different pictures and placement.
-            <ArtPanel key={artPanel.art === 'exam' ? 'exam' : 'reading'} copy={artPanel} entrance={entrance} />
+            // A fresh panel when moving between a single-picture login (exam,
+            // teacher) and the normal one, since they use different pictures
+            // and placement.
+            <ArtPanel key={SINGLE_ART[artPanel.art] ? artPanel.art : 'reading'} copy={artPanel} entrance={entrance} />
           ) : (
             <section className="relative flex w-full flex-col justify-between overflow-hidden bg-primary px-6 py-6 sm:px-12 sm:py-8 lg:h-full lg:overflow-y-auto lg:px-16 lg:py-14">
               <motion.div

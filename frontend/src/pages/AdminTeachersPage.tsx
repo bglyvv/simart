@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { GraduationCap, KeyRound, Plus, RotateCcw, UserX } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Check, GraduationCap, KeyRound, Plus, RotateCcw, School, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
 import Topbar from '../components/Topbar';
@@ -9,42 +9,97 @@ import Input from '../components/ui/Input';
 import Field from '../components/ui/Field';
 import Modal from '../components/ui/Modal';
 import Tabs from '../components/ui/Tabs';
+import Badge from '../components/ui/Badge';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import LoadingState from '../components/ui/LoadingState';
 import EmptyState from '../components/ui/EmptyState';
 import { formatDateTime } from '../lib/examService';
 import { useAdminStore } from '../store/useAdminStore';
 import {
+  approveTeacher,
   createTeacher,
+  rejectTeacher,
   deactivateTeacher,
   listTeachers,
   reactivateTeacher,
   resetTeacherPassword,
   type Teacher,
+  type TeacherStatus,
 } from '../lib/teacherService';
 
-/** /admin/teachers — the admin creates teacher accounts (there is no public
- *  signup), deactivates/reactivates them and resets passwords. */
+type TabKey = 'pending' | 'active' | 'rejected' | 'deactivated';
+
+const STATUS_BADGE: Record<TeacherStatus, { label: string; tone: 'amber' | 'green' | 'red' | 'purple' }> = {
+  pending: { label: 'Təsdiq gözləyir', tone: 'amber' },
+  active: { label: 'Aktiv', tone: 'green' },
+  rejected: { label: 'Rədd edildi', tone: 'red' },
+};
+
+const DEACTIVATED_BADGE = { label: 'Deaktiv', tone: 'purple' as const };
+
+const EMPTY_TEXT: Record<TabKey, string> = {
+  pending: 'Gözləyən müraciət yoxdur.',
+  active: 'Hələ aktiv müəllim yoxdur.',
+  rejected: 'Rədd edilmiş müraciət yoxdur.',
+  deactivated: 'Deaktiv edilmiş müəllim yoxdur.',
+};
+
+/** /admin/teachers — teachers sign up on /muellim/qeydiyyat and wait here
+ *  for approval («Gözləyənlər», first); the admin approves or rejects them,
+ *  creates accounts directly (active at once), deactivates/reactivates them
+ *  and resets passwords. */
 export default function AdminTeachersPage() {
   const openMenu = useOpenMobileMenu();
   const token = useAdminStore((s) => s.admin?.token ?? '');
-  const [tab, setTab] = useState<'active' | 'deactivated'>('active');
-  const [teachers, setTeachers] = useState<Teacher[] | null>(null);
+  const [tab, setTab] = useState<TabKey>('pending');
+  // Every non-deactivated teacher (split into the first three tabs here, so
+  // the pending count is always known), and the deactivated ones.
+  const [current, setCurrent] = useState<Teacher[] | null>(null);
+  const [deactivated, setDeactivated] = useState<Teacher[] | null>(null);
   const [form, setForm] = useState({ fullName: '', email: '', password: '' });
   const [creating, setCreating] = useState(false);
   const [deactivating, setDeactivating] = useState<Teacher | null>(null);
+  const [rejecting, setRejecting] = useState<Teacher | null>(null);
   const [resetting, setResetting] = useState<Teacher | null>(null);
   const [newPassword, setNewPassword] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  // On the first load with nothing pending, open «Aktiv» instead.
+  const firstLoad = useRef(true);
 
-  const load = useCallback(() => {
-    listTeachers(token, tab === 'deactivated')
-      .then(setTeachers)
+  const loadCurrent = useCallback(() => {
+    listTeachers(token)
+      .then((list) => {
+        setCurrent(list);
+        if (firstLoad.current) {
+          firstLoad.current = false;
+          if (!list.some((t) => t.status === 'pending')) setTab('active');
+        }
+      })
       .catch((err) => {
-        setTeachers([]);
+        setCurrent((prev) => prev ?? []);
         toast.error(err.message);
       });
-  }, [token, tab]);
-  useEffect(load, [load]);
+  }, [token]);
+  const loadDeactivated = useCallback(() => {
+    listTeachers(token, true)
+      .then(setDeactivated)
+      .catch((err) => {
+        setDeactivated((prev) => prev ?? []);
+        toast.error(err.message);
+      });
+  }, [token]);
+  useEffect(loadCurrent, [loadCurrent]);
+  useEffect(() => {
+    if (tab === 'deactivated' && deactivated === null) loadDeactivated();
+  }, [tab, deactivated, loadDeactivated]);
+
+  function load() {
+    loadCurrent();
+    if (deactivated !== null) loadDeactivated();
+  }
+
+  const pendingCount = current?.filter((t) => t.status === 'pending').length ?? 0;
+  const teachers = tab === 'deactivated' ? deactivated : current?.filter((t) => t.status === tab) ?? null;
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -53,7 +108,7 @@ export default function AdminTeachersPage() {
       const t = await createTeacher(form, token);
       toast.success(`${t.fullName} üçün hesab yaradıldı. Giriş: /muellim/giris`);
       setForm({ fullName: '', email: '', password: '' });
-      if (tab === 'active') load();
+      loadCurrent();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Yaratmaq alınmadı.');
     } finally {
@@ -61,19 +116,23 @@ export default function AdminTeachersPage() {
     }
   }
 
-  async function act(action: () => Promise<void>, success: string) {
+  async function act(id: string, action: () => Promise<void>, success: string) {
+    setBusyId(id);
     try {
       await action();
       toast.success(success);
-      load();
     } catch (err) {
+      // 404/409: someone else changed it meanwhile; the reload shows how.
       toast.error(err instanceof Error ? err.message : 'Alınmadı.');
+    } finally {
+      setBusyId(null);
+      load();
     }
   }
 
   return (
     <AdminShell>
-      <Topbar title="Müəllimlər" subtitle="Müəllim hesabları — imtahan və viktorina müəllifləri" onMenuClick={openMenu} />
+      <Topbar title="Müəllimlər" subtitle="Müəllim hesabları və qeydiyyat müraciətləri" onMenuClick={openMenu} />
       <div className="flex flex-col gap-5 p-4 sm:p-8">
         <Card padding="lg">
           <h3 className="mb-1 font-display font-semibold text-text-900">Yeni müəllim</h3>
@@ -122,49 +181,101 @@ export default function AdminTeachersPage() {
           ariaLabel="Müəllimlər"
           idPrefix="teachers"
           tabs={[
+            { key: 'pending', label: pendingCount ? `Gözləyənlər (${pendingCount})` : 'Gözləyənlər' },
             { key: 'active', label: 'Aktiv' },
+            { key: 'rejected', label: 'Rədd edilənlər' },
             { key: 'deactivated', label: 'Deaktiv edilmiş' },
           ]}
           active={tab}
-          onChange={(t) => {
-            setTeachers(null);
-            setTab(t);
-          }}
+          onChange={setTab}
         />
         {teachers === null ? (
           <LoadingState />
         ) : teachers.length === 0 ? (
-          <EmptyState
-            icon={<GraduationCap size={22} />}
-            title={tab === 'active' ? 'Hələ müəllim yoxdur.' : 'Deaktiv edilmiş müəllim yoxdur.'}
-          />
+          <EmptyState icon={<GraduationCap size={22} />} title={EMPTY_TEXT[tab]} />
         ) : (
           <Card padding="md">
             <ul className="flex flex-col divide-y divide-border-soft">
-              {teachers.map((t) => (
-                <li key={t.teacherId} className="flex flex-wrap items-center gap-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-text-900">{t.fullName}</p>
-                    <p className="text-body-sm text-text-500">
-                      {t.email} · {tab === 'active' ? `yaradılıb ${formatDateTime(t.createdAt)}` : `deaktiv ${formatDateTime(t.deactivatedAt)}`}
-                    </p>
-                  </div>
-                  {tab === 'active' ? (
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setResetting(t)}>
-                        <KeyRound size={14} aria-hidden /> Şifrəni sıfırla
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setDeactivating(t)}>
-                        <UserX size={14} aria-hidden className="text-error" /> Deaktiv et
-                      </Button>
+              {teachers.map((t) => {
+                // A deactivated teacher can't log in whatever its status:
+                // show that, with the stored status as a small note.
+                const badge = tab === 'deactivated' ? DEACTIVATED_BADGE : STATUS_BADGE[t.status] ?? STATUS_BADGE.active;
+                const busy = busyId === t.teacherId;
+                const deactivateButton = (
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDeactivating(t)}>
+                    <UserX size={14} aria-hidden className="text-error" /> Deaktiv et
+                  </Button>
+                );
+                return (
+                  <li key={t.teacherId} className="flex flex-wrap items-center gap-3 py-3">
+                    <div className="min-w-[min(100%,15rem)] flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-text-900 [overflow-wrap:anywhere]">{t.fullName}</p>
+                        <Badge tone={badge.tone} className={`!px-2 !py-0.5 ${tab === 'deactivated' ? '!bg-gray-100 !text-gray-600' : ''}`}>
+                          {badge.label}
+                        </Badge>
+                      </div>
+                      <p className="text-body-sm text-text-500 [overflow-wrap:anywhere]">{t.email}</p>
+                      {t.school && (
+                        <p className="mt-0.5 flex items-start gap-1.5 text-body-sm text-text-500">
+                          <School size={14} aria-hidden className="mt-0.5 shrink-0" />
+                          <span className="[overflow-wrap:anywhere]">{t.school}</span>
+                        </p>
+                      )}
+                      <p className="mt-0.5 text-caption text-text-400">
+                        {tab === 'deactivated'
+                          ? `Deaktiv edilib: ${formatDateTime(t.deactivatedAt)} · Bərpadan sonra: ${(STATUS_BADGE[t.status] ?? STATUS_BADGE.active).label.toLowerCase()}`
+                          : `Qeydiyyat: ${formatDateTime(t.createdAt)}`}
+                        {tab !== 'deactivated' && t.status !== 'pending' && t.reviewedAt
+                          ? ` · ${t.status === 'active' ? 'Təsdiqlənib' : 'Rədd edilib'}: ${formatDateTime(t.reviewedAt)}`
+                          : ''}
+                      </p>
                     </div>
-                  ) : (
-                    <Button size="sm" variant="secondary" onClick={() => act(() => reactivateTeacher(t.teacherId, token), 'Hesab yenidən aktivdir.')}>
-                      <RotateCcw size={14} aria-hidden /> Bərpa et
-                    </Button>
-                  )}
-                </li>
-              ))}
+                    {tab === 'deactivated' ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={busy}
+                        onClick={() => act(t.teacherId, () => reactivateTeacher(t.teacherId, token), 'Hesab yenidən aktivdir.')}
+                      >
+                        <RotateCcw size={14} aria-hidden /> Bərpa et
+                      </Button>
+                    ) : t.status === 'pending' ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          loading={busy}
+                          onClick={() => act(t.teacherId, () => approveTeacher(t.teacherId, token), `${t.fullName} təsdiqləndi. İndi daxil ola bilər.`)}
+                        >
+                          <Check size={14} aria-hidden /> Təsdiqlə
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(t)}>
+                          <X size={14} aria-hidden className="text-error" /> Rədd et
+                        </Button>
+                      </div>
+                    ) : t.status === 'rejected' ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          loading={busy}
+                          onClick={() => act(t.teacherId, () => approveTeacher(t.teacherId, token), `${t.fullName} təsdiqləndi. İndi daxil ola bilər.`)}
+                        >
+                          <Check size={14} aria-hidden /> Təsdiqlə
+                        </Button>
+                        {deactivateButton}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setResetting(t)}>
+                          <KeyRound size={14} aria-hidden /> Şifrəni sıfırla
+                        </Button>
+                        {deactivateButton}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </Card>
         )}
@@ -180,7 +291,21 @@ export default function AdminTeachersPage() {
         onConfirm={() => {
           const t = deactivating;
           setDeactivating(null);
-          if (t) act(() => deactivateTeacher(t.teacherId, token), 'Hesab deaktiv edildi.');
+          if (t) act(t.teacherId, () => deactivateTeacher(t.teacherId, token), 'Hesab deaktiv edildi.');
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!rejecting}
+        onClose={() => setRejecting(null)}
+        title="Müraciəti rədd etmək?"
+        tone="danger"
+        confirmLabel="Rədd et"
+        text={`${rejecting?.fullName ?? ''} müəllim kimi daxil ola bilməyəcək. Fikrinizi dəyişsəniz, «Rədd edilənlər» bölməsindən sonradan təsdiqləyə bilərsiniz.`}
+        onConfirm={() => {
+          const t = rejecting;
+          setRejecting(null);
+          if (t) act(t.teacherId, () => rejectTeacher(t.teacherId, token), 'Müraciət rədd edildi.');
         }}
       />
 
@@ -209,7 +334,7 @@ export default function AdminTeachersPage() {
               const pw = newPassword;
               setResetting(null);
               setNewPassword('');
-              if (t) act(() => resetTeacherPassword(t.teacherId, pw, token), 'Şifrə yeniləndi.');
+              if (t) act(t.teacherId, () => resetTeacherPassword(t.teacherId, pw, token), 'Şifrə yeniləndi.');
             }}
           >
             Yadda saxla

@@ -18,7 +18,8 @@ interface TeacherState {
 
 /** A fourth persona next to family, admin and partner, with its own store,
  *  same split as usePartnerStore: state only, the login call lives in
- *  TeacherLoginPage. Teacher accounts are created by the admin. */
+ *  TeacherLoginPage. Teachers sign up (admin approves) or the admin creates
+ *  them. */
 export const useTeacherStore = create<TeacherState>()(
   persist(
     (set) => ({

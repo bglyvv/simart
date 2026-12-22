@@ -35,6 +35,8 @@ type Service struct {
 	// Invite-code preview and link attempts, per account and per client IP.
 	codeLimitAccount *ratelimit.Limiter
 	codeLimitIP      *ratelimit.Limiter
+	// Public teacher signups per client IP.
+	teacherSignupLimit *ratelimit.Limiter
 }
 
 // New builds the service.
@@ -47,6 +49,8 @@ func New(pool *pgxpool.Pool, tokens *auth.Tokens, cfg Config) *Service {
 		frontendURL:      strings.TrimRight(cfg.FrontendBaseURL, "/"),
 		codeLimitAccount: ratelimit.New(20, 10*time.Minute),
 		codeLimitIP:      ratelimit.New(60, 10*time.Minute),
+
+		teacherSignupLimit: ratelimit.New(10, time.Hour),
 	}
 }
 
@@ -105,7 +109,9 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("PATCH /api/admin/parents/{parentId}", need(s.adminUpdateParent))
 	mux.HandleFunc("PATCH /api/admin/children/{childId}", need(s.adminUpdateChild))
 
-	// teachers (exam module authors): login, own password, admin management
+	// teachers (exam module authors): signup (pending until approved), login,
+	// own password, admin management and approval
+	mux.HandleFunc("POST /api/teachers/signup", s.teacherSignup)
 	mux.HandleFunc("POST /api/teachers/login", s.teacherLogin)
 	mux.HandleFunc("POST /api/teachers/me/password", need(s.teacherChangePassword))
 	mux.HandleFunc("GET /api/admin/teachers", need(s.adminTeachers))
@@ -113,6 +119,8 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("POST /api/admin/teachers/{teacherId}/deactivate", need(s.adminDeactivateTeacher))
 	mux.HandleFunc("POST /api/admin/teachers/{teacherId}/reactivate", need(s.adminReactivateTeacher))
 	mux.HandleFunc("POST /api/admin/teachers/{teacherId}/password", need(s.adminResetTeacherPassword))
+	mux.HandleFunc("POST /api/admin/teachers/{teacherId}/approve", need(s.adminApproveTeacher))
+	mux.HandleFunc("POST /api/admin/teachers/{teacherId}/reject", need(s.adminRejectTeacher))
 
 	return mux
 }

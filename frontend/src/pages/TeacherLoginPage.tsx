@@ -1,80 +1,122 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { GraduationCap, ArrowRight } from 'lucide-react';
+import { ArrowRight, Hourglass, Info } from 'lucide-react';
 import { toast } from 'sonner';
-import { HomeLink, HomeLogoLink } from '../components/HomeLink';
-import { AuthError, PasswordToggle } from '../components/AuthLayout';
+import AuthLayout, { AuthError, PasswordToggle } from '../components/AuthLayout';
 import { EASE_OUT } from '../components/ui/motion';
 import Button from '../components/ui/Button';
+import Field from '../components/ui/Field';
+import Input from '../components/ui/Input';
 import { useTeacherStore } from '../store/useTeacherStore';
-import { loginTeacher } from '../lib/teacherService';
+import { loginTeacher, TeacherApiError } from '../lib/teacherService';
+import { isOffline } from '../lib/net';
+import data from '../data/teacherAuth.json';
 
-/** /muellim/giris — styled like the partner login. Teacher accounts are
- *  created by the admin; there's no signup link on purpose. */
+const copy = data.login;
+
+/** Why the login didn't go through: an error line, or one of the two account
+ *  states the admin decides (a calm notice, not an error). */
+type Outcome = { kind: 'error'; text: string } | { kind: 'pending' } | { kind: 'rejected' };
+
+function outcomeOf(err: unknown): Outcome {
+  if (isOffline(err)) return { kind: 'error', text: (err as Error).message };
+  if (err instanceof TeacherApiError) {
+    if (err.code === 'pending_approval') return { kind: 'pending' };
+    if (err.code === 'rejected') return { kind: 'rejected' };
+    if (err.status === 401) return { kind: 'error', text: copy.wrongCredentials };
+    if (err.status === 400) return { kind: 'error', text: copy.emptyFields };
+    if (err.status === 429) return { kind: 'error', text: err.message };
+  }
+  return { kind: 'error', text: copy.genericError };
+}
+
+/** The pending / rejected notice under the form. `role="status"`, so it is
+ *  read out without sounding like a failure. */
+function AccountNotice({ outcome }: { outcome: 'pending' | 'rejected' }) {
+  const pending = outcome === 'pending';
+  const text = pending ? copy.pending : copy.rejected;
+  const Icon = pending ? Hourglass : Info;
+  return (
+    <motion.div
+      role="status"
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.15, ease: EASE_OUT }}
+      className={`mt-4 flex gap-3 rounded-sm border px-4 py-3 ${
+        pending ? 'border-purple-200 bg-purple-50' : 'border-border bg-surface-alt'
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ${
+          pending ? 'bg-purple-100 text-primary' : 'bg-surface text-text-500'
+        }`}
+      >
+        <Icon size={16} />
+      </span>
+      <div className="min-w-0">
+        <p className="font-semibold text-text-900">{text.title}</p>
+        <p className="mt-0.5 text-body-sm leading-relaxed text-text-500">{text.text}</p>
+        {!pending && (
+          <Link to="/elaqe" className="mt-1.5 inline-block text-body-sm font-semibold text-primary hover:underline">
+            {copy.rejected.link}
+          </Link>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+/** /muellim/giris — the teacher login, on the shared auth layout with the
+ *  teacher art. A new account waits for the admin's approval, so a pending
+ *  or rejected login gets its own notice. No password reset: the admin
+ *  resets a teacher's password. */
 export default function TeacherLoginPage() {
   const navigate = useNavigate();
   const setTeacher = useTeacherStore((s) => s.setTeacher);
+  const signedIn = useTeacherStore((s) => s.authedAsTeacher);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
-  const [error, setError] = useState('');
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  if (signedIn) return <Navigate to="/muellim" replace />;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!email.trim() || !password) {
-      setError('E-poçt və şifrəni daxil edin.');
+      setOutcome({ kind: 'error', text: copy.emptyFields });
       return;
     }
-    setError('');
+    setOutcome(null);
     setSubmitting(true);
     try {
       const a = await loginTeacher(email.trim(), password);
       setTeacher({ teacherId: a.teacherId, name: a.fullName, email: a.email, token: a.token });
-      toast.success('Xoş gəlmisiniz!');
+      toast.success(copy.welcome.replace('{name}', a.fullName));
       navigate('/muellim');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Daxil olmaq mümkün olmadı.');
+      setOutcome(outcomeOf(err));
     } finally {
       setSubmitting(false);
     }
   }
 
-  const inputClass =
-    'h-13 w-full rounded-xl border border-white/15 bg-white/8 px-5 text-body text-white outline-none placeholder:text-white/40 transition-[border-color,box-shadow] duration-150 focus:border-purple-400 focus:ring-3 focus:ring-purple-400/25';
-
   return (
-    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-grad-focus px-4 pt-20 pb-12 sm:px-8">
-      <HomeLink tone="dark" className="absolute top-5 left-4 z-20 sm:left-6" />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 20% 20%, rgba(162,89,255,.16), transparent 40%), radial-gradient(circle at 85% 80%, rgba(74,144,232,.16), transparent 40%)',
-        }}
-      />
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, ease: EASE_OUT }}
-        className="relative z-10 w-full max-w-md rounded-2xl border border-white/12 bg-white/6 p-6 text-center backdrop-blur-md sm:p-8"
-      >
-        <div className="mb-6 flex items-center justify-center">
-          <HomeLogoLink height={36} variant="dark" />
-        </div>
-        <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-grad-primary shadow-purple">
-          <GraduationCap size={28} className="text-white" />
-        </div>
-        <h1 className="font-display text-h3 font-semibold text-white">Müəllim girişi</h1>
-        <p className="mt-2 text-body-sm leading-relaxed text-text-on-dark-muted">
-          İmtahanlar, viktorinalar və siniflərinizi idarə edin.
-        </p>
+    <AuthLayout
+      title={copy.panel.greeting}
+      description={copy.panel.subtitle}
+      artPanel={{ art: 'teacher', title: copy.panel.greeting, subtitle: copy.panel.subtitle }}
+    >
+      <form onSubmit={handleSubmit} noValidate>
+        <h2 className="font-display text-h2 font-semibold text-text-900">{copy.title}</h2>
+        <p className="mt-2 text-text-500">{copy.subtitle}</p>
 
-        <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-3 text-left">
-          <label className="block">
-            <span className="mb-1.5 block text-caption font-bold tracking-wide text-text-on-dark-muted">E-POÇT</span>
-            <input
+        <div className="mt-7 flex flex-col gap-4">
+          <Field label="E-POÇT ÜNVANI">
+            <Input
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
@@ -82,30 +124,49 @@ export default function TeacherLoginPage() {
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="E-poçt ünvanı"
-              className={inputClass}
+              placeholder="E-poçt"
             />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-caption font-bold tracking-wide text-text-on-dark-muted">ŞİFRƏ</span>
-            <div className="relative">
-              <input
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                type={showPw ? 'text' : 'password'}
-                autoComplete="current-password"
-                placeholder="••••••••"
-                className={`${inputClass} pr-12`}
-              />
-              <PasswordToggle tone="dark" shown={showPw} onToggle={() => setShowPw((v) => !v)} />
-            </div>
-          </label>
-          <AuthError tone="dark" error={error} />
-          <Button type="submit" full size="lg" className="mt-2" loading={submitting}>
-            Daxil ol <ArrowRight size={18} aria-hidden />
-          </Button>
-        </form>
-      </motion.div>
-    </div>
+          </Field>
+
+          <Field label="ŞİFRƏ">
+            {(control) => (
+              <div className="relative">
+                <Input
+                  {...control}
+                  type={showPw ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  placeholder="••••••••••"
+                  className="pr-12"
+                />
+                <PasswordToggle shown={showPw} onToggle={() => setShowPw((v) => !v)} />
+              </div>
+            )}
+          </Field>
+
+          <p className="-mt-1 text-right text-body-sm text-text-500">
+            {copy.forgotPrefix}{' '}
+            <Link to="/elaqe" className="font-semibold text-text-700 hover:text-text-900 hover:underline">
+              {copy.forgotLink}
+            </Link>
+          </p>
+        </div>
+
+        {outcome?.kind === 'error' && <AuthError error={outcome.text} />}
+        {outcome && outcome.kind !== 'error' && <AccountNotice outcome={outcome.kind} />}
+
+        <Button type="submit" full size="lg" className="mt-6" loading={submitting}>
+          {copy.cta} <ArrowRight size={18} aria-hidden />
+        </Button>
+
+        <p className="mt-5 text-center text-body-sm text-text-500">
+          {copy.signupPrompt}{' '}
+          <Link to="/muellim/qeydiyyat" className="font-semibold text-text-700 hover:text-text-900 hover:underline">
+            {copy.signupLink}
+          </Link>
+        </p>
+      </form>
+    </AuthLayout>
   );
 }

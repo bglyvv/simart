@@ -54,12 +54,13 @@ export default function Field({
   if (typeof children === 'function') {
     content = children(control);
   } else if (isControl(children)) {
-    const own = children.props as { id?: string; 'aria-describedby'?: string };
+    const own = children.props as { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: unknown };
     content = cloneElement(children, {
       // A caller's own id/description wins; ours is added alongside.
       id: own.id ?? control.id,
       'aria-describedby': [own['aria-describedby'], control['aria-describedby']].filter(Boolean).join(' ') || undefined,
-      'aria-invalid': control['aria-invalid'],
+      // Our error marks it invalid; otherwise the caller's own flag stays.
+      'aria-invalid': control['aria-invalid'] ?? own['aria-invalid'],
     });
   } else {
     content = children;
