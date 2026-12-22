@@ -4193,6 +4193,9 @@ Donation campaigns and the six demo partners are not seeded.
     token from one doesn't work on the other. The YouTube and Resend keys are
     the same on both. The user entered every secret.
   - The free plan allows 2 custom domains in the workspace; both are used.
+  - Both services are in the Render project «Simart»: `simart-prod` in its
+    «Production» environment, `simart-test` in «Test». The grouping is for the
+    dashboard only and changes nothing about the services.
 - **Cloudflare (DNS only):** `api` CNAME `simart-prod.onrender.com`,
   `test-api` CNAME `simart-test.onrender.com`. Render issued both
   certificates.
