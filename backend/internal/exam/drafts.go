@@ -167,16 +167,6 @@ func (s *Service) finalizeExpired(ctx context.Context, scope string, args ...any
 	}
 }
 
-// expirySweeper hands in expired attempts regularly, so a child who never
-// comes back still gets a result (and the author sees it to grade).
-func (s *Service) expirySweeper(every time.Duration) {
-	for range time.Tick(every) {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-		s.finalizeExpired(ctx, "true")
-		cancel()
-	}
-}
-
 // saveAnswers autosaves the child's current answers (no scoring yet).
 func (s *Service) saveAnswers(w http.ResponseWriter, r *http.Request) {
 	a, ok := s.loadAttempt(w, r)

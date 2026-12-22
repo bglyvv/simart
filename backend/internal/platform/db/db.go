@@ -24,7 +24,17 @@ func Open(ctx context.Context, url string, maxConns int32) (*pgxpool.Pool, error
 		return nil, fmt.Errorf("parse DATABASE_URL: %w", err)
 	}
 	cfg.MaxConns = maxConns
-	cfg.MaxConnIdleTime = 5 * time.Minute
+	// Let Neon scale to zero when the site is idle. Neon suspends after 5
+	// minutes with no queries; open idle connections don't keep it up, and
+	// pgxpool sends nothing on idle ones (it pings only on Acquire). So keep
+	// no connections open for their own sake (MinConns 0, also overriding a
+	// pool_min_conns in the DSN) and close idle ones before the 5 minutes, so
+	// the pool doesn't hold connections Neon is about to cut. The health check
+	// runs every minute, so an idle connection is closed after 4–5 minutes.
+	cfg.MinConns = 0
+	cfg.MinIdleConns = 0
+	cfg.MaxConnIdleTime = 4 * time.Minute
+	cfg.HealthCheckPeriod = time.Minute
 	// One round trip per statement, like Npgsql. pgx's default prepares each
 	// new statement on each connection first (an extra round trip), and with
 	// low traffic connections idle out before that cache pays off.

@@ -220,6 +220,9 @@ func (s *Service) startAttempt(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "İmtahanın vaxtı bitib, saxlanılan cavablar təhvil verildi.")
 		return
 	}
+	if out.Deadline != nil {
+		s.expiry.noteDeadline(*out.Deadline) // wakes the expiry scheduler if earlier
+	}
 	questions, err := loadQuestions(ctx, s.pool, x.ExamID)
 	if err != nil {
 		httpx.Internal(w, r, err)

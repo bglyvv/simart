@@ -43,10 +43,12 @@ type Service struct {
 	pool        *pgxpool.Pool
 	tokens      *auth.Tokens
 	hub         *hub
+	expiry      *expiryScheduler
 	joinLimiter *ratelimit.Limiter
 }
 
-// New builds the service and starts the live-quiz janitor.
+// New builds the service and starts the live-quiz janitor and the expiry
+// scheduler (see expiry.go).
 func New(pool *pgxpool.Pool, tokens *auth.Tokens) *Service {
 	s := &Service{
 		pool:        pool,
@@ -55,7 +57,8 @@ func New(pool *pgxpool.Pool, tokens *auth.Tokens) *Service {
 	}
 	s.hub = newHub(time.Now, s.persistQuizResults)
 	go s.hub.janitor(10 * time.Minute)
-	go s.expirySweeper(2 * time.Minute)
+	s.expiry = newExpiryScheduler(now, s.sweepExpired)
+	go s.expiry.run(nil)
 	return s
 }
 

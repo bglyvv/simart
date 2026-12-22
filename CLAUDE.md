@@ -3988,6 +3988,50 @@ person).
   - Partner login with a blank field gets an English 400; the page checks
     for blank fields before sending.
 
+## The exam expiry check lets the database sleep (2026-12-22)
+
+User's request: "make the exam check not to wake up db". The aim is that Neon
+can scale to zero (after 5 minutes with no queries) once the backend is
+always on.
+
+- **Exam (`internal/exam/expiry.go`):** the 2-minute ticker is gone.
+  - A scheduler keeps the earliest in-progress deadline in memory and sleeps
+    until deadline + 35 s.
+  - Then it hands in expired attempts from their saved answers and reads the
+    next deadline (`nextDeadlineSQL`).
+  - With nothing timed open, it runs no timer and no query.
+  - `startAttempt` calls `noteDeadline`, which wakes it early for an earlier
+    deadline.
+  - At start-up it sweeps once, then once more 5 minutes later (for a deploy
+    overlap).
+  - Sweeps are at least 1 minute apart.
+- **DB pool (`internal/platform/db`):**
+  - `MaxConnIdleTime` is 4 minutes, so idle connections close before Neon
+    cuts them.
+  - `MinConns` and `MinIdleConns` are explicitly 0.
+  - Neon counts queries as activity, not open idle connections.
+- **Nothing else** queries the database on a timer while idle: `/healthz`,
+  `/readyz` and the quiz and lesson janitors are memory-only. The lesson
+  janitor writes only when a live lesson is abandoned.
+- **Verified** by `simart-test` with a local backend and throwaway data (0
+  left):
+  - `nextDeadlineSQL` on Postgres (9 cases, with shadow tables in a
+    rolled-back transaction);
+  - 1-minute and 3-minute exams handed in at deadline + ~35 s with no request
+    from the child, including an earlier deadline that arrived while the
+    scheduler was sleeping;
+  - an attempt that expired while the backend was stopped, handed in at
+    start-up;
+  - a query trace showing 7+ minutes with no queries and no new connections
+    while idle;
+  - the on-request hand-ins still working.
+- **Known:**
+  - A deadline that falls right after another can be handed in up to about a
+    minute later, because of the 1-minute gap between sweeps.
+  - An attempt that keeps failing to hand in brings back a query every minute.
+- **Not verified:** that Neon actually suspends in production. Watch the
+  compute state in the Neon console after about 5 idle minutes.
+
 ## Deployed 2026-12-21
 
 At the user's request ("commit and deploy everything"), commit `e9afa11` was

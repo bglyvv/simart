@@ -837,11 +837,27 @@ in the family app, classes, hand grading, XP, and live Kahoot-style quizzes.
   resumes. When the time limit or due date (+30 s) passes, the server hands the
   attempt in from what was saved, stamped with the deadline, and scores it
   (XP included). This happens when the child's list, the attempt, the
-  author's results or grading queue is opened, and in a background sweep
-  every 2 minutes, so it happens even if the device never returns. A hand-in
+  author's results or grading queue is opened, and by a background
+  scheduler, so it happens even if the device never returns. A hand-in
   that arrives after the deadline is answered with the result graded from the
   saved answers (the late payload doesn't count); a repeated hand-in returns
   the result instead of an error, so a client can safely retry.
+- **The expiry scheduler doesn't keep the database awake** (2026-12-22,
+  `internal/exam/expiry.go`). It used to query every 2 minutes forever, so
+  Neon never scaled to zero. Now it keeps the earliest deadline among open
+  attempts in memory and runs no query while no timed attempt is open:
+  - at start-up it sweeps once (hands in what expired meanwhile and loads the
+    earliest deadline with one query), and once more 5 minutes later, for
+    attempts started on the old instance during a deploy overlap;
+  - `start` reports each attempt's deadline; an earlier one wakes it;
+  - at deadline + 30 s grace + 5 s it hands in what expired, reads the next
+    deadline, and sleeps again (at least 1 minute between sweeps, 1 minute
+    after a failed one);
+  - attempts with no time limit and no due date never wake it.
+  A deadline can only move earlier through a new attempt (`due_at` can't be
+  changed and the time limit is locked once anyone started), and early
+  hand-ins need no update (a stale wake-up costs one query). One instance
+  only, like the quiz hub.
 - **Result visibility:** `showResultsImmediately = false` keeps the score,
   per-question points, correct answers, feedback **and XP** hidden from the
   child until the author declares the results (`POST /api/exams/{id}/release`,
