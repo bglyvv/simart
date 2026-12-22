@@ -3800,8 +3800,9 @@ habits.
   - 375px, both themes, and no PIN text anywhere.
 - **Not verified:** Safari, Firefox, real phones, and admin views of
   accounts without a PIN.
-- **Deploy:** the backend and frontend go together. The migration is already
-  on Neon.
+- **Deployed 2026-12-22:** commit `b4f7cac` is on Render (`/readyz` all ok,
+  the new habit-list route answers 401 without a token) and Netlify
+  (`/giris` 200, the bundle has the new code). No live signup was made.
 - **Leftovers:**
   - the backend PIN endpoints and `hasPin` in responses are unused;
   - the 5-habit limit isn't locked, so two parallel creates could make 6.
