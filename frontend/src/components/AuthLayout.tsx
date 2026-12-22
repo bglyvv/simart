@@ -51,25 +51,30 @@ function useIsLg() {
 }
 
 /** Each picture's shape and where its highest head is.
- *  - `reading`: the child and family arts (1046 × ~1504, the same layout:
- *    sky, hills, books on the grass), which share one placement so the
- *    switch between them lines up.
- *  - `exam`: the exam panel's boy at his desk (1045 × 1505).
+ *  - `reading`: the child and family arts (both 1024 × 1536, the same
+ *    layout: purple sky, a glowing book in a flower meadow), which share one
+ *    placement so the switch between them lines up.
+ *  - `exam`: the exam panel's curly-haired boy writing a checklist at his
+ *    desk (1024 × 1536).
  *  `headTop` is the top of the highest head (hair included), as a share of
  *  the height, measured as the first row that differs from the sky, wisps
- *  included: child 436/1504 = 0.290, family 422/1503 = 0.281 (the father),
- *  exam 415/1505 = 0.276. Each is set a little above, so whole-pixel
- *  rounding of the art box can't eat into the gap. `sky` is the top sky
- *  colour, shown wherever the art doesn't reach. */
+ *  included: child 435/1536 = 0.283, family 412/1536 = 0.268 (the father's
+ *  hair), exam 626/1536 = 0.408 (a hair wisp). Each is set a little above,
+ *  so whole-pixel rounding of the art box can't eat into the gap. `sky` is
+ *  the top sky colour, shown wherever the art doesn't reach; the reading
+ *  one sits between the child's top edge (#74478a) and the family's
+ *  (#6c3f82), so it stays put while the kind is switched. */
 type ArtSpec = { ratio: number; headTop: number; sky: string };
-const READING_ART: ArtSpec = { ratio: 1046 / 1504, headTop: 0.278, sky: '#4a19a3' };
-const EXAM_ART: ArtSpec = { ratio: 1045 / 1505, headTop: 0.272, sky: '#43189a' };
-/** The teacher with two children over a glowing book (1045 × 1505). Its
- *  highest head is the teacher's hair bun, 369/1505 = 0.245. */
-const TEACHER_ART: ArtSpec = { ratio: 1045 / 1505, headTop: 0.24, sky: '#330f7d' };
-/** The potter handing a star voucher to a mother and boy (1045 × 1505). Its
- *  highest head is the potter's hair bun, 365/1505 = 0.243. */
-const PARTNER_ART: ArtSpec = { ratio: 1045 / 1505, headTop: 0.238, sky: '#3e0981' };
+const READING_ART: ArtSpec = { ratio: 1024 / 1536, headTop: 0.262, sky: '#704386' };
+const EXAM_ART: ArtSpec = { ratio: 1024 / 1536, headTop: 0.402, sky: '#633a76' };
+/** The teacher showing two children a glowing armillary sphere over an
+ *  open book (1024 × 1536). Its highest head is the teacher's hair bun,
+ *  524/1536 = 0.341. */
+const TEACHER_ART: ArtSpec = { ratio: 1024 / 1536, headTop: 0.336, sky: '#663d73' };
+/** The potter handing a star voucher to a girl and a boy (1024 × 1536). Its
+ *  highest heads are the girl's right pigtail and the potter's hair, both
+ *  about 525/1536 = 0.342. */
+const PARTNER_ART: ArtSpec = { ratio: 1024 / 1536, headTop: 0.336, sky: '#6c407e' };
 
 /** Pictures that never switch (no reveal, no second layer). */
 const SINGLE_ART: Partial<Record<AuthArt, { spec: ArtSpec; src: string }>> = {

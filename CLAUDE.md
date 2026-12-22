@@ -4099,8 +4099,9 @@ deploys there, then goes to production).
   backend (books 200), and a reset email from `simart.az` linked to
   `https://simart.az` (the user checked it). `test.simart.az` waited on DNS
   for its certificate at the time of writing.
-- **Netlify badge:** the free plan shows «Powered by Netlify»; removing it
-  needs the Personal plan ($9/month) or higher. Not hidden in code.
+- **Netlify badge:** the user moved the team to the Personal plan on
+  2026-12-22, and «Powered by Netlify» was turned off on both projects
+  (General → Powered by Netlify badge). Checked: neither site shows it.
 - **Old site:** `simarttest.netlify.app` (old Netlify account) still runs the
   last manual deploy; retire it when nothing points there anymore.
 
@@ -4203,6 +4204,42 @@ Donation campaigns and the six demo partners are not seeded.
   old backend and site answer 404 and the old database refuses connections.
   Production data from before the split survives only in the test database
   (`simart-test`, copied 2026-12-22).
+
+## New login pictures and maintenance banner (2026-12-22)
+
+User's request: replace the exam, child, family, partner and teacher login
+pictures and the maintenance banner with the user's new artwork.
+- **Login art:** all five files in `src/assets/auth/` are now 1024×1536
+  (same filenames), and every spec in `AuthLayout.tsx` uses ratio 1024/1536:
+  - exam headTop 0.402 (sky `#633a76`);
+  - partner and teacher 0.336 (`#6c407e`, `#663d73`);
+  - child and family share `READING_ART` (headTop 0.262, sky `#704386`, the
+    midpoint of their two top edges).
+- **Switch reveal:** `authArtReveal.ts` grows the family picture from the new
+  child picture's book glow at (570, 790). On the family picture that point is
+  the little boy's face.
+- **Encoding:** there is no WebP encoder on the Mac (no cwebp, ffmpeg or PIL;
+  `sips` can't write WebP), so the pictures were encoded in the browser with
+  canvas `toBlob('image/webp')`.
+- **Maintenance:** `src/assets/maintenance/banner.webp` was replaced (still
+  1672×941), and a seamless `texture.webp` tile, cut from the banner's empty
+  left part, is now the page background. The new banner's lighter textured
+  purple left a flat band with a plain fill. The theme-color is `#5f346f`.
+- **Verified** by `simart-test`:
+  - every login page at 1440×900, 1280×640, 1024×640, 1024×1440 and 375×812:
+    the right picture, head gaps of at least 27px, no seam, no sideways
+    scroll, the form not covered;
+  - the switch frame by frame at 120 fps: the box never moves, the mask grows
+    from the book, the canvas is empty at rest, and reduced motion is instant;
+  - the maintenance build at 7 sizes: no text on faces or the castle (about
+    30px to the builder's sleeve at 1024×768), no seam, no visible tile
+    repeat;
+  - the normal build has no maintenance assets.
+- **Known:**
+  - on phones the maintenance banner cuts off the hard-hat boy's shoulder and
+    the lamp (faces stay visible);
+  - tall, narrow screens still show a lot of plain sky above the login art.
+- **Not checked:** real phones, Safari and Firefox.
 
 ## Deployed 2026-12-21
 
