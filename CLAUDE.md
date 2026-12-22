@@ -4185,12 +4185,20 @@ Donation campaigns and the six demo partners are not seeded.
 - **Verified:** both `/readyz` all ok; prod has 1 admin, 0 families, 23
   habits, 6 games, 4 rewards, 54 videos, 5 books; test has the copied data;
   each backend's CORS allows only its own sites.
-- **Not verified:** a login or a reset email on either new backend (the user
-  has the passwords), and the admin login on prod.
-- **Old services:** Render `simart-gateway` (old account) still runs and still
-  deploys from `main` against the old Neon database; nothing points at it
-  now. Retire it, the old Neon project and `simarttest.netlify.app` once the
-  new setup is confirmed.
+- **Checked by the user on test:** login with an existing account, and a
+  reset email from «SİMART Test» linking to `https://test.simart.az`. The
+  first reset failed with Resend 403 because a wrong value had been pasted as
+  `RESEND_API_KEY`; the user replaced it on both services with the «Simart
+  Render» key (`re_MiTLPPQs…`). A Resend 403 that isn't in Resend's own logs
+  means the key isn't one of that account's keys.
+- **Not verified:** the admin login on prod, and anything on prod through the
+  site (it is still the maintenance page).
+- **Old services deleted (2026-12-22, by the user):** the old Render
+  `simart-gateway` (old account), the old Neon project (`us-west-2`, with its
+  account) and the old Netlify site `simarttest.netlify.app`. Checked: the
+  old backend and site answer 404 and the old database refuses connections.
+  Production data from before the split survives only in the test database
+  (`simart-test`, copied 2026-12-22).
 
 ## Deployed 2026-12-21
 
