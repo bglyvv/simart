@@ -10,8 +10,7 @@
     "emptyFields": "E-poçt və şifrənizi daxil edin.",
     "wrongCredentials": "E-poçt və ya şifrə yanlışdır.",
     "genericError": "Daxil olmaq mümkün olmadı.",
-    "forgotPrefix": "Şifrəni unutmusunuz?",
-    "forgotLink": "Admin ilə əlaqə saxlayın.",
+    "forgotLink": "Şifrəni unutmusunuz?",
     "signupPrompt": "Hesabınız yoxdur?",
     "signupLink": "Müəllim kimi qeydiyyatdan keçin",
     "pending": {
@@ -50,6 +49,50 @@
       "title": "Müraciətiniz göndərildi",
       "text": "Admin müraciətinizi yoxlayacaq. Təsdiqdən sonra {email} ünvanı və seçdiyiniz şifrə ilə daxil ola biləcəksiniz.",
       "cta": "Girişə qayıt"
+    }
+  },
+  "forgotPassword": {
+    "panel": {
+      "greeting": "Şifrənizi bərpa edək",
+      "subtitle": "Bir neçə dəqiqəyə dərslərinizə və siniflərinizə qayıdacaqsınız."
+    },
+    "title": "Şifrəni unutmusunuz?",
+    "subtitle": "Müəllim hesabınızın e-poçt ünvanını daxil edin. Şifrəni sıfırlamaq üçün sizə link göndərəcəyik.",
+    "cta": "Link göndər",
+    "errors": {
+      "email": "Düzgün e-poçt ünvanı daxil edin.",
+      "generic": "Sorğu göndərilə bilmədi. Bir az sonra yenidən cəhd edin.",
+      "offline": "İnternet bağlantısı yoxdur. Bağlantını yoxlayıb yenidən cəhd edin."
+    },
+    "success": {
+      "title": "E-poçtunuzu yoxlayın",
+      "text": "{email} ünvanı ilə müəllim hesabı varsa, ora şifrəni sıfırlamaq üçün link göndərdik. Link 1 saat etibarlıdır.",
+      "spam": "Məktubu görmürsünüzsə, «Spam» qovluğunu da yoxlayın.",
+      "cta": "Girişə qayıt"
+    },
+    "backLink": "Girişə qayıt"
+  },
+  "resetPassword": {
+    "panel": {
+      "greeting": "Yeni şifrə təyin edin",
+      "subtitle": "Ən azı 8 simvoldan ibarət, yadda saxlaya biləcəyiniz bir şifrə seçin."
+    },
+    "title": "Yeni şifrə",
+    "subtitle": "Müəllim hesabınız üçün yeni şifrəni daxil edin.",
+    "passwordHint": "Ən azı 8 simvol",
+    "cta": "Şifrəni yenilə",
+    "success": "Şifrəniz yeniləndi. İndi yeni şifrə ilə daxil ola bilərsiniz.",
+    "errors": {
+      "short": "Şifrə ən azı 8 simvol olmalıdır.",
+      "mismatch": "Şifrələr uyğun gəlmir.",
+      "generic": "Şifrə yenilənə bilmədi. Bir az sonra yenidən cəhd edin.",
+      "offline": "İnternet bağlantısı yoxdur. Bağlantını yoxlayıb yenidən cəhd edin."
+    },
+    "invalid": {
+      "title": "Link etibarsızdır",
+      "text": "Bu sıfırlama linki yanlışdır və ya vaxtı bitib. Yeni link istəyin.",
+      "cta": "Yeni link istə",
+      "back": "Girişə qayıt"
     }
   }
 }

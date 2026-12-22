@@ -9,6 +9,7 @@ import childReadingArt from '../assets/auth/child-reading.webp';
 import familyReadingArt from '../assets/auth/family-reading.webp';
 import examChildArt from '../assets/auth/exam-child.webp';
 import teacherClassArt from '../assets/auth/teacher-class.webp';
+import partnerShopArt from '../assets/auth/partner-shop.webp';
 
 /** Shared two-panel shell for every pre-login/auth screen (login, signup,
  *  forgot/reset password) — a panel on the left on desktop, stacked above the
@@ -28,9 +29,9 @@ import teacherClassArt from '../assets/auth/teacher-class.webp';
  *  form. */
 
 /** Which illustration the art panel shows. `exam` is the exam panel's
- *  login (child accounts only) and `teacher` the teacher login and signup:
- *  each one fixed picture, no kind switch. */
-export type AuthArt = 'child' | 'family' | 'exam' | 'teacher';
+ *  login (child accounts only), `teacher` the teacher pages and `partner`
+ *  the partner pages: each one fixed picture, no kind switch. */
+export type AuthArt = 'child' | 'family' | 'exam' | 'teacher' | 'partner';
 
 /** The art panel's copy: a big greeting («Salam!», «Xoş gəlmisiniz!») and a
  *  short line under it. */
@@ -66,11 +67,15 @@ const EXAM_ART: ArtSpec = { ratio: 1045 / 1505, headTop: 0.272, sky: '#43189a' }
 /** The teacher with two children over a glowing book (1045 × 1505). Its
  *  highest head is the teacher's hair bun, 369/1505 = 0.245. */
 const TEACHER_ART: ArtSpec = { ratio: 1045 / 1505, headTop: 0.24, sky: '#330f7d' };
+/** The potter handing a star voucher to a mother and boy (1045 × 1505). Its
+ *  highest head is the potter's hair bun, 365/1505 = 0.243. */
+const PARTNER_ART: ArtSpec = { ratio: 1045 / 1505, headTop: 0.238, sky: '#3e0981' };
 
 /** Pictures that never switch (no reveal, no second layer). */
 const SINGLE_ART: Partial<Record<AuthArt, { spec: ArtSpec; src: string }>> = {
   exam: { spec: EXAM_ART, src: examChildArt },
   teacher: { spec: TEACHER_ART, src: teacherClassArt },
+  partner: { spec: PARTNER_ART, src: partnerShopArt },
 };
 /** Horizontal anchor, like `object-position: 50%`. */
 const ART_ANCHOR_X = 0.5;
@@ -367,7 +372,7 @@ function ArtPanel({ copy, entrance }: { copy: ArtPanelCopy; entrance: boolean })
   const sectionRef = useRef<HTMLElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
   const [art, setArt] = useState<ArtBox | null>(null);
-  // The exam and teacher panels show one picture: no family layers, no reveal.
+  // The exam, teacher and partner panels show one picture: no family layers, no reveal.
   const single = SINGLE_ART[copy.art];
   const exam = !!single;
   const spec = single?.spec ?? READING_ART;

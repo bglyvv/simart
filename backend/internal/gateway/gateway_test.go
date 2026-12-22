@@ -34,6 +34,12 @@ func TestMatch(t *testing.T) {
 		"/api/admin/parents/abc":                 Identity,
 		"/api/admin/children/abc":                Identity,
 		"/api/partners/login":                    Identity,
+		"/api/partners/signup":                   Identity,
+		"/api/partners/signup/extra":             Partners, // exact route only; falls to /api/partners
+		"/api/admin/partners":                    Identity,
+		"/api/admin/partners/x/approve":          Identity,
+		"/api/admin/partners/x/reject":           Identity,
+		"/api/admin/partners-x":                  Legacy, // prefix needs a "/" boundary
 		"/api/books":                             Site,
 		"/api/books/images/abc":                  Site,
 		"/api/books/order":                       Site,

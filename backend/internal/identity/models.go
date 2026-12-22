@@ -137,8 +137,10 @@ type profileRequest struct {
 
 type resetToken struct {
 	ID        uuid.UUID
-	ParentID  *uuid.UUID // exactly one of ParentID and ChildID is set
+	ParentID  *uuid.UUID // exactly one of ParentID, ChildID, TeacherID and PartnerID is set
 	ChildID   *uuid.UUID
+	TeacherID *uuid.UUID
+	PartnerID *uuid.UUID
 	ExpiresAt time.Time
 	UsedAt    *time.Time
 }

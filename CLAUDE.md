@@ -3884,8 +3884,8 @@ approves it.
   Safari, Firefox and real phones.
 - **Not built:**
   - emails on approval or rejection;
-  - a notice to the admin when someone signs up;
-  - a teacher password reset.
+  - a notice to the admin when someone signs up.
+  (A teacher password reset was added the same day; see below.)
 - **Deployed 2026-12-22:** commit `a41484b` is on Render (`/readyz` all ok;
   the signup route answers 400 to an empty body, and approve gives 401
   without a token) and on Netlify (the teacher pages give 200, and the bundle
@@ -3894,6 +3894,93 @@ approves it.
   - the `/daxil-ol` link is a 21px touch target;
   - the teacher pages' tab title is «SİMART · Ailə Hesabı»;
   - a teacher token stays valid after deactivation, as before.
+
+## Teacher and partner password reset, partner signup (2026-12-22)
+
+User's requests: "add teacher password reset with email", then, with a new
+banner (a potter handing a glowing voucher to a mother and boy), "make it for
+partner page login and sign up please also forgot pass logic as well".
+**Decided by the user:** partner signup needs admin approval, like teachers.
+Signup asks for the business name, phone and business type (no contact
+person).
+
+- **Backend (identity):** contracts are in `backend/README.md`: "Teacher
+  password reset (identity)", "Partner signup, approval and password reset
+  (identity)" and "Forgot-password rate limit (identity)".
+  - **Migrations:** `0007_teacher_password_reset.sql` and
+    `0008_partner_signup.sql` were applied to Neon on 2026-12-22 by a local
+    start.
+    - 0007 adds `password_reset_tokens.teacher_id`.
+    - 0008 adds `partner_id` there, with the owner check
+      `num_nonnulls(parent_id, child_id, teacher_id, partner_id) = 1`.
+    - 0008 also adds `partners.status` (default `active`, so the six demo
+      partners stay active), `phone`, `business_type`, `reviewed_at` and
+      `reviewed_by`.
+  - **Forgot and reset:** `forgot-password` takes `kind: teacher|partner`.
+    - It sends for any non-deactivated account, whatever its status; login
+      still checks the status.
+    - Links are `/sifre-sifirla?token=…&kind=teacher|partner`.
+    - Teacher and partner tokens need 8+ characters; parents and children
+      still need 6.
+    - Emails are in Azerbaijani, «siz».
+  - **Rate limit:** forgot-password now has one for every kind: 5 per email
+    and 20 per IP per hour, then 429. The counts are in memory.
+  - **Partner signup:** `POST /api/partners/signup {businessName, email,
+    password, phone, businessType}` → 201 pending.
+    - Business type slugs: `bookstore`, `cafe`, `bank`, `toy_store`,
+      `education`, `entertainment`, `other`.
+    - The email must be unique among partners in any case. There is no
+      unique index; an advisory lock is used instead.
+    - 10 signups per IP per hour.
+  - **Partner login** works like the teacher one: the password is checked
+    first, then 403 `pending_approval` or `rejected`. The email is matched
+    case-insensitively.
+  - **Admin:** `GET /api/admin/partners[?status=]` and `POST
+    /api/admin/partners/{id}/approve|reject`. Partners have no deactivation.
+- **Gateway:** routes `/api/partners/signup` (exact) and `/api/admin/partners`
+  to identity.
+- **Frontend:**
+  - **New pages:** `/muellim/sifre-unutdum`, `/partners/qeydiyyat` and
+    `/partners/sifre-unutdum`. The two forgot pages share
+    `components/StaffForgotPassword.tsx`.
+  - **Partner login:** `/partners/login` now uses `AuthLayout` with the art
+    `assets/auth/partner-shop.webp` (art kind `'partner'`). Copy is in
+    `data/partnerAuth.json`.
+  - **Reset page:** `ResetPasswordPage` has teacher and partner variants
+    (`RESET_VARIANTS`). Families see it exactly as before.
+  - **Admin:** `/admin/partners` («Partnyorlar» in the admin sidebar) has the
+    tabs Gözləyənlər / Aktiv / Rədd edilənlər, with approve and reject.
+  - **`/daxil-ol`:** a partner signup link was added. Both signup links have
+    44px tap targets.
+  - **Shared changes:** `Select` takes `aria-invalid` and `aria-describedby`.
+    The family forgot page shows its own 429 text («sən» for a child).
+- **Verified** by `simart-test` against a local backend, with throwaway rows
+  deleted (0 left; the six demo partners' fingerprint was unchanged):
+  - partner signup, including every 400, 409 in any case, a parallel race
+    and 429;
+  - partner login in every status, and the demo partner login;
+  - forgot-password kinds and both rate limits;
+  - reset with inserted teacher, partner and parent tokens, then login with
+    the new password;
+  - the owner check;
+  - the admin routes' 401/403;
+  - every page at 1440, 1024×640 and 375, and the art gaps;
+  - `/admin/partners` with a mocked API.
+  
+  Four small UI findings were fixed after that and checked with mocks: the
+  admin 401 text, the child's 429 wording, focus on the invalid-link screen,
+  and the business type's invalid state.
+- **Not verified:**
+  - real email delivery (the local Resend sandbox rejects other addresses);
+  - real admin approve and reject (no admin password here);
+  - a deactivated teacher's reset;
+  - Safari, Firefox and real phones.
+- **Known:**
+  - When Resend fails, forgot-password answers 500 for a real account but 204
+    for an unknown one, which tells someone that an account exists. This was
+    already true for parents. With a working sender it is always 204.
+  - Partner login with a blank field gets an English 400; the page checks
+    for blank fields before sending.
 
 ## Deployed 2026-12-21
 

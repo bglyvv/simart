@@ -70,8 +70,8 @@ function AccountNotice({ outcome }: { outcome: 'pending' | 'rejected' }) {
 
 /** /muellim/giris — the teacher login, on the shared auth layout with the
  *  teacher art. A new account waits for the admin's approval, so a pending
- *  or rejected login gets its own notice. No password reset: the admin
- *  resets a teacher's password. */
+ *  or rejected login gets its own notice. «Şifrəni unutmusunuz?» opens
+ *  /muellim/sifre-unutdum (email reset); the admin can still reset it too. */
 export default function TeacherLoginPage() {
   const navigate = useNavigate();
   const setTeacher = useTeacherStore((s) => s.setTeacher);
@@ -145,9 +145,8 @@ export default function TeacherLoginPage() {
             )}
           </Field>
 
-          <p className="-mt-1 text-right text-body-sm text-text-500">
-            {copy.forgotPrefix}{' '}
-            <Link to="/elaqe" className="font-semibold text-text-700 hover:text-text-900 hover:underline">
+          <p className="-mt-1 text-right text-body-sm">
+            <Link to="/muellim/sifre-unutdum" className="font-semibold text-text-700 hover:text-text-900 hover:underline">
               {copy.forgotLink}
             </Link>
           </p>

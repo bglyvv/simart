@@ -270,6 +270,14 @@ func (s *store) teacherByID(ctx context.Context, id uuid.UUID) (*account, error)
 
 // teacherLoginRow is the active-or-not row for login, with its status.
 // Deactivated teachers aren't found (they fail like a wrong password).
+// teacherForReset finds a non-deactivated teacher of any status by email,
+// case-insensitively (forgot-password).
+func (s *store) teacherForReset(ctx context.Context, email string) (*account, error) {
+	return scanAccount(s.pool.QueryRow(ctx,
+		`SELECT id, full_name, email, password_hash FROM teachers
+		 WHERE lower(email) = $1 AND NOT is_deleted ORDER BY created_at LIMIT 1`, email))
+}
+
 func (s *store) teacherLoginRow(ctx context.Context, email string) (*account, string, error) {
 	var a account
 	var status string

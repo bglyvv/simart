@@ -226,20 +226,40 @@ func (s *store) rejectProfileRequest(ctx context.Context, id uuid.UUID) error {
 
 // ---------------------------------------------------------------- password reset
 
-// insertResetToken stores a token for a parent or (parentID nil) a child account.
-func (s *store) insertResetToken(ctx context.Context, parentID, childID *uuid.UUID, tokenHash string, expiresAt time.Time) error {
+// resetOwner names the account a reset token is for: exactly one field is set.
+type resetOwner struct {
+	ParentID, ChildID, TeacherID, PartnerID *uuid.UUID
+}
+
+// kind is the reset link's kind parameter: "" for parents and children.
+func (o resetOwner) kind() string {
+	switch {
+	case o.TeacherID != nil:
+		return resetKindTeacher
+	case o.PartnerID != nil:
+		return resetKindPartner
+	}
+	return ""
+}
+
+func (o resetOwner) empty() bool {
+	return o.ParentID == nil && o.ChildID == nil && o.TeacherID == nil && o.PartnerID == nil
+}
+
+// insertResetToken stores a token for a parent, a child account or a teacher.
+func (s *store) insertResetToken(ctx context.Context, o resetOwner, tokenHash string, expiresAt time.Time) error {
 	_, err := s.pool.Exec(ctx,
-		`INSERT INTO password_reset_tokens (id, parent_id, child_id, token_hash, expires_at, used_at, created_at)
-		 VALUES ($1, $2, $3, $4, $5, NULL, $6)`,
-		uuid.New(), parentID, childID, tokenHash, expiresAt, now())
+		`INSERT INTO password_reset_tokens (id, parent_id, child_id, teacher_id, partner_id, token_hash, expires_at, used_at, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, $8)`,
+		uuid.New(), o.ParentID, o.ChildID, o.TeacherID, o.PartnerID, tokenHash, expiresAt, now())
 	return err
 }
 
 func (s *store) resetTokenByHash(ctx context.Context, tokenHash string) (*resetToken, error) {
 	var t resetToken
 	err := s.pool.QueryRow(ctx,
-		`SELECT id, parent_id, child_id, expires_at, used_at FROM password_reset_tokens WHERE token_hash = $1 LIMIT 1`, tokenHash).
-		Scan(&t.ID, &t.ParentID, &t.ChildID, &t.ExpiresAt, &t.UsedAt)
+		`SELECT id, parent_id, child_id, teacher_id, partner_id, expires_at, used_at FROM password_reset_tokens WHERE token_hash = $1 LIMIT 1`, tokenHash).
+		Scan(&t.ID, &t.ParentID, &t.ChildID, &t.TeacherID, &t.PartnerID, &t.ExpiresAt, &t.UsedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -252,11 +272,20 @@ func (s *store) resetPassword(ctx context.Context, t resetToken, newHash string)
 	return db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var tag pgconn.CommandTag
 		var err error
-		if t.ChildID != nil {
+		switch {
+		case t.TeacherID != nil:
+			// Any status: the reset only sets the password; login still
+			// checks pending/rejected.
+			tag, err = tx.Exec(ctx,
+				`UPDATE teachers SET password_hash = $2 WHERE id = $1 AND NOT is_deleted`, *t.TeacherID, newHash)
+		case t.PartnerID != nil:
+			// Any status, as for teachers; partners have no deactivation.
+			tag, err = tx.Exec(ctx, `UPDATE partners SET password_hash = $2 WHERE id = $1`, *t.PartnerID, newHash)
+		case t.ChildID != nil:
 			tag, err = tx.Exec(ctx,
 				`UPDATE children SET password_hash = $2 WHERE id = $1 AND password_hash IS NOT NULL AND NOT is_deleted`,
 				*t.ChildID, newHash)
-		} else {
+		default:
 			tag, err = tx.Exec(ctx,
 				`UPDATE parents SET password_hash = $2 WHERE id = $1 AND NOT is_deleted`, t.ParentID, newHash)
 		}
@@ -282,11 +311,6 @@ func scanAccount(row pgx.Row) (*account, error) {
 func (s *store) adminByEmail(ctx context.Context, email string) (*account, error) {
 	return scanAccount(s.pool.QueryRow(ctx,
 		`SELECT id, full_name, email, password_hash FROM admins WHERE email = $1 AND NOT is_deleted LIMIT 1`, email))
-}
-
-func (s *store) partnerByEmail(ctx context.Context, email string) (*account, error) {
-	return scanAccount(s.pool.QueryRow(ctx,
-		`SELECT id, name, email, password_hash FROM partners WHERE email = $1 LIMIT 1`, email))
 }
 
 // seedAdmin inserts the admin account only when no admin has that email yet —

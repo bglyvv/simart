@@ -160,7 +160,7 @@ func TestAccountRoutes(t *testing.T) {
 		{"another child's profile change", "POST", other + "/profile-change-requests", kid, `{}`, http.StatusForbidden},
 		{"children list with child token", "GET", fam + "/children", kid, "", http.StatusForbidden},
 		{"family requests with child token", "GET", fam + "/profile-change-requests/pending", kid, "", http.StatusForbidden},
-		{"forgot bad kind", "POST", "/api/identity/forgot-password", "", `{"email":"a@b.c","kind":"teacher"}`, http.StatusBadRequest},
+		{"forgot bad kind", "POST", "/api/identity/forgot-password", "", `{"email":"a@b.c","kind":"admin"}`, http.StatusBadRequest},
 	} {
 		if rec := do(tc.method, tc.path, tc.token, tc.body); rec.Code != tc.want {
 			t.Errorf("%s: got %d, want %d (%s)", tc.name, rec.Code, tc.want, rec.Body.String())

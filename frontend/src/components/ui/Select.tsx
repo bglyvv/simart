@@ -35,6 +35,10 @@ export type SelectProps = {
   required?: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
+  /** Marks the trigger invalid (red border, like Input) after a failed submit. */
+  'aria-invalid'?: boolean;
+  /** Links the trigger to a hint or error text. */
+  'aria-describedby'?: string;
   /** Extra classes for the trigger button (width, margins). */
   className?: string;
   /** Stretch to the container's width (default). Pass false for inline
@@ -271,6 +275,8 @@ export default function Select({
   required,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
   className = '',
   size = 'md',
   fullWidth = true,
@@ -746,11 +752,17 @@ export default function Select({
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
       aria-required={required || undefined}
+      aria-invalid={ariaInvalid || undefined}
+      aria-describedby={ariaDescribedBy}
       disabled={disabled}
       onClick={() => (open ? close(true) : openList())}
       onKeyDown={onKeyDown}
       className={`flex min-w-0 items-center gap-2 ${variant === 'bold' ? 'rounded-xl border-2' : 'rounded-sm border'} bg-surface text-left text-text-900 outline-none transition-[border-color,box-shadow] duration-[140ms] ease-out focus-visible:shadow-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 ${
-        open ? 'border-primary' : 'border-border hover:border-text-400 focus:border-primary'
+        open
+          ? 'border-primary'
+          : ariaInvalid
+            ? 'border-error focus-visible:shadow-[var(--ring-error)]'
+            : 'border-border hover:border-text-400 focus:border-primary'
       } ${fullWidth ? 'w-full' : ''} ${SIZE_CLASS[size]} ${className}`}
     >
       <span className={`min-w-0 flex-1 truncate ${shown ? '' : 'text-text-400'}`}>{shown ? shown.label : placeholder}</span>

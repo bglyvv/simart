@@ -37,6 +37,11 @@ type Service struct {
 	codeLimitIP      *ratelimit.Limiter
 	// Public teacher signups per client IP.
 	teacherSignupLimit *ratelimit.Limiter
+	// Public partner signups per client IP.
+	partnerSignupLimit *ratelimit.Limiter
+	// Forgot-password requests, every kind: per client IP and per email.
+	forgotLimitIP    *ratelimit.Limiter
+	forgotLimitEmail *ratelimit.Limiter
 }
 
 // New builds the service.
@@ -51,6 +56,9 @@ func New(pool *pgxpool.Pool, tokens *auth.Tokens, cfg Config) *Service {
 		codeLimitIP:      ratelimit.New(60, 10*time.Minute),
 
 		teacherSignupLimit: ratelimit.New(10, time.Hour),
+		partnerSignupLimit: ratelimit.New(10, time.Hour),
+		forgotLimitIP:      ratelimit.New(20, time.Hour),
+		forgotLimitEmail:   ratelimit.New(5, time.Hour),
 	}
 }
 
@@ -100,6 +108,12 @@ func (s *Service) Routes() http.Handler {
 	// admin and partner login
 	mux.HandleFunc("POST /api/admin/login", s.adminLogin)
 	mux.HandleFunc("POST /api/partners/login", s.partnerLogin)
+
+	// partner signup (pending until approved) and admin approval
+	mux.HandleFunc("POST /api/partners/signup", s.partnerSignup)
+	mux.HandleFunc("GET /api/admin/partners", need(s.adminPartners))
+	mux.HandleFunc("POST /api/admin/partners/{partnerId}/approve", need(s.adminApprovePartner))
+	mux.HandleFunc("POST /api/admin/partners/{partnerId}/reject", need(s.adminRejectPartner))
 
 	// admin account directory
 	mux.HandleFunc("GET /api/admin/families", need(s.adminFamilies))

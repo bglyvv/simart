@@ -40,33 +40,6 @@ func (s *Service) adminLogin(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, adminAccountDTO{AdminID: a.ID, FullName: a.Name, Email: a.Email, Token: token})
 }
 
-// partnerLogin: a wrong email/password is a bare 401 (no body), as in .NET.
-func (s *Service) partnerLogin(w http.ResponseWriter, r *http.Request) {
-	var body struct{ Email, Password string }
-	if !httpx.Decode(w, r, &body) {
-		return
-	}
-	if blank(body.Email) || blank(body.Password) {
-		httpx.Error(w, http.StatusBadRequest, "Email and password are required.")
-		return
-	}
-	p, err := s.store.partnerByEmail(r.Context(), normalizeEmail(body.Email))
-	if err != nil {
-		httpx.Internal(w, r, err)
-		return
-	}
-	if p == nil || !password.Verify(p.PasswordHash, body.Password) {
-		httpx.Status(w, http.StatusUnauthorized)
-		return
-	}
-	token, err := s.tokens.IssuePartner(p.ID, p.Email)
-	if err != nil {
-		httpx.Internal(w, r, err)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, partnerAccountDTO{PartnerID: p.ID, Name: p.Name, Email: p.Email, Token: token})
-}
-
 // ---------------------------------------------------------------- admin account directory
 
 func requireAdmin(w http.ResponseWriter, r *http.Request) bool {

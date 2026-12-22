@@ -36,6 +36,8 @@ export default function PanelChooserPage() {
       icon: <Handshake size={24} />,
       iconClass: 'bg-surface-alt text-text-700',
       to: partnerSignedIn ? '/partners' : '/partners/login',
+      // Businesses can sign up themselves (an admin approves the account).
+      extra: partnerSignedIn ? null : { to: '/partners/qeydiyyat', label: 'Hesabınız yoxdur? Qeydiyyatdan keçin' },
     },
     {
       key: 'exam',
@@ -96,7 +98,10 @@ export default function PanelChooserPage() {
               {'extra' in o && o.extra && (
                 <Link
                   to={o.extra.to}
-                  className="mt-2 ml-6 inline-block rounded-sm text-body-sm font-medium text-primary underline-offset-4 hover:underline"
+                  // Both links read the same, so name the panel for screen readers.
+                  aria-label={`${o.extra.label} — ${o.title}`}
+                  // min-h-11: a 44px tap target on phones; the text looks the same.
+                  className="mt-0.5 ml-6 inline-flex min-h-11 items-center rounded-sm text-body-sm font-medium text-primary underline-offset-4 hover:underline"
                 >
                   {o.extra.label}
                 </Link>

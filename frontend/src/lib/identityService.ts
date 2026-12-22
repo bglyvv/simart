@@ -104,7 +104,22 @@ async function postVoid(path: string, body: unknown, token?: string): Promise<vo
 
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(problem?.error ?? `POST ${path} failed: ${response.status} ${response.statusText}`);
+    throw new IdentityStatusError(
+      problem?.error ?? `POST ${path} failed: ${response.status} ${response.statusText}`,
+      response.status,
+    );
+  }
+}
+
+/** Thrown by the 204 endpoints (forgot/reset password, profile-change
+ *  decisions) on a non-2xx answer. Still an `Error` with the server's text as
+ *  `message`, so older callers that only read the message are unchanged. */
+export class IdentityStatusError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'IdentityStatusError';
+    this.status = status;
   }
 }
 
@@ -120,7 +135,7 @@ export function loginFamily(input: LoginInput): Promise<FamilyAccount> {
  * matches a real account (the backend never reveals which — see
  * ForgotPasswordCommandHandler's doc comment). If it does, a reset email goes out
  * via Resend; the frontend should show the same generic message regardless. */
-export function forgotPassword(email: string, kind: AccountKind = 'parent'): Promise<void> {
+export function forgotPassword(email: string, kind: ResetAccountKind = 'parent'): Promise<void> {
   return postVoid('/api/identity/forgot-password', { email, kind });
 }
 
@@ -244,6 +259,11 @@ export async function fetchFamilyChildren(familyId: string, token: string): Prom
 // ---------------------------------------------------------------------------
 
 export type AccountKind = 'parent' | 'child';
+
+/** Who a password reset is for. Teachers and partners use the same
+ *  endpoints with `kind: "teacher"` / `"partner"`; their email link adds
+ *  `&kind=…`. */
+export type ResetAccountKind = AccountKind | 'teacher' | 'partner';
 
 /** An error the identity API answered with: the Azerbaijani (or, for a few
  *  old endpoints, English) text plus the HTTP status and the optional

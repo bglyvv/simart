@@ -41,7 +41,7 @@ const (
 	msgUnlinkNoLogin    = "Yalnız öz hesabı olan uşağı ailədən ayırmaq olar."
 	msgCurrentPinWrong  = "Hazırkı PIN yanlışdır."
 	msgCurrentPinNeeded = "Hazırkı PIN tələb olunur."
-	msgKindInvalid      = "kind 'parent' və ya 'child' olmalıdır."
+	msgKindInvalid      = "kind 'parent', 'child', 'teacher' və ya 'partner' olmalıdır."
 )
 
 // codedError is {"error": …, "code": …}: a machine-readable code next to the

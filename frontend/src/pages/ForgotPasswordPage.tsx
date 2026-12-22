@@ -8,7 +8,7 @@ import { safeNext, authQuery, initialKind, isChildOnlyNext, KIND_REQUIRED } from
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import Input from '../components/ui/Input';
-import { forgotPassword, type AccountKind } from '../lib/identityService';
+import { forgotPassword, IdentityStatusError, type AccountKind } from '../lib/identityService';
 import data from '../data/familyAuth.json';
 
 const { forgotPassword: copy } = data;
@@ -50,11 +50,19 @@ export default function ForgotPasswordPage() {
     try {
       await forgotPassword(email.trim(), kind);
       setSent(true);
-    } catch {
+    } catch (err) {
       // A network/server failure here is the one case worth surfacing — the
       // "email not found" case never throws, it's folded into the same success
       // path as a real account (see the backend's anti-enumeration design).
-      setError(`Sorğu göndərilə bilmədi — bir az sonra yenidən cəhd ${isChild ? 'et' : 'edin'}.`);
+      // A 429 (too many requests) gets our own text per kind: the server's
+      // says «siz», and child screens use «sən».
+      setError(
+        err instanceof IdentityStatusError && err.status === 429
+          ? isChild
+            ? copy.form.rateLimitedChild
+            : copy.form.rateLimited
+          : `Sorğu göndərilə bilmədi — bir az sonra yenidən cəhd ${isChild ? 'et' : 'edin'}.`,
+      );
     } finally {
       setSubmitting(false);
     }

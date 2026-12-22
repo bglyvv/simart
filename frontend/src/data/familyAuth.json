@@ -109,7 +109,9 @@
       "titleNeutral": "Şifrəni Sıfırlamaq",
       "subtitleNeutral": "Uşaq hesabı, yoxsa valideyn hesabı? Növü yuxarıda seçilir.",
       "switchTextNeutral": "Şifrə yadda qaldı? Giriş",
-      "successMessageChild": "Əgər bu e-poçt qeydiyyatdan keçibsə, şifrəni sıfırlamaq üçün link göndərildi. E-poçt qutunu yoxla."
+      "successMessageChild": "Əgər bu e-poçt qeydiyyatdan keçibsə, şifrəni sıfırlamaq üçün link göndərildi. E-poçt qutunu yoxla.",
+      "rateLimited": "Çox cəhd edildi. Bir az sonra yenidən yoxlayın.",
+      "rateLimitedChild": "Çox cəhd etdin. Bir az sonra yenidən yoxla."
     },
     "childPanel": {
       "greeting": "Salam!",

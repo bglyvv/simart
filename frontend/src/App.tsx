@@ -36,9 +36,12 @@ import AdminAccountsPage from './pages/AdminAccountsPage';
 import AdminRewardProposalsPage from './pages/AdminRewardProposalsPage';
 import AdminBooksPage from './pages/AdminBooksPage';
 import PartnerLoginPage from './pages/PartnerLoginPage';
+import PartnerSignupPage from './pages/PartnerSignupPage';
+import PartnerForgotPasswordPage from './pages/PartnerForgotPasswordPage';
 import PartnerDashboardPage from './pages/PartnerDashboardPage';
 import TeacherLoginPage from './pages/TeacherLoginPage';
 import TeacherSignupPage from './pages/TeacherSignupPage';
+import TeacherForgotPasswordPage from './pages/TeacherForgotPasswordPage';
 import TeacherExamsPage from './pages/TeacherExamsPage';
 import TeacherClassesPage from './pages/TeacherClassesPage';
 import TeacherGradingPage from './pages/TeacherGradingPage';
@@ -48,6 +51,7 @@ import QuizPlayPage from './pages/QuizPlayPage';
 import AdminExamsPage from './pages/AdminExamsPage';
 import AdminGradingPage from './pages/AdminGradingPage';
 import AdminTeachersPage from './pages/AdminTeachersPage';
+import AdminPartnersPage from './pages/AdminPartnersPage';
 import ExamsPage from './pages/ExamsPage';
 import MessagesPage from './pages/MessagesPage';
 import ParentMessagesPage from './pages/ParentMessagesPage';
@@ -128,13 +132,17 @@ export default function App() {
           <Route path="/admin/exams" element={<RequireAdminAuth><AdminExamsPage /></RequireAdminAuth>} />
           <Route path="/admin/grading" element={<RequireAdminAuth><AdminGradingPage /></RequireAdminAuth>} />
           <Route path="/admin/teachers" element={<RequireAdminAuth><AdminTeachersPage /></RequireAdminAuth>} />
+          <Route path="/admin/partners" element={<RequireAdminAuth><AdminPartnersPage /></RequireAdminAuth>} />
           <Route path="/admin/quiz/:sessionId" element={<RequireAdminAuth><QuizHostPage role="admin" /></RequireAdminAuth>} />
 
           <Route path="/partners/login" element={<PartnerLoginPage />} />
+          <Route path="/partners/qeydiyyat" element={<PartnerSignupPage />} />
+          <Route path="/partners/sifre-unutdum" element={<PartnerForgotPasswordPage />} />
           <Route path="/partners" element={<RequirePartnerAuth><PartnerDashboardPage /></RequirePartnerAuth>} />
 
           <Route path="/muellim/giris" element={<TeacherLoginPage />} />
           <Route path="/muellim/qeydiyyat" element={<TeacherSignupPage />} />
+          <Route path="/muellim/sifre-unutdum" element={<TeacherForgotPasswordPage />} />
           <Route path="/muellim" element={<RequireTeacherAuth><TeacherExamsPage kind="exam" /></RequireTeacherAuth>} />
           <Route path="/muellim/viktorinalar" element={<RequireTeacherAuth><TeacherExamsPage kind="quiz" /></RequireTeacherAuth>} />
           <Route path="/muellim/sinifler" element={<RequireTeacherAuth><TeacherClassesPage /></RequireTeacherAuth>} />

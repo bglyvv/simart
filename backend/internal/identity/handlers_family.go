@@ -135,14 +135,18 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 
 // forgotPassword always answers 204, whether or not the email has an
 // account, so it can't be used to find out which emails are registered.
-// kind "child" resets a child account's password; missing or "parent" a
-// parent's (as before).
+// kind "child" resets a child account's password, "teacher" a teacher's
+// (any status but not deactivated: the status check stays at login),
+// "partner" a partner's (any status); missing or "parent" a parent's (as
+// before). Every kind shares one rate limit: 20 per client IP and 5 per email
+// an hour, then 429.
 func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 	var body struct{ Email, Kind string }
 	if !httpx.Decode(w, r, &body) {
 		return
 	}
-	if body.Kind != "" && body.Kind != "parent" && body.Kind != "child" {
+	if body.Kind != "" && body.Kind != resetKindParent && body.Kind != resetKindChild &&
+		body.Kind != resetKindTeacher && body.Kind != resetKindPartner {
 		httpx.Error(w, http.StatusBadRequest, msgKindInvalid)
 		return
 	}
@@ -152,28 +156,52 @@ func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	email := normalizeEmail(body.Email)
-	var parentID, childID *uuid.UUID
+	// Counted whether or not the email has an account, so a 429 tells nothing.
+	if !s.forgotLimitIP.Allow(httpx.ClientIP(r)) || !s.forgotLimitEmail.Allow(email) {
+		httpx.Error(w, http.StatusTooManyRequests, msgTooManyAttempts)
+		return
+	}
+	var owner resetOwner
 	var toEmail, name string
-	if body.Kind == "child" {
+	switch body.Kind {
+	case resetKindChild:
 		c, err := s.store.childAccountByEmail(ctx, email)
 		if err != nil {
 			httpx.Internal(w, r, err)
 			return
 		}
 		if c != nil {
-			childID, toEmail, name = &c.ID, *c.Email, c.Name
+			owner.ChildID, toEmail, name = &c.ID, *c.Email, c.Name
 		}
-	} else {
+	case resetKindTeacher:
+		t, err := s.store.teacherForReset(ctx, email)
+		if err != nil {
+			httpx.Internal(w, r, err)
+			return
+		}
+		if t != nil {
+			owner.TeacherID, toEmail, name = &t.ID, t.Email, t.Name
+		}
+	case resetKindPartner:
+		p, err := s.store.partnerForReset(ctx, email)
+		if err != nil {
+			httpx.Internal(w, r, err)
+			return
+		}
+		if p != nil {
+			owner.PartnerID, toEmail, name = &p.ID, p.Email, p.Name
+		}
+	default:
 		p, err := s.store.parentByEmail(ctx, email)
 		if err != nil {
 			httpx.Internal(w, r, err)
 			return
 		}
 		if p != nil {
-			parentID, toEmail, name = &p.ID, p.Email, p.FullName
+			owner.ParentID, toEmail, name = &p.ID, p.Email, p.FullName
 		}
 	}
-	if parentID == nil && childID == nil {
+	if owner.empty() {
 		httpx.NoContent(w)
 		return
 	}
@@ -182,15 +210,36 @@ func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w, r, err)
 		return
 	}
-	if err := s.store.insertResetToken(ctx, parentID, childID, hashResetToken(raw), now().Add(resetTokenLifetime)); err != nil {
+	if err := s.store.insertResetToken(ctx, owner, hashResetToken(raw), now().Add(resetTokenLifetime)); err != nil {
 		httpx.Internal(w, r, err)
 		return
 	}
-	if err := s.mailer.send(ctx, toEmail, name, raw); err != nil {
+	if err := s.mailer.send(ctx, toEmail, name, raw, owner.kind()); err != nil {
 		httpx.Internal(w, r, fmt.Errorf("send reset email: %w", err))
 		return
 	}
 	httpx.NoContent(w)
+}
+
+const (
+	resetKindParent  = "parent"
+	resetKindChild   = "child"
+	resetKindTeacher = "teacher"
+	resetKindPartner = "partner"
+)
+
+// resetPasswordProblem is the new-password rule for a reset: a teacher's or
+// partner's token needs the 8-character rule (Azerbaijani text); anything
+// else, including an unknown token, keeps the family rule and its old text,
+// so parent and child resets answer exactly as before.
+func resetPasswordProblem(t *resetToken, newPassword string) string {
+	if t != nil && (t.TeacherID != nil || t.PartnerID != nil) {
+		return teacherPasswordProblem(newPassword)
+	}
+	if blank(newPassword) || len([]rune(newPassword)) < 6 {
+		return "Password must be at least 6 characters."
+	}
+	return ""
 }
 
 func (s *Service) resetPassword(w http.ResponseWriter, r *http.Request) {
@@ -202,14 +251,14 @@ func (s *Service) resetPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "token is required.")
 		return
 	}
-	if blank(body.NewPassword) || len([]rune(body.NewPassword)) < 6 {
-		httpx.Error(w, http.StatusBadRequest, "Password must be at least 6 characters.")
-		return
-	}
 	ctx := r.Context()
 	t, err := s.store.resetTokenByHash(ctx, hashResetToken(body.Token))
 	if err != nil {
 		httpx.Internal(w, r, err)
+		return
+	}
+	if msg := resetPasswordProblem(t, body.NewPassword); msg != "" {
+		httpx.Error(w, http.StatusBadRequest, msg)
 		return
 	}
 	// One message for unknown, used and expired tokens alike.

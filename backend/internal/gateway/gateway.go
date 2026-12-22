@@ -52,6 +52,8 @@ var DefaultRoutes = []Route{
 	{Prefix: "/api/identity", Upstream: Identity},
 	{Prefix: "/api/admin/login", Exact: true, Upstream: Identity},
 	{Prefix: "/api/partners/login", Exact: true, Upstream: Identity},
+	{Prefix: "/api/partners/signup", Exact: true, Upstream: Identity},
+	{Prefix: "/api/admin/partners", Upstream: Identity},
 	{Prefix: "/api/admin/families", Upstream: Identity},
 	{Prefix: "/api/admin/parents", Upstream: Identity},
 	{Prefix: "/api/admin/children", Upstream: Identity},

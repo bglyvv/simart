@@ -20,8 +20,8 @@ interface PartnerState {
  * Pure state setters only — same split as useAdminStore: the actual
  * `POST /api/partners/login` call and its error handling live in
  * PartnerLoginPage.tsx (via partnerService.ts's `loginPartner`), not here.
- * Six demo accounts are seeded idempotently at every backend startup (see
- * Program.cs) — there's no self-service partner signup, by design.
+ * Businesses sign up on /partners/qeydiyyat and can log in once the admin
+ * approves them (/admin/partners); the six seeded demo accounts are active.
  */
 export const usePartnerStore = create<PartnerState>()(
   persist(

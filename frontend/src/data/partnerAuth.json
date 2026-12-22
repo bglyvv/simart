@@ -1,8 +1,132 @@
 {
   "login": {
-    "title": "Tərəfdaş Paneli",
-    "subtitle": "Mükafat/ianə kodlarını təsdiqləmək üçün hesabınızla giriş edin.",
-    "cta": "Daxil Ol"
+    "panel": {
+      "greeting": "Xoş gəlmisiniz, partnyor!",
+      "subtitle": "Uşaqların qazandığı mükafatlar sizin mağazanızda sevincə çevrilir."
+    },
+    "title": "Partnyor girişi",
+    "subtitle": "Partnyor hesabınızın e-poçtu və şifrəsini daxil edin.",
+    "cta": "Daxil ol",
+    "emptyFields": "E-poçt və şifrənizi daxil edin.",
+    "wrongCredentials": "E-poçt və ya şifrə yanlışdır.",
+    "genericError": "Daxil olmaq mümkün olmadı.",
+    "forgotLink": "Şifrəni unutmusunuz?",
+    "signupPrompt": "Hesabınız yoxdur?",
+    "signupLink": "Partnyor kimi qeydiyyatdan keçin",
+    "pending": {
+      "title": "Hesabınız təsdiq gözləyir",
+      "text": "Müraciətiniz admin tərəfindən hələ yoxlanılmayıb. Təsdiqdən sonra bu e-poçt və şifrə ilə daxil ola biləcəksiniz."
+    },
+    "rejected": {
+      "title": "Müraciətiniz təsdiq edilmədi",
+      "text": "Partnyor hesabı üçün müraciətiniz qəbul olunmadı. Ətraflı məlumat üçün bizimlə əlaqə saxlayın.",
+      "link": "Əlaqə səhifəsi"
+    },
+    "welcome": "Xoş gəlmisiniz, {name}!"
+  },
+  "signup": {
+    "panel": {
+      "greeting": "Bizə qoşulun, partnyor!",
+      "subtitle": "Biznesinizi uşaqların sevdiyi mükafatlarla tanıdın."
+    },
+    "title": "Partnyor qeydiyyatı",
+    "subtitle": "Müraciətinizi göndərin. Admin təsdiq etdikdən sonra daxil ola biləcəksiniz.",
+    "cta": "Müraciət göndər",
+    "businessTypePlaceholder": "Biznesin növünü seçin",
+    "phoneHint": "Məsələn, +994 xx xxx xx xx",
+    "passwordHint": "Ən azı 8 simvol",
+    "errors": {
+      "businessName": "Biznesin adını daxil edin (ən çox 100 simvol).",
+      "email": "Düzgün e-poçt ünvanı daxil edin.",
+      "phone": "Düzgün telefon nömrəsi daxil edin (7–20 rəqəm; yalnız rəqəmlər, +, boşluq, - və mötərizə).",
+      "businessType": "Biznesin növünü seçin.",
+      "password": "Şifrə ən azı 8 simvol olmalıdır.",
+      "confirm": "Şifrələr uyğun gəlmir.",
+      "emailTaken": "Bu e-poçtla partnyor hesabı artıq var. Daxil olmağa çalışın.",
+      "rateLimited": "Çox cəhd edildi. Bir az sonra yenidən yoxlayın.",
+      "generic": "Müraciəti göndərmək mümkün olmadı. Yenidən cəhd edin."
+    },
+    "loginPrompt": "Artıq hesabınız var?",
+    "loginLink": "Daxil olun",
+    "success": {
+      "title": "Müraciətiniz göndərildi",
+      "text": "Admin müraciətinizi yoxlayacaq. Təsdiqdən sonra {email} ünvanı və seçdiyiniz şifrə ilə daxil ola biləcəksiniz.",
+      "cta": "Girişə qayıt"
+    }
+  },
+  "businessTypes": [
+    {
+      "value": "bookstore",
+      "label": "Kitabxana / kitab mağazası"
+    },
+    {
+      "value": "cafe",
+      "label": "Kafe / şirniyyat"
+    },
+    {
+      "value": "bank",
+      "label": "Bank"
+    },
+    {
+      "value": "toy_store",
+      "label": "Oyuncaq mağazası"
+    },
+    {
+      "value": "education",
+      "label": "Kurs / tədris mərkəzi"
+    },
+    {
+      "value": "entertainment",
+      "label": "Əyləncə mərkəzi"
+    },
+    {
+      "value": "other",
+      "label": "Digər"
+    }
+  ],
+  "forgotPassword": {
+    "panel": {
+      "greeting": "Şifrənizi bərpa edək",
+      "subtitle": "Bir neçə dəqiqəyə partnyor panelinizə qayıdacaqsınız."
+    },
+    "title": "Şifrəni unutmusunuz?",
+    "subtitle": "Partnyor hesabınızın e-poçt ünvanını daxil edin. Şifrəni sıfırlamaq üçün sizə link göndərəcəyik.",
+    "cta": "Link göndər",
+    "errors": {
+      "email": "Düzgün e-poçt ünvanı daxil edin.",
+      "generic": "Sorğu göndərilə bilmədi. Bir az sonra yenidən cəhd edin.",
+      "offline": "İnternet bağlantısı yoxdur. Bağlantını yoxlayıb yenidən cəhd edin."
+    },
+    "success": {
+      "title": "E-poçtunuzu yoxlayın",
+      "text": "{email} ünvanı ilə partnyor hesabı varsa, ora şifrəni sıfırlamaq üçün link göndərdik. Link 1 saat etibarlıdır.",
+      "spam": "Məktubu görmürsünüzsə, «Spam» qovluğunu da yoxlayın.",
+      "cta": "Girişə qayıt"
+    },
+    "backLink": "Girişə qayıt"
+  },
+  "resetPassword": {
+    "panel": {
+      "greeting": "Yeni şifrə təyin edin",
+      "subtitle": "Ən azı 8 simvoldan ibarət, yadda saxlaya biləcəyiniz bir şifrə seçin."
+    },
+    "title": "Yeni şifrə",
+    "subtitle": "Partnyor hesabınız üçün yeni şifrəni daxil edin.",
+    "passwordHint": "Ən azı 8 simvol",
+    "cta": "Şifrəni yenilə",
+    "success": "Şifrəniz yeniləndi. İndi yeni şifrə ilə daxil ola bilərsiniz.",
+    "errors": {
+      "short": "Şifrə ən azı 8 simvol olmalıdır.",
+      "mismatch": "Şifrələr uyğun gəlmir.",
+      "generic": "Şifrə yenilənə bilmədi. Bir az sonra yenidən cəhd edin.",
+      "offline": "İnternet bağlantısı yoxdur. Bağlantını yoxlayıb yenidən cəhd edin."
+    },
+    "invalid": {
+      "title": "Link etibarsızdır",
+      "text": "Bu sıfırlama linki yanlışdır və ya vaxtı bitib. Yeni link istəyin.",
+      "cta": "Yeni link istə",
+      "back": "Girişə qayıt"
+    }
   },
   "dashboard": {
     "title": "Tərəfdaş Paneli",

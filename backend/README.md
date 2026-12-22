@@ -35,7 +35,7 @@ below). In production all eight run in one process (`cmd/all`, see
 | Service | Owns (tables) | Routes |
 |---|---|---|
 | **gateway** | — | everything; routes by prefix (optional `LEGACY_URL` fallback, unused now) |
-| **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers`, `guide_progress` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
+| **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers`, `guide_progress` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `POST /api/partners/signup`, `/api/admin/partners*`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
 | **site** — the public website (index page) | `books`, `book_authors`, `book_store_links`, `book_images`, `contact_messages` | `/api/books*`, `POST /api/contact/messages`, `/api/admin/contact-messages*` |
 | **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_task_questions`, `habit_task_question_options`, `habit_progress`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `game_sessions`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
@@ -211,7 +211,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 
 `internal/platform/migrate` applies a service's SQL files at start-up. Each
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
-`0001_teachers.sql`, `0002_guide_progress.sql` (the guide tour's "already seen" state) `0003_child_accounts.sql` (child logins, invite codes, retired families), `0004_child_school.sql` (the child's school), `0005_parent_pin_optional.sql` (parent PIN optional) and `0006_teacher_status.sql` (teacher signup status), `exam` has `0001_exam.sql` and
+`0001_teachers.sql`, `0002_guide_progress.sql` (the guide tour's "already seen" state) `0003_child_accounts.sql` (child logins, invite codes, retired families), `0004_child_school.sql` (the child's school), `0005_parent_pin_optional.sql` (parent PIN optional) `0006_teacher_status.sql` (teacher signup status) and `0007_teacher_password_reset.sql` (`password_reset_tokens.teacher_id`), `0008_partner_signup.sql` (partner status, phone, business type, `password_reset_tokens.partner_id`), `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
 `0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time), `0003_habit_catalog.sql` (the approved habit catalog) `0004_habit_questions.sql` (habit questions) `0005_habit_progress.sql` (habit parts) and `0006_habit_more_icons.sql` (icons for the other 15 habits). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
@@ -333,7 +333,8 @@ their family; the old `POST /api/identity/families/{familyId}/children`
 - Unique indexes: `lower(email)` among active parents, `lower(email)` among
   active children with an email, and `invite_code` on each table.
 - `password_reset_tokens`: `parent_id` is nullable, new `child_id`; exactly
-  one of them is set.
+  one of them is set (widened to parent/child/teacher by `0007`, see
+  "Teacher password reset (identity)").
 
 **One email = one account.** Parent signup and child signup run in a
 transaction that takes `pg_advisory_xact_lock` on the normalised email and
@@ -452,11 +453,15 @@ the two last fields):
   or a child token; 404 `Uşaq tapılmadı.`; 409
   `{"error":"Yalnız öz hesabı olan uşağı ailədən ayırmaq olar.","code":"no_login"}`
   for a child without its own login.
-- `POST /api/identity/forgot-password` `{email, kind?: "parent"|"child"}`:
+- `POST /api/identity/forgot-password` `{email, kind?: "parent"|"child"|"teacher"|"partner"}`:
   `kind: "child"` resets a child account's password (default `parent`, as
-  before). Still always 204 for an unknown email. 400
-  `kind 'parent' və ya 'child' olmalıdır.` for another kind. The reset token
-  row records which table; `POST /api/identity/reset-password` is unchanged.
+  before); `kind: "teacher"` was added on 2026-12-22, see "Teacher password
+  reset (identity)"; `kind: "partner"` too, see "Partner signup, approval
+  and password reset (identity)". Still always 204 for an unknown email,
+  rate-limited (429) since 2026-12-22. 400
+  `kind 'parent', 'child', 'teacher' və ya 'partner' olmalıdır.` for another kind. The
+  reset token row records which table; `POST /api/identity/reset-password`
+  is unchanged for parent and child tokens.
 
 **What a child token may call in identity** (its own child id only; another
 child id is an empty 403): `POST /api/identity/children/{childId}/verify-pin`,
@@ -628,12 +633,172 @@ The password is checked first, so the order is:
 
 ### Not built
 
-- **Password reset for teachers:** there is none.
-  `POST /api/identity/forgot-password` takes `kind` `parent` | `child` only;
-  a teacher who forgets the password asks the admin
-  (`POST /api/admin/teachers/{id}/password`).
+- ~~Password reset for teachers~~: built, see "Teacher password reset
+  (identity)" below. The admin reset (`POST /api/admin/teachers/{id}/password`)
+  still works too.
 - No email to the teacher on approve/reject, and no notification to the
   admin on a new signup.
+
+## Teacher password reset (identity)
+
+Added 2026-12-22. It reuses the family flow (same endpoints, same token
+table, same Resend mailer) rather than a parallel one.
+
+**Schema** (`identity/0007_teacher_password_reset.sql`):
+`password_reset_tokens.teacher_id uuid NULL` (FK `teachers`, `ON DELETE
+CASCADE`, indexed). The owner check `ck_password_reset_tokens_owner` becomes
+`num_nonnulls(parent_id, child_id, teacher_id) = 1`. Code deployed before
+this change only writes `parent_id`/`child_id`, which still passes.
+
+### `POST /api/identity/forgot-password` `{"email", "kind": "teacher"}`
+
+- Always 204, whether or not a teacher has the email (no enumeration).
+- The email is trimmed, lower-cased and matched case-insensitively
+  (`lower(teachers.email)`).
+- A token is made and the email is sent for any **non-deactivated** teacher,
+  whatever its status (`pending`, `active`, `rejected`). Resetting doesn't
+  let a pending or rejected teacher in: login still checks the status.
+  A deactivated teacher gets nothing (still 204).
+- 400 as for the other kinds: `kind 'parent', 'child', 'teacher' və ya
+  'partner' olmalıdır.` for an unknown kind, `A valid email is required.`
+  for a malformed email. 500 if Resend fails or isn't configured (as for
+  parents).
+- Rate limit: shared by every kind, see "Forgot-password rate limit" below.
+
+**The email** (Resend, the same `RESEND_API_KEY` / `RESEND_FROM_ADDRESS`):
+subject «SİMART — Müəllim hesabınızın şifrəsini sıfırlayın», addressed
+«Hörmətli {fullName},» with «siz», says the link lasts 1 hour and the new
+password needs at least 8 characters. The link is
+
+    {FRONTEND_BASE_URL}/sifre-sifirla?token={token}&kind=teacher
+
+Parent and child links are unchanged (`/sifre-sifirla?token=…`, no `kind`),
+and so is their email text. The token itself works without `kind`: the
+server knows the owner from the token row; `kind=teacher` is only for the
+frontend (e.g. to go to `/muellim/giris` afterwards).
+
+### `POST /api/identity/reset-password` `{"token", "newPassword"}`
+
+- A teacher (or partner) token needs the teacher rule: fewer than 8 characters → 400
+  `{"error":"Şifrə ən azı 8 simvol olmalıdır."}`. Parent and child tokens
+  (and unknown tokens) keep the old rule and text, `Password must be at least
+  6 characters.`, so their answers are exactly as before.
+- Otherwise as before: unknown, used or expired → 400 `This reset link is
+  invalid or has expired.`; success → 204. The teacher's `password_hash` is
+  set and the token marked used in one transaction. If the teacher was
+  deactivated after asking, nothing changes (204, token left unused), as for
+  parents.
+- The password check now runs after the token lookup (it needs the token's
+  owner); for a blank token the order is unchanged (`token is required.`).
+
+## Partner signup, approval and password reset (identity)
+
+Added 2026-12-22. Decided by the user: **public partner signup, and the
+account can't log in until an admin approves it**, the same shape as
+teachers. Signup asks for a business name, email, password, phone and
+business type (no contact person).
+
+**Schema** (`identity/0008_partner_signup.sql`; `partners` is a .NET-era
+table with `id, name, email, password_hash, created_at`):
+- `partners` gains `status text NOT NULL DEFAULT 'active'` (`pending` |
+  `active` | `rejected`, checked), `phone text NULL`, `business_type text
+  NULL`, `reviewed_at`, `reviewed_by`. The six demo partners (and any older
+  row) become `active` with no phone or type, so nothing changes for them.
+  The partners service only reads `partners.name` (in its proposal join), so
+  it is unaffected; the business name is stored in `name`.
+- `password_reset_tokens.partner_id uuid NULL` (FK `partners`, `ON DELETE
+  CASCADE`, indexed); the owner check becomes
+  `num_nonnulls(parent_id, child_id, teacher_id, partner_id) = 1`.
+- **No email index:** uniqueness among partners (case-insensitive) is
+  enforced by the signup transaction (advisory lock on the lower-cased email,
+  then a check), because a unique index could fail on existing rows. A
+  partner may share an email with a family or teacher account.
+- **No deactivation** for partners (none existed before; a rejected
+  application can't log in). Not built.
+
+**Business types** (`businessType` slugs; the frontend owns the labels):
+
+| slug | meaning |
+|---|---|
+| `bookstore` | kitabxana / kitab mağazası |
+| `cafe` | kafe / şirniyyat |
+| `bank` | bank |
+| `toy_store` | oyuncaq mağazası |
+| `education` | kurs / tədris mərkəzi |
+| `entertainment` | əyləncə mərkəzi |
+| `other` | digər |
+
+The list is checked in code (`partnerBusinessTypes` in
+`internal/identity/partner_signup.go`), not by the database.
+
+### `POST /api/partners/signup` (public)
+
+Body: `{"businessName", "email", "password", "phone", "businessType"}`, all
+required.
+- 201 `{"status":"pending"}`. **No token.**
+- 400 (`{"error"}`), checked in this order:
+  - «Biznesin adı tələb olunur (ən çox 100 simvol).» (trimmed)
+  - «Düzgün e-poçt daxil edin.» (the teacher email rule; trimmed and
+    lower-cased first)
+  - «Şifrə ən azı 8 simvol olmalıdır.»
+  - «Düzgün telefon nömrəsi daxil edin (7–20 rəqəm; yalnız rəqəmlər, +,
+    boşluq, - və mötərizə).» — digits, spaces, `-`, `(`, `)` and a leading
+    `+` only, 7–20 digits. Stored trimmed with inner spaces collapsed, e.g.
+    `+994 50 123 45 67`.
+  - «Biznesin növünü seçin.» (missing or unknown slug; slugs are
+    case-sensitive)
+- 409 `{"error":"Bu e-poçtla partnyor hesabı artıq var.","code":"email_taken"}`
+  (any status, any case).
+- 429 «Çox cəhd edildi. Bir az sonra yenidən yoxlayın.» — 10 signups per
+  client IP per hour (in memory, per process).
+
+### `POST /api/partners/login` (changed)
+
+The email is now matched case-insensitively. Order:
+1. unknown email or wrong password → **401 with an empty body** (as before);
+2. `pending` → 403 `{"error":"Hesabınız hələ admin tərəfindən təsdiqlənməyib. Təsdiqdən sonra daxil ola biləcəksiniz.","code":"pending_approval"}`;
+3. `rejected` → 403 `{"error":"Partnyor hesabı üçün müraciətiniz təsdiq edilmədi. Ətraflı məlumat üçün bizimlə əlaqə saxlayın.","code":"rejected"}`;
+4. `active` → 200, unchanged (`{partnerId, name, email, token}`).
+
+### Admin
+
+- `GET /api/admin/partners[?status=pending|active|rejected]` → 200, every
+  partner (or those with the status), ordered by name. A bad status → 400
+  «status 'pending', 'active' və ya 'rejected' olmalıdır.» Each row:
+  `{partnerId, businessName, email, phone, businessType, status, createdAt,
+  reviewedAt}`; `phone`, `businessType` and `reviewedAt` may be null.
+- `POST /api/admin/partners/{id}/approve` → 204: `pending` or `rejected` →
+  `active`. Already active → 409 «Bu partnyor artıq təsdiqlənib.»
+- `POST /api/admin/partners/{id}/reject` → 204: only `pending` →
+  `rejected`. Active → 409 «Təsdiqlənmiş partnyoru rədd etmək olmaz.»;
+  already rejected → 409 «Bu müraciət artıq rədd edilib.»
+- Both: unknown or malformed id → 404; no token 401; a non-admin token 403.
+  Each records `reviewed_at`/`reviewed_by`, under a row lock.
+
+### Password reset (`kind: "partner"`)
+
+As for teachers ("Teacher password reset (identity)" above):
+- `POST /api/identity/forgot-password {"email","kind":"partner"}` → always
+  204; sends for any partner of any status (login still checks it). Email
+  matched case-insensitively.
+- The email: subject «SİMART — Partnyor hesabınızın şifrəsini sıfırlayın»,
+  «Hörmətli {businessName},», «siz», 1-hour link, 8-character note. Link:
+
+      {FRONTEND_BASE_URL}/sifre-sifirla?token={token}&kind=partner
+
+- `POST /api/identity/reset-password` with a partner token needs 8
+  characters (400 «Şifrə ən azı 8 simvol olmalıdır.»), then sets the
+  partner's password and marks the token used in one transaction.
+
+## Forgot-password rate limit (identity)
+
+Added 2026-12-22, for every `kind`. After the 400 checks, each
+`POST /api/identity/forgot-password` counts against **20 per client IP per
+hour** and **5 per email per hour** (the trimmed, lower-cased email, across
+kinds). Over either → 429 `{"error":"Çox cəhd edildi. Bir az sonra yenidən
+yoxlayın."}`. Requests count whether or not the email has an account, so a
+429 says nothing about registration. Normal requests still get 204. In
+memory, per process (one instance today).
 
 ## Exam module
 
