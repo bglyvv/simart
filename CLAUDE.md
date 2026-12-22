@@ -4082,19 +4082,14 @@ deploys there, then goes to production).
 - **Cloudflare (all DNS only):** `@` CNAME `apex-loadbalancer.netlify.com`,
   `www` CNAME `simart-prod.netlify.app`, `test` CNAME
   `simart-test.netlify.app`. The mail records were not touched.
-- **Render `simart-gateway`:** `CORS_ALLOWED_ORIGINS` =
-  `https://simarttest.netlify.app,https://simart-az.netlify.app,https://simart.az,https://www.simart.az`,
-  and `FRONTEND_BASE_URL` = `https://simart.az`. After the rename, the `simart-az` origin no longer exists; replace it with `https://simart-prod.netlify.app` if that address should log in too.
+- **Backend and database:** each site has its own backend and database now;
+  see "Separate prod and test backends" below. The old Render
+  `simart-gateway` and the old Neon database are no longer used by either.
 - **How deploys work now:** a push to `main` deploys production (Netlify
-  `simart-prod` and Render); a push to `test` deploys only the test frontend.
-  Manual `netlify deploy` is no longer used. "Commit and push" to `main` goes
-  live; work meant for checking first goes to `test`, then is merged into
-  `main`.
-- **Not built yet (user said "not now"):** a test backend (a second Render
-  service from `test`) and a test database (a Neon branch). Until then the
-  test site calls the **production** backend and database, so it is for
-  looking only: no signups or data changes there. `test.simart.az` would
-  also need its own CORS entry once it has its own backend.
+  `simart-prod` and Render `simart-prod`); a push to `test` deploys the test
+  site (Netlify `simart-test` and Render `simart-test`). Manual
+  `netlify deploy` is no longer used. "Commit and push" to `main` goes live;
+  work meant for checking first goes to `test`, then is merged into `main`.
 - **Verified:** `simart.az` served by Netlify with a valid certificate,
   `www` redirects to it, CORS allows all four origins, the new site reads the
   backend (books 200), and a reset email from `simart.az` linked to
@@ -4131,6 +4126,71 @@ now, on the whole site, while test.simart.az keeps the real app.
   is the old one, noindex is JS-only, and the Google Fonts stylesheet still
   loads; every path answers 200, not 503. At 375×667 the page scrolls 5px.
   Not checked: real phones, Safari, Firefox.
+
+## Separate prod and test backends (2026-12-22)
+
+User's request: a new Render account and a new Neon account, split into test
+and prod. **Decided by the user:** the test database is a copy of the old
+production data; the prod database starts empty, with only the admin and the
+static data (habits, games, books, playlists and videos, league rewards).
+Donation campaigns and the six demo partners are not seeded.
+
+- **Neon (new account):** projects `simart-prod` and `simart-test`, both
+  Postgres 18, Frankfurt (eu-central-1).
+  - `simart-test` was filled with `pg_dump`/`pg_restore` from the old database
+    on 2026-12-22; all 58 tables' row counts matched. Changes in the old
+    database after that are not in it.
+  - `simart-prod` was empty; the backend built it on first start.
+  - Local connection strings are in `backend/.env` as `PROD_DATABASE_URL` and
+    `TEST_DATABASE_URL` (the backend itself still reads `DATABASE_URL`). Neon
+    gives `channel_binding=require`; it must be `disable` (see the Npgsql/Neon
+    gotcha above).
+- **Empty-database start (commit `e8844d3`):**
+  - `internal/platform/baseline` holds the .NET-era schema (35 tables) and the
+    `physical` habit category. It runs before every service's migrations, and
+    on a database that already has `families` it is only recorded.
+  - `internal/platform/seed` loads JSON-lines seed files into a table only
+    when that table has no rows. Seed files: content (playlists, videos),
+    family (games, rewards; donation campaigns only with
+    `SEED_DEMO_CAMPAIGNS=1`) and site (books, authors, images).
+  - The admin comes from `ADMIN_SEED_EMAIL`/`ADMIN_SEED_PASSWORD`.
+  - Details: "Empty database: baseline and seed data" in `backend/README.md`.
+  - Checked by `simart-test`: the schema matches the old database except
+    `__EFMigrationsHistory`, the seed rows match, about 290 API calls gave no
+    5xx, restarts don't duplicate anything, and an existing database only
+    gains two `schema_migrations` rows.
+- **Render (new workspace «Simart's workspace»):** two free Docker web
+  services in Frankfurt, root directory `backend`, health check `/healthz`,
+  `SERVICE=all`, auto-deploy on commit.
+  - `simart-prod`: branch `main`, `https://api.simart.az` (also
+    `simart-prod.onrender.com`). `CORS_ALLOWED_ORIGINS` =
+    `https://simart.az,https://www.simart.az,https://simart-prod.netlify.app`,
+    `FRONTEND_BASE_URL` = `https://simart.az`. It has the admin seed variables.
+  - `simart-test`: branch `test`, `https://test-api.simart.az` (also
+    `simart-test.onrender.com`). `CORS_ALLOWED_ORIGINS` =
+    `https://test.simart.az,https://simart-test.netlify.app`,
+    `FRONTEND_BASE_URL` = `https://test.simart.az`, sender «SİMART Test».
+  - Each has its own `JWT_SIGNING_KEY` (made by Render's «Generate»), so a
+    token from one doesn't work on the other. The YouTube and Resend keys are
+    the same on both. The user entered every secret.
+  - The free plan allows 2 custom domains in the workspace; both are used.
+- **Cloudflare (DNS only):** `api` CNAME `simart-prod.onrender.com`,
+  `test-api` CNAME `simart-test.onrender.com`. Render issued both
+  certificates.
+- **Netlify:** `VITE_API_BASE_URL` is set per project (`simart-prod`:
+  `https://api.simart.az`; `simart-test`: `https://test-api.simart.az`). It
+  overrides `frontend/.env.production`. The test site was rebuilt and was
+  seen loading books from `test-api`. Production is still the maintenance
+  page and wasn't rebuilt; its next build uses `api.simart.az`.
+- **Verified:** both `/readyz` all ok; prod has 1 admin, 0 families, 23
+  habits, 6 games, 4 rewards, 54 videos, 5 books; test has the copied data;
+  each backend's CORS allows only its own sites.
+- **Not verified:** a login or a reset email on either new backend (the user
+  has the passwords), and the admin login on prod.
+- **Old services:** Render `simart-gateway` (old account) still runs and still
+  deploys from `main` against the old Neon database; nothing points at it
+  now. Retire it, the old Neon project and `simarttest.netlify.app` once the
+  new setup is confirmed.
 
 ## Deployed 2026-12-21
 
