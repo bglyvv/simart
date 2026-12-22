@@ -1,16 +1,10 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
-
-// Links from before the switch to clean URLs (bookmarks, already-sent reset
-// emails) look like /#/vərdişlər — move them to the real path.
-if (window.location.hash.startsWith('#/')) {
-  window.history.replaceState(null, '', window.location.hash.slice(1))
+// Build-time switch. With VITE_MAINTENANCE=1 (set only on the production
+// Netlify project while the site is being rebuilt) every address shows the
+// «Saytımız yenilənir!» page and none of the real app's code is loaded: no
+// router, stores, API calls, guide tour or banner. Unset → the real app.
+// Vite replaces the env value at build time, so the unused branch is dropped.
+if (import.meta.env.VITE_MAINTENANCE === '1') {
+  void import('./maintenance/mountMaintenance')
+} else {
+  void import('./mountApp')
 }
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)

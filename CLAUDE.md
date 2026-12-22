@@ -4055,12 +4055,82 @@ User's request: make password-reset email work on the live site.
   are in Cloudflare. Receiving isn't set up.
 - **Render `simart-gateway`:** `RESEND_API_KEY` (a sending-only key named
   «Simart Render»), `RESEND_FROM_ADDRESS` = `SİMART <noreply@mail.simart.az>`,
-  `FRONTEND_BASE_URL` = `https://simarttest.netlify.app`. If
-  `FRONTEND_BASE_URL` is missing, reset links point at localhost.
+  `FRONTEND_BASE_URL` = `https://simart.az` (was the simarttest address until
+  the move below). If `FRONTEND_BASE_URL` is missing, reset links point at
+  localhost.
 - **Verified live:** a parent reset request from the live site was delivered
   from `noreply@mail.simart.az`, with a link to the live site, and the user
   received it. Not checked: the child, teacher and partner kinds live (same
   sender and code path).
+
+## Frontend on simart.az, with a test site (2026-12-22)
+
+User's request: move the frontend to a new Netlify account with the custom
+domain, then add a test environment («test.simart.az»; the `test` branch
+deploys there, then goes to production).
+
+- **Netlify:** new team «Simart Apps's team» (free plan), connected to GitHub
+  `bglyvv/simart`. Build settings live in the Netlify UI, not in a
+  netlify.toml: base `frontend`, `npm run build`, publish `frontend/dist`,
+  `NODE_VERSION` 24.
+  - **Production:** project `simart-prod` (renamed from `simart-az`), branch `main`, public. Domains
+    `simart.az` (primary) and `www.simart.az` (redirects to it). Also at
+    `simart-prod.netlify.app`.
+  - **Test:** project `simart-test`, branch `test`, **private** (needs a
+    Netlify login to the team). Domain `test.simart.az`; also at
+    `simart-test.netlify.app`.
+- **Cloudflare (all DNS only):** `@` CNAME `apex-loadbalancer.netlify.com`,
+  `www` CNAME `simart-prod.netlify.app`, `test` CNAME
+  `simart-test.netlify.app`. The mail records were not touched.
+- **Render `simart-gateway`:** `CORS_ALLOWED_ORIGINS` =
+  `https://simarttest.netlify.app,https://simart-az.netlify.app,https://simart.az,https://www.simart.az`,
+  and `FRONTEND_BASE_URL` = `https://simart.az`. After the rename, the `simart-az` origin no longer exists; replace it with `https://simart-prod.netlify.app` if that address should log in too.
+- **How deploys work now:** a push to `main` deploys production (Netlify
+  `simart-prod` and Render); a push to `test` deploys only the test frontend.
+  Manual `netlify deploy` is no longer used. "Commit and push" to `main` goes
+  live; work meant for checking first goes to `test`, then is merged into
+  `main`.
+- **Not built yet (user said "not now"):** a test backend (a second Render
+  service from `test`) and a test database (a Neon branch). Until then the
+  test site calls the **production** backend and database, so it is for
+  looking only: no signups or data changes there. `test.simart.az` would
+  also need its own CORS entry once it has its own backend.
+- **Verified:** `simart.az` served by Netlify with a valid certificate,
+  `www` redirects to it, CORS allows all four origins, the new site reads the
+  backend (books 200), and a reset email from `simart.az` linked to
+  `https://simart.az` (the user checked it). `test.simart.az` waited on DNS
+  for its certificate at the time of writing.
+- **Netlify badge:** the free plan shows «Powered by Netlify»; removing it
+  needs the Personal plan ($9/month) or higher. Not hidden in code.
+- **Old site:** `simarttest.netlify.app` (old Netlify account) still runs the
+  last manual deploy; retire it when nothing points there anymore.
+
+## Maintenance page on simart.az (2026-12-22)
+
+User's request: show the user's «Saytımız yenilənir!» design on simart.az for
+now, on the whole site, while test.simart.az keeps the real app.
+
+- **Switch:** the build-time env var `VITE_MAINTENANCE=1`, set **only** on the
+  Netlify project `simart-prod` (Keys and secrets). To turn it off, delete the
+  variable there and redeploy (Deploys → Trigger deploy); no code change.
+- **Code:** `src/main.tsx` only branches: with the flag it dynamically imports
+  `maintenance/mountMaintenance` (title «SİMART · Saytımız yenilənir», robots
+  noindex, theme-color), otherwise `mountApp.tsx` (the old `main.tsx`). Vite
+  drops the unused branch, so the maintenance build carries no app code and
+  makes no API calls, and the normal build has no maintenance chunk. The app
+  now loads through one extra small chunk.
+- **Page:** `maintenance/MaintenancePage.tsx` + `.css`, banner
+  `assets/maintenance/banner.webp` (the user's clean banner), logo
+  `simart-logo-on-dark.png` (not the mock's comet version), Nunito 900. Three
+  layouts: cover (16:9 and wider), picture at the bottom (narrower landscape),
+  stacked (portrait and phones).
+- **Verified** by `simart-test`: both builds, bundle contents, every path in
+  the flag-on build, 8 sizes from 1440×900 to 375×667 (no sideways scroll, no
+  text on faces, no seam), the flag-off landing, login and hash rewrite.
+- **Known:** the static `index.html` is unchanged, so before JS runs the title
+  is the old one, noindex is JS-only, and the Google Fonts stylesheet still
+  loads; every path answers 200, not 503. At 375×667 the page scrolls 5px.
+  Not checked: real phones, Safari, Firefox.
 
 ## Deployed 2026-12-21
 
