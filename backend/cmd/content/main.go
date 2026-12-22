@@ -29,6 +29,9 @@ func run() error {
 	}
 	defer closeDB()
 
-	h := app.Content(d)
+	h, err := app.Content(ctx, d)
+	if err != nil {
+		return err
+	}
 	return httpx.Serve("content", ":"+config.String("PORT", config.String("CONTENT_PORT", "8085")), h)
 }

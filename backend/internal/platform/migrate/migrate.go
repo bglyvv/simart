@@ -7,7 +7,10 @@
 // the second process waits, then sees the file as applied.
 //
 // The tables that existed before this package (created by the removed .NET
-// backend's EF Core migrations) are not managed here; new tables are.
+// backend's EF Core migrations) come from the baseline set
+// (internal/platform/baseline), applied with ApplyBaseline before any
+// service's own migrations. On a database the .NET backend created, the
+// baseline is only recorded as applied, never run.
 package migrate
 
 import (
@@ -73,6 +76,19 @@ const createTable = `CREATE TABLE IF NOT EXISTS schema_migrations (
 
 // Apply runs the service's pending migrations from dir in fsys.
 func Apply(ctx context.Context, pool *pgxpool.Pool, service string, fsys fs.FS, dir string) error {
+	return apply(ctx, pool, service, fsys, dir, "")
+}
+
+// ApplyBaseline is Apply for a set that recreates tables which may already
+// exist: when none of the set is recorded yet and sentinelTable (e.g.
+// "public.families") is already there, every file is recorded as applied
+// without running it. On an empty database the files run as usual, and once
+// the set is recorded, new files in it run normally.
+func ApplyBaseline(ctx context.Context, pool *pgxpool.Pool, service string, fsys fs.FS, dir, sentinelTable string) error {
+	return apply(ctx, pool, service, fsys, dir, sentinelTable)
+}
+
+func apply(ctx context.Context, pool *pgxpool.Pool, service string, fsys fs.FS, dir, sentinelTable string) error {
 	files, err := Load(fsys, dir)
 	if err != nil {
 		return fmt.Errorf("load %s migrations: %w", service, err)
@@ -86,6 +102,14 @@ func Apply(ctx context.Context, pool *pgxpool.Pool, service string, fsys fs.FS, 
 	applied, err := appliedVersions(ctx, pool, service)
 	if err != nil {
 		return err
+	}
+	// A baseline set that was never recorded, on a database that already has
+	// its tables, is recorded without running (decided once, for every file).
+	skip := false
+	if sentinelTable != "" && len(applied) == 0 {
+		if err := pool.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, sentinelTable).Scan(&skip); err != nil {
+			return fmt.Errorf("check %s: %w", sentinelTable, err)
+		}
 	}
 	// Each pending file is checked again under the lock below, in case another
 	// process applied it in the meantime.
@@ -104,7 +128,10 @@ func Apply(ctx context.Context, pool *pgxpool.Pool, service string, fsys fs.FS, 
 			if done {
 				return nil
 			}
-			if _, err := tx.Exec(ctx, f.SQL); err != nil {
+			if skip {
+				slog.Info("existing database: marking migration applied without running it",
+					"service", service, "version", f.Version, "found", sentinelTable)
+			} else if _, err := tx.Exec(ctx, f.SQL); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx,
@@ -112,7 +139,9 @@ func Apply(ctx context.Context, pool *pgxpool.Pool, service string, fsys fs.FS, 
 				service, f.Version, time.Now().UTC()); err != nil {
 				return err
 			}
-			slog.Info("applied migration", "service", service, "version", f.Version)
+			if !skip {
+				slog.Info("applied migration", "service", service, "version", f.Version)
+			}
 			return nil
 		})
 		if err != nil {

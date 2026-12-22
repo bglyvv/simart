@@ -199,7 +199,8 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `JWT_ISSUER`, `JWT_AUDIENCE` | all but gateway | default `SimartBackend` / `SimartFrontend` |
 | `YOUTUBE_API_KEY` | content | YouTube Data API v3; only sync / verify / import need it |
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `FRONTEND_BASE_URL` | identity | password-reset email |
-| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional, fresh databases only |
+| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional: creates the admin when no admin has that email (set both on a new database, or it has no admin) |
+| `SEED_DEMO_CAMPAIGNS` | family | optional, default off: `1` seeds the two demo donation campaigns on a database without any |
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
 | `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL`, `CHAT_URL`, `LESSON_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
 | `LEGACY_URL` | gateway | optional fallback for unmatched routes; unset since .NET was retired |
@@ -218,7 +219,72 @@ in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
 (`0002_...sql`) to the owning service; never edit an applied one. The tables
-from the .NET era aren't managed here (they already exist).
+from the .NET era come from the baseline (below), which runs before every
+service's own migrations.
+
+## Empty database: baseline and seed data
+
+The backend can start on a completely empty Postgres database (a new Neon
+project, for example) and end up with the full schema and the app's static
+data. On the existing database, and on a pg_dump copy of it, all of this is
+a no-op.
+
+**Baseline schema** (`internal/platform/baseline`, applied by `app.Load`, so
+by every command, before any service's migrations):
+- `0000_dotnet_schema.sql` creates the 35 tables the removed .NET backend made
+  with EF Core (`families`, `parents`, `children`, `habit_*`, `books*`,
+  `playlists`, `videos`, `rewards`, `games`, `partners`, ...), with their
+  constraints, indexes and foreign keys, exactly as they stood before the
+  first Go migration. It was generated from `pg_dump --schema-only` of the
+  live database with the Go migrations' tables, columns and indexes taken
+  out. `__EFMigrationsHistory` is left out (nothing reads it).
+- `0001_dotnet_seed.sql` inserts the habit category `physical` with its live
+  id; `family/0003_habit_catalog` then renames it and adds the catalog.
+- They are recorded as service `baseline` in `schema_migrations`.
+  `migrate.ApplyBaseline` decides once: if no `baseline` version is recorded
+  yet and `public.families` already exists, every baseline file is only
+  recorded, never run. Otherwise the files run like any migration. A later
+  baseline file would run normally, but don't add one: change the schema in
+  the owning service.
+- Then the services' migrations run unchanged on top. Checked on 2026-12-22:
+  an empty Postgres 18 ends with a `pg_dump --schema-only` identical to the
+  live database's, apart from `__EFMigrationsHistory`.
+
+**Seed data** (each written at start-up only when its table has no rows at
+all, deleted rows included, so an admin's edits and deletions are never
+undone; rows go in with `ON CONFLICT DO NOTHING` and the live ids):
+
+| Data | Where | Source |
+|---|---|---|
+| The admin | identity | `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` (no credentials in the repo) |
+| Habit catalog: 3 categories, 23 tasks with notes, XP, parts and icons | family migrations `0003`–`0006` (+ baseline `0001`) | the migration SQL |
+| 6 games | `family.SeedCatalogs` | `internal/family/seed/games.jsonl` |
+| 4 league rewards, `partner_id` empty | `family.SeedCatalogs` | `internal/family/seed/rewards.jsonl` |
+| 2 donation campaigns, only with `SEED_DEMO_CAMPAIGNS=1` | `family.SeedCatalogs` | `internal/family/seed/donation_campaigns.jsonl` |
+| 5 books, 6 authors, 19 images (no store links) | `site.SeedBooks` | `internal/site/seed/*.jsonl`, bytes in `seed/images/<id>.<ext>` |
+| 5 playlists, 54 videos (soft-deleted ones still deleted, `deleted_by` empty) | `content.SeedLibrary` | `internal/content/seed/*.jsonl` |
+
+Not seeded: families, parents, children, teachers, the demo partner accounts
+(no Go code creates them), exams, classes, posts and every other user row.
+
+The `.jsonl` files are the live rows on 2026-12-22, one `row_to_json` object
+per line, inserted with `jsonb_populate_record` (`internal/platform/seed`), so
+ids, timestamps and numbers come back exactly. A key missing from a line
+becomes NULL, not the column default: when a migration adds a `NOT NULL`
+column without a default to a seeded table, add it to the seed file too. To
+refresh a seed, export the rows the same way (never the personal tables).
+
+**Bringing up a new database:**
+1. Create the empty database and set `DATABASE_URL` (Neon: add
+   `channel_binding=disable`), `JWT_SIGNING_KEY`, and `ADMIN_SEED_EMAIL` /
+   `ADMIN_SEED_PASSWORD` for the first start.
+2. Start the backend (`cmd/all`). The log shows the baseline, every
+   migration, `seeded admin account`, `seeded the starter books`,
+   `seeded catalogs` and `seeded the playlists and videos`.
+3. `/readyz` lists every service `ok`. A second start logs none of these.
+
+A copy of an existing database (pg_dump/restore) only gains the two
+`baseline` rows in `schema_migrations` on its first start.
 
 ## Guide tour progress (identity)
 
@@ -1290,6 +1356,8 @@ internal/chat                teacher messaging: direct chats, groups, long-poll 
 internal/lesson              live lessons: rooms (presence, hands, permissions, signals), board pictures (+ migrations/)
 internal/identity/migrations teachers table
 internal/platform/migrate    per-service SQL migrations (embedded, applied at start-up)
+internal/platform/baseline   the .NET-era schema for an empty database (runs first)
+internal/platform/seed       JSON-lines seed rows (books, playlists/videos, games, rewards)
 internal/platform/auth       JWT issue/verify + Require middleware
 internal/platform/password   ASP.NET Identity-compatible PBKDF2
 internal/platform/httpx      JSON helpers, middleware, server runner

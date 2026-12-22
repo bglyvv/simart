@@ -70,6 +70,15 @@ func Int(key string, def int) int {
 	return def
 }
 
+// Bool returns the variable parsed by strconv.ParseBool ("1", "true", ...),
+// or def.
+func Bool(key string, def bool) bool {
+	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv(key))); err == nil {
+		return v
+	}
+	return def
+}
+
 // Duration returns the variable parsed by time.ParseDuration, or def.
 func Duration(key string, def time.Duration) time.Duration {
 	if v, err := time.ParseDuration(strings.TrimSpace(os.Getenv(key))); err == nil {

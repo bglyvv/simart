@@ -22,6 +22,7 @@ import (
 	"simart/internal/lesson"
 	"simart/internal/partners"
 	"simart/internal/platform/auth"
+	"simart/internal/platform/baseline"
 	"simart/internal/platform/config"
 	"simart/internal/platform/db"
 	"simart/internal/platform/httpx"
@@ -57,6 +58,12 @@ func Load(ctx context.Context, maxConns int) (Deps, func(), error) {
 	}
 	pool, err := db.Open(ctx, dbURL, int32(maxConns))
 	if err != nil {
+		return Deps{}, nil, err
+	}
+	// The .NET-era schema, before any service's own migrations: created on an
+	// empty database, only recorded on one that already has it.
+	if err := baseline.Apply(ctx, pool); err != nil {
+		pool.Close()
 		return Deps{}, nil, err
 	}
 	return Deps{
@@ -95,7 +102,8 @@ func Identity(ctx context.Context, d Deps) (http.Handler, error) {
 	return wrap("identity", svc.Routes(), d), nil
 }
 
-// Site is the public website's books and contact form.
+// Site is the public website's books and contact form. On a new database
+// it seeds the books.
 func Site(ctx context.Context, d Deps) (http.Handler, error) {
 	svc := site.New(d.Pool, d.Tokens,
 		config.Int("CONTACT_RATE_LIMIT", 5),
@@ -116,7 +124,9 @@ func Family(ctx context.Context, d Deps) (http.Handler, error) {
 		return nil, err
 	}
 	svc := family.New(d.Pool, d.Tokens)
-	seeded, err := svc.SeedCatalogs(ctx)
+	// The demo donation campaigns are opt-in (SEED_DEMO_CAMPAIGNS=1): a new
+	// production database starts without them.
+	seeded, err := svc.SeedCatalogs(ctx, config.Bool("SEED_DEMO_CAMPAIGNS", false))
 	if err != nil {
 		return nil, err
 	}
@@ -126,9 +136,18 @@ func Family(ctx context.Context, d Deps) (http.Handler, error) {
 	return wrap("family", svc.Routes(), d), nil
 }
 
-// Content is playlists, videos and the YouTube sync.
-func Content(d Deps) http.Handler {
-	return wrap("content", content.New(d.Pool, d.Tokens, config.String("YOUTUBE_API_KEY", "")).Routes(), d)
+// Content is playlists, videos and the YouTube sync. On a new database it
+// seeds the playlists and videos.
+func Content(ctx context.Context, d Deps) (http.Handler, error) {
+	svc := content.New(d.Pool, d.Tokens, config.String("YOUTUBE_API_KEY", ""))
+	seeded, err := svc.SeedLibrary(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if seeded {
+		slog.Info("seeded the playlists and videos")
+	}
+	return wrap("content", svc.Routes(), d), nil
 }
 
 // Partners is vouchers and reward proposals.

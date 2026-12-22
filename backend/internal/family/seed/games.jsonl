@@ -1,0 +1,6 @@
+{"id":"600f5057-f44c-4974-92c9-6f8547f45cb8","slug":"colors","title":"Rənglərin Sehri","icon":"palette","axis":"attention","is_deleted":false,"deleted_at":null,"deleted_by":null}
+{"id":"0967e5e6-e6b1-46ea-8f0b-c46e852ec8c8","slug":"memory","title":"Memory Match","icon":"cards","axis":"memory","is_deleted":false,"deleted_at":null,"deleted_by":null}
+{"id":"fcad912c-d3d2-4074-86ad-41ca0bd29951","slug":"sequence","title":"Puzzle Logic","icon":"link","axis":"logic","is_deleted":false,"deleted_at":null,"deleted_by":null}
+{"id":"d78d29dc-d7d2-4582-bfc0-8eddda400719","slug":"sudoku","title":"Sudoku for Kids","icon":"grid","axis":"logic","is_deleted":false,"deleted_at":null,"deleted_by":null}
+{"id":"d7d768ba-0ba1-4339-8c9f-3a2a7d92a55a","slug":"tangram","title":"Tangram","icon":"triangle","axis":"creativity","is_deleted":false,"deleted_at":null,"deleted_by":null}
+{"id":"dbcf54df-0a00-45fe-8ac0-be4eab111336","slug":"words","title":"Söz Tapmacası","icon":"text","axis":"reaction","is_deleted":false,"deleted_at":null,"deleted_by":null}

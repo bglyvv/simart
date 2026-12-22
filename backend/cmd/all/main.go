@@ -61,6 +61,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	contentH, err := app.Content(ctx, d)
+	if err != nil {
+		return err
+	}
 	examH, err := app.Exam(ctx, d)
 	if err != nil {
 		return err
@@ -80,7 +84,7 @@ func run() error {
 		{gateway.Identity, identityH},
 		{gateway.Site, siteH},
 		{gateway.Family, familyH},
-		{gateway.Content, app.Content(d)},
+		{gateway.Content, contentH},
 		{gateway.Partners, app.Partners(d)},
 		{gateway.Exam, examH},
 		{gateway.Chat, chatH},

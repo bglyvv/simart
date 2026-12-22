@@ -3,7 +3,6 @@ package site
 import (
 	"context"
 	"errors"
-	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -137,9 +136,6 @@ func nextSortOrder(ctx context.Context, q interface {
 	err := q.QueryRow(ctx, `SELECT COALESCE(MAX(sort_order), 0) FROM books`).Scan(&max)
 	return max + 1, err
 }
-
-// priceParam formats a seed price as numeric text.
-func priceParam(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
 
 // createBook inserts the book at the end of the arch with its authors and links.
 func (s *store) createBook(ctx context.Context, id uuid.UUID, f *bookFields) error {
