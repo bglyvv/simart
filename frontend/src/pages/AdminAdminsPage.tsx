@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyRound, Pencil, Plus, RotateCcw, ShieldCheck, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
-import Topbar from '../components/Topbar';
+import Topbar from '../components/PageTopbar';
 import {
   AddAdminForm,
   ChangeOwnPasswordForm,

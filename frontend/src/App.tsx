@@ -6,8 +6,7 @@ import LandingPage from './pages/LandingPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 import PanelChooserPage from './pages/PanelChooserPage';
-import AdminMessagesPage from './pages/AdminMessagesPage';
-import { RequireFamily, RequireChildAccount, RequireParentAuth, RequireAdminAuth, RequirePartnerAuth, RequireTeacherAuth, RequireNotFocusLocked, RootRedirect } from './routes/Guards';
+import { RequireFamily, RequireChildAccount, RequireParentAuth, RequirePartnerAuth, RequireTeacherAuth, RequireNotFocusLocked, RootRedirect } from './routes/Guards';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -29,12 +28,6 @@ import GamesPage from './pages/GamesPage';
 import ParentDashboardPage from './pages/ParentDashboardPage';
 import SettingsPage from './pages/SettingsPage';
 import WalletPage from './pages/WalletPage';
-import AdminLoginPage from './pages/AdminLoginPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
-import AdminHabitsPage from './pages/AdminHabitsPage';
-import AdminAccountsPage from './pages/AdminAccountsPage';
-import AdminRewardProposalsPage from './pages/AdminRewardProposalsPage';
-import AdminBooksPage from './pages/AdminBooksPage';
 import PartnerLoginPage from './pages/PartnerLoginPage';
 import PartnerSignupPage from './pages/PartnerSignupPage';
 import PartnerForgotPasswordPage from './pages/PartnerForgotPasswordPage';
@@ -48,11 +41,6 @@ import TeacherGradingPage from './pages/TeacherGradingPage';
 import TeacherPasswordPage from './pages/TeacherPasswordPage';
 import QuizHostPage from './pages/QuizHostPage';
 import QuizPlayPage from './pages/QuizPlayPage';
-import AdminExamsPage from './pages/AdminExamsPage';
-import AdminGradingPage from './pages/AdminGradingPage';
-import AdminTeachersPage from './pages/AdminTeachersPage';
-import AdminPartnersPage from './pages/AdminPartnersPage';
-import AdminAdminsPage from './pages/AdminAdminsPage';
 import ExamsPage from './pages/ExamsPage';
 import MessagesPage from './pages/MessagesPage';
 import ParentMessagesPage from './pages/ParentMessagesPage';
@@ -64,6 +52,7 @@ import TeacherLessonRoomPage from './pages/TeacherLessonRoomPage';
 import ExamTakePage from './pages/ExamTakePage';
 import ExamPanelPage from './pages/ExamPanelPage';
 import { PanelExamRoute } from './routes/Guards';
+import { adminRoutes } from './routes/adminRoutes';
 import GuideTour from './components/guide/GuideTour';
 
 export default function App() {
@@ -123,19 +112,7 @@ export default function App() {
           <Route path="/analitika" element={<RequireParentAuth><ParentDashboardPage /></RequireParentAuth>} />
           <Route path="/tənzimləmələr" element={<RequireFamily><SettingsPage /></RequireFamily>} />
 
-          <Route path="/admin/login" element={<AdminLoginPage />} />
-          <Route path="/admin" element={<RequireAdminAuth><AdminDashboardPage /></RequireAdminAuth>} />
-          <Route path="/admin/habits" element={<RequireAdminAuth><AdminHabitsPage /></RequireAdminAuth>} />
-          <Route path="/admin/accounts" element={<RequireAdminAuth><AdminAccountsPage /></RequireAdminAuth>} />
-          <Route path="/admin/proposals" element={<RequireAdminAuth><AdminRewardProposalsPage /></RequireAdminAuth>} />
-          <Route path="/admin/books" element={<RequireAdminAuth><AdminBooksPage /></RequireAdminAuth>} />
-          <Route path="/admin/messages" element={<RequireAdminAuth><AdminMessagesPage /></RequireAdminAuth>} />
-          <Route path="/admin/exams" element={<RequireAdminAuth><AdminExamsPage /></RequireAdminAuth>} />
-          <Route path="/admin/grading" element={<RequireAdminAuth><AdminGradingPage /></RequireAdminAuth>} />
-          <Route path="/admin/teachers" element={<RequireAdminAuth><AdminTeachersPage /></RequireAdminAuth>} />
-          <Route path="/admin/partners" element={<RequireAdminAuth><AdminPartnersPage /></RequireAdminAuth>} />
-          <Route path="/admin/admins" element={<RequireAdminAuth><AdminAdminsPage /></RequireAdminAuth>} />
-          <Route path="/admin/quiz/:sessionId" element={<RequireAdminAuth><QuizHostPage role="admin" /></RequireAdminAuth>} />
+          {adminRoutes}
 
           <Route path="/partners/login" element={<PartnerLoginPage />} />
           <Route path="/partners/qeydiyyat" element={<PartnerSignupPage />} />
@@ -153,7 +130,7 @@ export default function App() {
           <Route path="/muellim/ders/:lessonId" element={<RequireTeacherAuth><TeacherLessonRoomPage /></RequireTeacherAuth>} />
           <Route path="/muellim/mesajlar" element={<RequireTeacherAuth><TeacherMessagesPage /></RequireTeacherAuth>} />
           <Route path="/muellim/sifre" element={<RequireTeacherAuth><TeacherPasswordPage /></RequireTeacherAuth>} />
-          <Route path="/muellim/quiz/:sessionId" element={<RequireTeacherAuth><QuizHostPage role="teacher" /></RequireTeacherAuth>} />
+          <Route path="/muellim/quiz/:sessionId" element={<RequireTeacherAuth><QuizHostPage /></RequireTeacherAuth>} />
 
           <Route path="/imtahan-paneli" element={<ExamPanelPage />} />
           <Route path="/imtahan-paneli/:assignmentId" element={<PanelExamRoute><ExamTakePage mode="panel" /></PanelExamRoute>} />

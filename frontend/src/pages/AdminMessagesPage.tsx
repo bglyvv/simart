@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Inbox, Mail } from 'lucide-react';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
-import Topbar from '../components/Topbar';
+import Topbar from '../components/PageTopbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import LoadingState from '../components/ui/LoadingState';

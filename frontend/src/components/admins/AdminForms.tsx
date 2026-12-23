@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, Copy, ShieldAlert, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
-import { AuthError, PasswordToggle } from '../AuthLayout';
+import { AuthError, PasswordToggle } from '../AuthFields';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
 import Input from '../ui/Input';

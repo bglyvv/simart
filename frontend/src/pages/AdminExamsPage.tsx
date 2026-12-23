@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
-import Topbar from '../components/Topbar';
+import Topbar from '../components/PageTopbar';
 import Tabs from '../components/ui/Tabs';
 import ExamsManager from '../components/exam/ExamsManager';
 import { useAdminStore } from '../store/useAdminStore';

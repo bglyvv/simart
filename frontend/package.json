@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:mail": "VITE_APP=mail vite --port 5174 --strictPort",
+    "dev:admin": "VITE_APP=admin VITE_SITE_URL=http://localhost:5173 vite --port 5175 --strictPort",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"

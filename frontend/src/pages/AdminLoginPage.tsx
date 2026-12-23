@@ -4,7 +4,8 @@ import { motion } from 'framer-motion';
 import { ShieldCheck, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { HomeLink, HomeLogoLink } from '../components/HomeLink';
-import { AuthError, PasswordToggle } from '../components/AuthLayout';
+import LogoMark from '../components/LogoMark';
+import { AuthError, PasswordToggle } from '../components/AuthFields';
 import { EASE_OUT } from '../components/ui/motion';
 import Button from '../components/ui/Button';
 import { useAdminStore } from '../store/useAdminStore';
@@ -12,6 +13,9 @@ import { AdminApiError, loginAdmin } from '../lib/adminService';
 import data from '../data/adminAuth.json';
 
 const { login } = data;
+
+// The admin-only site (admin.simart.az) has no public pages to go back to.
+const HAS_PUBLIC_SITE = import.meta.env.VITE_APP !== 'admin';
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
@@ -46,7 +50,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-grad-focus px-4 pt-20 pb-12 sm:px-8">
-      <HomeLink tone="dark" className="absolute top-5 left-4 z-20 sm:left-6" />
+      {HAS_PUBLIC_SITE && <HomeLink tone="dark" className="absolute top-5 left-4 z-20 sm:left-6" />}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -62,7 +66,7 @@ export default function AdminLoginPage() {
         className="relative z-10 w-full max-w-md rounded-2xl border border-white/12 bg-white/6 p-6 text-center backdrop-blur-md sm:p-8"
       >
         <div className="mb-6 flex items-center justify-center gap-3">
-          <HomeLogoLink height={36} variant="dark" />
+          {HAS_PUBLIC_SITE ? <HomeLogoLink height={36} variant="dark" /> : <LogoMark height={36} variant="dark" />}
         </div>
 
         <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-grad-primary text-2xl shadow-purple">

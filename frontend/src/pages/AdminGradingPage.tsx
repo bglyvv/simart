@@ -1,5 +1,5 @@
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
-import Topbar from '../components/Topbar';
+import Topbar from '../components/PageTopbar';
 import GradingQueue from '../components/exam/GradingQueue';
 import { useAdminStore } from '../store/useAdminStore';
 

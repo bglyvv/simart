@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { LogOut, RefreshCw, Info, Check, ChevronDown, Trash2, Plus, AlertTriangle, RotateCcw, ArrowRightLeft, Link2, ListVideo, Film } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
-import Topbar, { AvatarButton } from '../components/Topbar';
+import Topbar, { InitialsBadge } from '../components/PageTopbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
@@ -259,7 +259,7 @@ export default function AdminDashboardPage() {
             >
               <LogOut size={17} />
             </button>
-            <AvatarButton initials="AD" />
+            <InitialsBadge initials="AD" />
           </>
         }
       />
