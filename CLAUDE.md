@@ -4269,11 +4269,12 @@ The mailbox stays on Hetzner; we run no mail server.
   8090, inside `cmd/all`), gateway prefix `/api/mail`. It reads over IMAP and
   sends over SMTP; only signatures use the database (see below). Contract: "Mail (shared
   inbox)" in `backend/README.md`.
-  - **Env:** `MAIL_USERNAME`, `MAIL_PASSWORD` (the user put them in the local
-    `.env`). Hetzner's servers are the defaults. Without them, mail answers
-    503 `not_configured` and the rest of the backend runs normally.
-  - **The local `.env` holds the real mailbox.** For tests, run `cmd/devmail`
-    (a fake IMAP/SMTP server) and override every `MAIL_*` value.
+  - **Env:** `MAIL_USERNAME`, `MAIL_PASSWORD`, set only on Render `simart-prod`.
+    Hetzner's servers are the defaults. Without them, mail answers 503
+    `not_configured` and the rest of the backend runs normally.
+  - **The local `.env` has no mailbox login** (removed 2026-12-23 at the user's
+    request; don't put it back). For tests, run `cmd/devmail` (a fake IMAP/SMTP
+    server) and set every `MAIL_*` value to it.
 - **Page:** `frontend/src/mail/`, `lib/mailService.ts`, `data/mail.json`. The
   same Vite project, built with `VITE_APP=mail` (wins over
   `VITE_MAINTENANCE`); neither bundle contains the other's code. Local:
