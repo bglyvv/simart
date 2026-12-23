@@ -77,6 +77,10 @@ func New(pool *pgxpool.Pool, tokens *auth.Tokens, cfg Config) *Service {
 	return s
 }
 
+// LiveCounts is how many lessons are live and their connected students (for
+// the admin resources page). Memory only.
+func (s *Service) LiveCounts() (lessons, students int) { return s.hub.counts() }
+
 // Restore reopens rooms for lessons still live in the database (after a
 // restart), so an abandoned one still ends on its own; then starts the janitor.
 func (s *Service) Restore(ctx context.Context) error {

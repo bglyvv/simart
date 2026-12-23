@@ -68,7 +68,15 @@ func (s *statusRecorder) Flush() {
 // Unwrap lets http.ResponseController reach the connection (deadlines).
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
-// Logger writes one structured line per request.
+// quietPaths are polled all the time (health checks, the admin resources page),
+// so a successful GET of one isn't logged. Anything but a 200 still is.
+var quietPaths = map[string]bool{
+	"/healthz":             true,
+	"/api/admin/resources": true,
+}
+
+// Logger writes one structured line per request, except for successful polls
+// of quietPaths.
 func Logger(service string) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -77,6 +85,9 @@ func Logger(service string) Middleware {
 			next.ServeHTTP(rec, r)
 			if rec.status == 0 {
 				rec.status = http.StatusOK
+			}
+			if rec.status == http.StatusOK && r.Method == http.MethodGet && quietPaths[r.URL.Path] {
+				return
 			}
 			level := slog.LevelInfo
 			if rec.status >= 500 {

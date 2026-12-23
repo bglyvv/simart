@@ -355,6 +355,24 @@ func (h *hub) sweep() {
 	}
 }
 
+// counts is how many lessons are live and how many students are present in them.
+func (h *hub) counts() (lessons, students int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, r := range h.rooms {
+		if r.ended {
+			continue
+		}
+		lessons++
+		for _, p := range r.participants {
+			if p.present {
+				students++
+			}
+		}
+	}
+	return lessons, students
+}
+
 func (h *hub) janitor(every time.Duration) {
 	for range time.Tick(every) {
 		h.sweep()

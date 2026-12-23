@@ -84,6 +84,11 @@ listed here, so they can be removed as the migration finishes:
 - **lesson reads `classes` and `class_members`** (a lesson is for one of the
   teacher's classes; a student may join while they're in it), **`teachers`**
   and **`children`** (names, avatars, ownership). Read-only.
+- **resources (`cmd/all`'s admin page, not a service) reads only Postgres's own
+  catalogs** (sizes, connection counts, row estimates), plus a bare `count(*)` of
+  small tables without an estimate, whichever service owns them. It
+  gets the live quiz and lesson counts from exam and lesson in memory
+  (`LiveCounts`).
 - **mail touches no other service's tables.** Its signature rows are keyed by
   the admin id from the token; it never reads `admins`.
 
@@ -214,6 +219,8 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | mail | the mailbox login; without them every mail endpoint answers 503 `not_configured` |
 | `MAIL_IMAP_ADDR`, `MAIL_SMTP_ADDR` | mail | default `mail.your-server.de:993` (TLS; `:143` = STARTTLS) and `mail.your-server.de:587` (STARTTLS; `:465` = TLS) |
 | `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS` | mail | sender, default `SİMART` and `MAIL_USERNAME` |
+| `RENDER_API_KEY` | `cmd/all` | optional: Render's part of the admin page «Resurslar»; a read-only, single-workspace key |
+| `RENDER_SERVICE_ID`, `RENDER_GIT_COMMIT` | `cmd/all` | set by Render itself: the service to report on, the deployed version |
 | `MAIL_INSECURE_LOCAL` | mail | `1` = no TLS; refused unless both addresses are loopback (for `cmd/devmail`) |
 
 ## Migrations
@@ -1523,6 +1530,105 @@ MAIL_USERNAME=info@simart.test MAIL_PASSWORD=devmail go run ./cmd/all
 `DEVMAIL_IMAP_PORT`, `DEVMAIL_SMTP_PORT`, `DEVMAIL_USERNAME` and
 `DEVMAIL_PASSWORD` change the defaults.
 
+## Admin resources page
+
+`internal/resources` is behind the admin page «Resurslar». It describes the
+process it runs in, so **only `cmd/all` has it**: a split deployment answers 404.
+It isn't a tenth service, but it does have its own line (`resources`) in
+`/readyz`. No migration, no writes.
+
+All three are GET, exact routes, admin token only (401 without a valid one or
+with a revoked one, 403 for other accounts, both with an empty body) and
+`Cache-Control: no-store`. Bytes are integers, times are UTC. **What the platform
+doesn't tell is `null`**, never 0 or a guess. Nothing returns or logs env values,
+the Render key, connection details, query text or an upstream's error text.
+
+### `GET /api/admin/resources`
+
+Memory only: **no query and no connection from the pool**, so the page can poll it
+without keeping Neon awake (a test proves it).
+
+```json
+{"takenAt": "…", "startedAt": "…", "uptimeSeconds": 5, "version": "0123456",
+ "memory": {"usedBytes": 1, "limitBytes": 1, "goHeapBytes": 1},
+ "cpu": {"usedCores": 0.01, "limitCores": 0.5},
+ "goroutines": 40,
+ "services": [{"name": "identity", "ok": true}],
+ "live": {"quizzes": 0, "quizPlayers": 0, "lessons": 0, "lessonStudents": 0},
+ "dbPool": {"open": 1, "inUse": 0, "max": 10}}
+```
+
+- **memory**: the container's usage and limit (cgroup v2, then v1), minus the
+  file cache the kernel can drop (`inactive_file`), like `docker stats`. Without a real limit: this process's resident memory
+  and `limitBytes` null.
+- **cpu**: measured over 250 ms, so a call takes at least that long. From the
+  cgroup, otherwise from `/proc/self/stat`. On macOS memory and CPU are null.
+- **services**: the nine, in a fixed order, checked like `/readyz` but in parallel
+  and within 2 seconds together.
+- **live**: a quiz counts from its lobby until it ends; `quizPlayers` is everyone
+  who joined; `lessonStudents` are the ones connected now.
+
+- **Not logged:** the shared request logger skips a successful `GET` of this path
+  and of `/healthz` (`quietPaths` in `httpx/middleware.go`), because both are
+  polled. Any other status is logged.
+
+### `GET /api/admin/resources/database`
+
+Queries the database (and wakes it), so call it only when the page opens and on
+its refresh button.
+
+```json
+{"takenAt": "…", "sizeBytes": 1, "limitBytes": null, "connections": 3,
+ "maxConnections": 100, "tableCount": 60,
+ "tables": [{"name": "book_images", "sizeBytes": 1, "rows": 14}]}
+```
+
+- **limitBytes**: Neon's `neon.max_cluster_size` setting, null when it is missing,
+  hidden or not positive.
+- **connections**: all databases on the server, ours included.
+- **tables**: the 10 biggest, indexes and TOAST included. `rows` is Postgres's
+  estimate. A table never analysed has none: under 20 MB its rows are counted
+  exactly (at most a second each), otherwise, or if the count is refused or too
+  slow, `rows` is null.
+- 503 `database_unavailable` on a failure or after 10 seconds.
+
+### `GET /api/admin/resources/render?range=1h|24h|7d`
+
+Render's own numbers for this one service (default `24h`; anything else is 400
+`bad_range`). Otherwise always 200, with `status`:
+
+| `status` | Meaning |
+|---|---|
+| `ok` | the service part loaded |
+| `not_configured` | `RENDER_API_KEY` or `RENDER_SERVICE_ID` is missing; nothing is sent |
+| `unauthorized` | Render answered 401 or 403 |
+| `unavailable` | network, timeout, any other status or an unreadable answer |
+
+```json
+{"status": "ok", "takenAt": "…", "range": "24h",
+ "service": {"name": "…", "plan": "starter", "region": "frankfurt", "suspended": false, "dashboardUrl": "https://…"},
+ "deploys": [{"status": "live", "trigger": "new_commit", "commit": "0123456", "message": "first line", "createdAt": "…", "finishedAt": null}],
+ "metrics": {
+   "memory": {"unit": "bytes", "limit": 512000000, "points": [{"t": "…", "v": 1}]},
+   "cpu": {"unit": "cores", "limit": 0.5, "points": []},
+   "bandwidth": {"unit": "bytes", "total": 1, "points": []},
+   "requests": {"unit": "count", "total": 1, "points": []}}}
+```
+
+- **Each part fails on its own** and is then null. A metric with no data at all is
+  null too: Render doesn't say whether that means "none" or "not in your plan".
+- **Points** are 30 s (1h), 10 min (24h) or 1 h (7d) apart. Several series
+  (instances, status codes) become one: requests and bandwidth are added up,
+  memory and CPU take the highest. `limit` is the latest one.
+- **Units**: Render's API description only gives `GB` as an example. `kB`/`MB`/`GB`
+  are read as decimal, `KiB`/`MiB`/`GiB` as binary. An unknown unit makes the part
+  null and its name is logged (`resources: unknown Render unit`): add it to the
+  lists in `render.go`.
+- **Requests to Render**: 8 per fetch, 10 seconds for all of them. Each range's
+  answer is kept in memory for 60 seconds (10 when `status` isn't `ok`), with one
+  fetch at a time per range. Nothing runs in the background and redirects are never
+  followed.
+
 ## Code layout
 
 ```
@@ -1540,6 +1646,7 @@ internal/exam                exams, classes, grading, XP, the live-quiz hub (+ m
 internal/chat                teacher messaging: direct chats, groups, long-poll notifier (+ migrations/)
 internal/lesson              live lessons: rooms (presence, hands, permissions, signals), board pictures (+ migrations/)
 internal/mail                shared inbox: IMAP pool, MIME parsing, HTML sanitising, sending (+ devserver/, the fake host)
+internal/resources           the admin page «Resurslar»: this process, the database's size, Render's numbers (cmd/all only)
 internal/identity/migrations teachers table
 internal/platform/migrate    per-service SQL migrations (embedded, applied at start-up)
 internal/platform/baseline   the .NET-era schema for an empty database (runs first)
@@ -1579,7 +1686,9 @@ and away, hands and permissions, signal mailboxes (only the recipient wakes,
 acks, cap), the teacher epoch and abandoned lessons (fake clock), and mail: every endpoint against an in-memory
 IMAP/SMTP server (see "Mail (shared inbox)"), each also checking that the
 inbox makes no database call. The signatures' SQL test runs only with
-`MAIL_TEST_DATABASE_URL` set to a throwaway Postgres on 127.0.0.1. There are no automated end-to-end tests against
+`MAIL_TEST_DATABASE_URL` set to a throwaway Postgres on 127.0.0.1, and the
+resources page's with `RESOURCES_TEST_DATABASE_URL` (its Render client is tested
+against a local fake server). There are no automated end-to-end tests against
 the database; the exam module was checked end to end by hand (see CLAUDE.md).
 
 ## Deploying (Render)

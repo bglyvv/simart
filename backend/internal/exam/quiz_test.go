@@ -305,3 +305,24 @@ func TestQuizAutoAdvanceYieldsToHost(t *testing.T) {
 		t.Fatalf("stale auto-advance moved the game: %s #%d", f.session.Phase, f.session.Index)
 	}
 }
+
+func TestLiveCounts(t *testing.T) {
+	f := newQuizFixture(t)
+	check := func(quizzes, players int) {
+		t.Helper()
+		if q, p := f.h.counts(); q != quizzes || p != players {
+			t.Fatalf("counts = %d quizzes, %d players; want %d, %d", q, p, quizzes, players)
+		}
+	}
+	check(1, 0) // the lobby counts
+	for _, name := range []string{"Aysel", "Murad"} {
+		if _, err := f.h.join(f.session.Pin, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check(1, 2)
+	if err := f.h.act(f.session.ID, f.host, actionEnd); err != nil {
+		t.Fatal(err)
+	}
+	check(0, 0) // still kept for the podium, but over
+}

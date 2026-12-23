@@ -59,3 +59,7 @@ services:
         sync: false
       - key: MAIL_PASSWORD
         sync: false
+      # Render's part of the admin page «Resurslar» (optional). Use a read-only
+      # key limited to this workspace. RENDER_SERVICE_ID is set by Render.
+      - key: RENDER_API_KEY
+        sync: false

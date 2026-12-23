@@ -9,6 +9,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -28,6 +29,7 @@ import (
 	"simart/internal/platform/db"
 	"simart/internal/platform/httpx"
 	"simart/internal/platform/migrate"
+	"simart/internal/resources"
 	"simart/internal/site"
 )
 
@@ -38,6 +40,9 @@ type Deps struct {
 	// InternalToken is required on every request except /healthz (empty
 	// disables the check); the gateway adds it.
 	InternalToken string
+	// Live, when set (cmd/all), is where Exam and Lesson leave their live
+	// counters for the admin resources page.
+	Live *resources.Live
 }
 
 // Load reads DATABASE_URL and the JWT settings and opens the pool. Call the
@@ -174,7 +179,11 @@ func Exam(ctx context.Context, d Deps) (http.Handler, error) {
 	if err := migrate.Apply(ctx, d.Pool, "exam", exam.Migrations, "migrations"); err != nil {
 		return nil, err
 	}
-	return wrap("exam", exam.New(d.Pool, d.Tokens).Routes(), d), nil
+	svc := exam.New(d.Pool, d.Tokens)
+	if d.Live != nil {
+		d.Live.Quizzes = svc.LiveCounts
+	}
+	return wrap("exam", svc.Routes(), d), nil
 }
 
 // Chat is teacher messaging (direct chats and groups). It applies its own
@@ -200,6 +209,9 @@ func Lesson(ctx context.Context, d Deps) (http.Handler, error) {
 	})
 	if err := svc.Restore(ctx); err != nil {
 		return nil, err
+	}
+	if d.Live != nil {
+		d.Live.Lessons = svc.LiveCounts
 	}
 	return wrap("lesson", svc.Routes(), d), nil
 }
@@ -243,13 +255,33 @@ func mailHandler(ctx context.Context, d Deps, cfg mail.Config) (http.Handler, er
 	return wrap("mail", svc.Routes(), d), nil
 }
 
+// Resources is the admin resources page's backend. Only cmd/all runs it: it
+// describes this process, so it needs every service in it. services are the
+// names to list, in order; healthy checks one of them.
+func Resources(d Deps, services []string, healthy func(ctx context.Context, name string) bool) http.Handler {
+	return wrap("resources", resources.New(resources.Config{
+		Pool:            d.Pool,
+		Tokens:          d.Tokens,
+		Live:            d.Live,
+		Services:        services,
+		Healthy:         healthy,
+		Commit:          config.String("RENDER_GIT_COMMIT", ""),
+		RenderAPIKey:    config.String("RENDER_API_KEY", ""),
+		RenderServiceID: config.String("RENDER_SERVICE_ID", ""),
+	}).Routes(), d)
+}
+
 // Gateway builds the gateway in front of the given upstreams (keyed by
 // gateway.Identity, gateway.Site, ...). It returns the *gateway.Gateway too,
 // so the caller can WarmUp.
 func Gateway(upstreams map[string]string, internalToken string) (http.Handler, *gateway.Gateway, error) {
+	routes := gateway.DefaultRoutes
+	if upstreams[gateway.Resources] != "" {
+		routes = slices.Concat(routes, gateway.ResourcesRoutes)
+	}
 	gw, err := gateway.New(gateway.Config{
 		Upstreams:      upstreams,
-		Routes:         gateway.DefaultRoutes,
+		Routes:         routes,
 		AllowedOrigins: config.List("CORS_ALLOWED_ORIGINS", []string{"http://localhost:5173"}),
 		InternalToken:  internalToken,
 	})

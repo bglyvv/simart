@@ -773,6 +773,20 @@ func (h *hub) janitor(every time.Duration) {
 	}
 }
 
+// counts is how many quizzes are running (lobby included, ended ones not) and
+// how many players they have.
+func (h *hub) counts() (quizzes, players int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, s := range h.sessions {
+		if s.Phase != phaseEnded {
+			quizzes++
+			players += len(s.Players)
+		}
+	}
+	return quizzes, players
+}
+
 func (h *hub) sweep() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
