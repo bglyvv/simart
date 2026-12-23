@@ -125,7 +125,8 @@ func TestResetPartnerTokenRuleAndEmail(t *testing.T) {
 		!strings.Contains(body, "Hörmətli Kitab &amp; Co") || !strings.Contains(body, "partnyor hesabınız") {
 		t.Errorf("partner email: %s / %s", subj, body)
 	}
-	if (resetOwner{PartnerID: &id}).kind() != "partner" || (resetOwner{ParentID: &id}).kind() != "" ||
+	if (resetOwner{PartnerID: &id}).kind() != "partner" || (resetOwner{ParentID: &id}).kind() != "parent" ||
+		(resetOwner{ChildID: &id}).kind() != "child" ||
 		(resetOwner{}).empty() != true || (resetOwner{PartnerID: &id}).empty() {
 		t.Error("resetOwner kind/empty")
 	}

@@ -135,10 +135,10 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 
 // forgotPassword always answers 204, whether or not the email has an
 // account, so it can't be used to find out which emails are registered.
-// kind "child" resets a child account's password, "teacher" a teacher's
-// (any status but not deactivated: the status check stays at login),
-// "partner" a partner's (any status); missing or "parent" a parent's (as
-// before). Every kind shares one rate limit: 20 per client IP and 5 per email
+// kind "teacher" resets a teacher's password (any status but not deactivated:
+// the status check stays at login), "partner" a partner's (any status); any
+// other kind a parent's or a child account's, whichever has the email (see
+// familyAccountForReset). Every kind shares one rate limit: 20 per client IP and 5 per email
 // an hour, then 429.
 func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 	var body struct{ Email, Kind string }
@@ -164,15 +164,6 @@ func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 	var owner resetOwner
 	var toEmail, name string
 	switch body.Kind {
-	case resetKindChild:
-		c, err := s.store.childAccountByEmail(ctx, email)
-		if err != nil {
-			httpx.Internal(w, r, err)
-			return
-		}
-		if c != nil {
-			owner.ChildID, toEmail, name = &c.ID, *c.Email, c.Name
-		}
 	case resetKindTeacher:
 		t, err := s.store.teacherForReset(ctx, email)
 		if err != nil {
@@ -192,13 +183,18 @@ func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 			owner.PartnerID, toEmail, name = &p.ID, p.Email, p.Name
 		}
 	default:
-		p, err := s.store.parentByEmail(ctx, email)
+		p, c, err := familyAccountForReset(body.Kind,
+			func() (*parent, error) { return s.store.parentByEmail(ctx, email) },
+			func() (*child, error) { return s.store.childAccountByEmail(ctx, email) })
 		if err != nil {
 			httpx.Internal(w, r, err)
 			return
 		}
-		if p != nil {
+		switch {
+		case p != nil:
 			owner.ParentID, toEmail, name = &p.ID, p.Email, p.FullName
+		case c != nil:
+			owner.ChildID, toEmail, name = &c.ID, *c.Email, c.Name
 		}
 	}
 	if owner.empty() {
@@ -219,6 +215,23 @@ func (s *Service) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.NoContent(w)
+}
+
+// familyAccountForReset finds the parent or child account behind an email. An
+// email is unique across the two, so a wrong pick of kind still finds the
+// account: the picked kind is looked up first, then the other. An unknown
+// email costs both lookups for either kind. At most one result is set.
+func familyAccountForReset(kind string, findParent func() (*parent, error), findChild func() (*child, error)) (p *parent, c *child, err error) {
+	if kind == resetKindChild {
+		if c, err = findChild(); err == nil && c == nil {
+			p, err = findParent()
+		}
+		return p, c, err
+	}
+	if p, err = findParent(); err == nil && p == nil {
+		c, err = findChild()
+	}
+	return p, c, err
 }
 
 const (
