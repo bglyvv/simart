@@ -334,15 +334,18 @@ func orNil(s string) *string {
 	return &s
 }
 
-// Render's documentation gives only "GB" as an example unit. Case matters
-// ("Mb" would be megabits). KB, MB and GB are decimal.
+// Render's documentation gives only "GB" as an example unit; live answers have
+// "mb" (bandwidth) and "unitless" (requests). All-lower-case names are bytes too,
+// but mixed case still matters: "Mb" would be megabits and stays unknown. KB, MB
+// and GB are decimal in either spelling.
 var (
 	byteUnits = map[string]float64{"bytes": 1, "byte": 1, "B": 1,
+		"kb": 1e3, "mb": 1e6, "gb": 1e9, "tb": 1e12,
 		"kB": 1e3, "KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12,
 		"KiB": 1 << 10, "MiB": 1 << 20, "GiB": 1 << 30, "TiB": 1 << 40}
 	coreUnits = map[string]float64{"cores": 1, "core": 1, "cpu": 1, "cpus": 1, "CPU": 1, "CPUs": 1,
 		"vCPU": 1, "vCPUs": 1, "millicores": 1e-3, "mCPU": 1e-3, "m": 1e-3}
-	countUnits = map[string]float64{"count": 1, "requests": 1, "request": 1}
+	countUnits = map[string]float64{"count": 1, "requests": 1, "request": 1, "unitless": 1}
 )
 
 func sum(a, b float64) float64    { return a + b }

@@ -4399,9 +4399,13 @@ render as well there". `/admin/resources`, read-only, any admin. Contract:
   longer logged; failures are.
 - **Known limit:** while a table is exclusively locked (a migration, `VACUUM
   FULL`), the database section can answer 503 after 10 s; it recovers by itself.
-- **To check on production:** the container memory and CPU figures, and the
-  units Render's API really sends (`render.go` reads kB/MB/GB as decimal and
-  KiB/MiB/GiB as binary).
+- **Checked live on 2026-12-23:** memory, limits, plan, deploys and the Render
+  memory and CPU history match Render's own dashboard. Render's real unit names
+  are `mb` for bandwidth (read as decimal) and `unitless` for requests; an
+  unknown unit hides that chart and is logged as `resources: unknown Render
+  unit`.
+- **Server CPU** is the average since the previous poll; only the first reading
+  is a short 250 ms sample.
 
 ## Deployed 2026-12-21
 

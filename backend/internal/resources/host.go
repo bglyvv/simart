@@ -6,11 +6,19 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
-// cpuWindow is how long the CPU use is measured over.
-const cpuWindow = 250 * time.Millisecond
+const (
+	// cpuWindow is how long the CPU use is measured over when there is no
+	// recent sample to average from.
+	cpuWindow = 250 * time.Millisecond
+	// A sample from cpuReuse to cpuMaxAge old is averaged from; a younger one
+	// is reused as it is. The page polls every 10 seconds.
+	cpuReuse  = 2 * time.Second
+	cpuMaxAge = time.Minute
+)
 
 // clockTicks is Linux's USER_HZ, the unit of /proc/self/stat times. It is 100
 // on every platform Go supports.
@@ -26,6 +34,9 @@ type host struct {
 	fs   fs.FS // the filesystem root
 	now  func() time.Time
 	wait func(ctx context.Context, d time.Duration)
+
+	mu   sync.Mutex
+	last *cpuSample // never changed once stored, so its fields may be shared
 }
 
 func newHost(root fs.FS) *host {
@@ -112,22 +123,60 @@ func (h *host) rss() *int64 {
 	return nil
 }
 
-// cpu measures the cores in use over cpuWindow.
+// cpuSample is one reading of the CPU time counter and the use worked out then.
+type cpuSample struct {
+	at    time.Time
+	spent time.Duration
+	cores float64
+}
+
+// cpu is the cores in use: the average since the previous call's sample when
+// that is recent, else over cpuWindow. A sample younger than cpuReuse is
+// simply reused, so several admins polling at once don't shorten each other's
+// averages; callers arriving during a window wait for it and reuse its result.
 func (h *host) cpu(ctx context.Context) (used, limit *float64) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	read, limit := h.cpuSource()
-	before, ok := read()
+	if last := h.last; last != nil {
+		age := h.now().Sub(last.at)
+		if age >= 0 && age < cpuReuse {
+			return &last.cores, limit
+		}
+		if age >= cpuReuse && age <= cpuMaxAge {
+			if s := h.sample(read, last); s != nil {
+				h.last = s
+				return &s.cores, limit
+			}
+		}
+	}
+	h.last = nil
+	start := h.now()
+	spent, ok := read()
 	if !ok {
 		return nil, limit
 	}
-	start := h.now()
 	h.wait(ctx, cpuWindow)
-	after, ok := read()
-	elapsed := h.now().Sub(start)
-	if !ok || elapsed <= 0 || after < before {
+	if ctx.Err() != nil { // cut short: too little to go by
 		return nil, limit
 	}
-	cores := math.Round(float64(after-before)/float64(elapsed)*1000) / 1000
-	return &cores, limit
+	if h.last = h.sample(read, &cpuSample{at: start, spent: spent}); h.last == nil {
+		return nil, limit
+	}
+	return &h.last.cores, limit
+}
+
+// sample reads the counter now and averages since the given sample. It is nil
+// when the counter can't be read or went back.
+func (h *host) sample(read func() (time.Duration, bool), since *cpuSample) *cpuSample {
+	now := h.now()
+	spent, ok := read()
+	elapsed := now.Sub(since.at)
+	if !ok || elapsed <= 0 || spent < since.spent {
+		return nil
+	}
+	cores := math.Round(float64(spent-since.spent)/float64(elapsed)*1000) / 1000
+	return &cpuSample{at: now, spent: spent, cores: cores}
 }
 
 // cpuSource picks the counter of CPU time used so far, and the core limit. A

@@ -1561,8 +1561,11 @@ without keeping Neon awake (a test proves it).
 - **memory**: the container's usage and limit (cgroup v2, then v1), minus the
   file cache the kernel can drop (`inactive_file`), like `docker stats`. Without a real limit: this process's resident memory
   and `limitBytes` null.
-- **cpu**: measured over 250 ms, so a call takes at least that long. From the
-  cgroup, otherwise from `/proc/self/stat`. On macOS memory and CPU are null.
+- **cpu**: the average since the previous call, when that was 2 to 60 seconds ago
+  (the page polls every 10). A call sooner than that gets the last value again;
+  otherwise it is measured over 250 ms, before the health checks start, since those
+  are requests to this same process. From the cgroup, otherwise from
+  `/proc/self/stat`. On macOS memory and CPU are null.
 - **services**: the nine, in a fixed order, checked like `/readyz` but in parallel
   and within 2 seconds together.
 - **live**: a quiz counts from its lobby until it ends; `quizPlayers` is everyone
@@ -1620,10 +1623,11 @@ Render's own numbers for this one service (default `24h`; anything else is 400
 - **Points** are 30 s (1h), 10 min (24h) or 1 h (7d) apart. Several series
   (instances, status codes) become one: requests and bandwidth are added up,
   memory and CPU take the highest. `limit` is the latest one.
-- **Units**: Render's API description only gives `GB` as an example. `kB`/`MB`/`GB`
-  are read as decimal, `KiB`/`MiB`/`GiB` as binary. An unknown unit makes the part
-  null and its name is logged (`resources: unknown Render unit`): add it to the
-  lists in `render.go`.
+- **Units**: Render's API description only gives `GB` as an example; its live
+  answers have `mb` for bandwidth and `unitless` for requests. `kB`/`MB`/`GB` (and
+  all-lower-case `kb`/`mb`/`gb`) are read as decimal, `KiB`/`MiB`/`GiB` as binary. An
+  unknown unit makes the part null and its name is logged (`resources: unknown
+  Render unit`): add it to the lists in `render.go`.
 - **Requests to Render**: 8 per fetch, 10 seconds for all of them. Each range's
   answer is kept in memory for 60 seconds (10 when `status` isn't `ok`), with one
   fetch at a time per range. Nothing runs in the background and redirects are never
