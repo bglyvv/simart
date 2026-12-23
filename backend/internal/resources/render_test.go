@@ -251,7 +251,7 @@ func TestRenderPartialFailures(t *testing.T) {
 }
 
 func TestRenderUnits(t *testing.T) {
-	for unit, want := range map[string]float64{"bytes": 2, "KB": 2e3, "MB": 2e6, "GB": 2e9, "KiB": 2048, "MiB": 2 << 20, "GiB": 2 << 30} {
+	for unit, want := range map[string]float64{"bytes": 2, "KB": 2e3, "MB": 2e6, "GB": 2e9, "kb": 2e3, "mb": 2e6, "gb": 2e9, "tb": 2e12, "KiB": 2048, "MiB": 2 << 20, "GiB": 2 << 30} {
 		f := newFakeRender(t)
 		f.set("/metrics/memory", seriesJSON(unit, []float64{2}))
 		if m := f.client().get(context.Background(), "24h").Metrics.Memory; m == nil || m.Points[0].V != want {
@@ -264,6 +264,30 @@ func TestRenderUnits(t *testing.T) {
 	m := f.client().get(context.Background(), "24h").Metrics
 	if m.Memory != nil || !near(m.CPU.Points[0].V, 0.25) {
 		t.Errorf("%+v %+v", m.Memory, m.CPU)
+	}
+}
+
+// The units Render's live API answers with (seen on 2026-12-23).
+func TestRenderLiveUnits(t *testing.T) {
+	logs := captureLogs(t)
+	f := newFakeRender(t)
+	f.set("/metrics/bandwidth", seriesJSON("mb", []float64{1.5, 0.25}))
+	f.set("/metrics/http-requests", seriesJSON("unitless", []float64{10, 20}, []float64{1, 2}, []float64{0, 3}))
+	m := f.client().get(context.Background(), "24h").Metrics
+	if m.Bandwidth == nil || m.Bandwidth.Unit != "bytes" || !near(m.Bandwidth.Total, 1.75e6) {
+		t.Errorf("bandwidth %+v", m.Bandwidth)
+	}
+	if m.Requests == nil || m.Requests.Unit != "count" || m.Requests.Total != 36 || m.Requests.Points[0].V != 11 || m.Requests.Points[1].V != 25 {
+		t.Errorf("requests (sum of status codes) %+v", m.Requests)
+	}
+	if l := logs.String(); l != "" {
+		t.Errorf("logged: %s", l)
+	}
+	f = newFakeRender(t) // "unitless" says nothing about bytes or cores
+	f.set("/metrics/memory", seriesJSON("unitless", []float64{1}))
+	f.set("/metrics/cpu", seriesJSON("unitless", []float64{1}))
+	if m := f.client().get(context.Background(), "24h").Metrics; m.Memory != nil || m.CPU != nil {
+		t.Errorf("unitless memory %+v, cpu %+v", m.Memory, m.CPU)
 	}
 }
 

@@ -172,11 +172,10 @@ func (s *Service) server(w http.ResponseWriter, r *http.Request) {
 		st := s.cfg.Pool.Stat()
 		out.DBPool = poolDTO{Open: st.TotalConns(), InUse: st.AcquiredConns(), Max: st.MaxConns()}
 	}
-	// The CPU sample waits a moment; check the services meanwhile.
-	var wg sync.WaitGroup
-	wg.Go(func() { out.Services = s.checkServices(r.Context()) })
+	// CPU first: it may measure for a moment, and the health checks (nine
+	// requests to this very process) would show up in it.
 	out.CPU.UsedCores, out.CPU.LimitCores = s.host.cpu(r.Context())
-	wg.Wait()
+	out.Services = s.checkServices(r.Context())
 	httpx.JSON(w, http.StatusOK, out)
 }
 

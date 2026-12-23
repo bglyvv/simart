@@ -3,11 +3,13 @@ package resources
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
@@ -236,5 +238,109 @@ func TestCPU(t *testing.T) {
 		if deref(used) != tc.used || (used == nil) != tc.null || deref(limit) != tc.limit || (limit == nil) != (tc.limit == 0) {
 			t.Errorf("%s: used %v limit %v", name, deref(used), deref(limit))
 		}
+	}
+}
+
+// cpuFixture is a host on a fake clock whose cgroup counter a test sets.
+type cpuFixture struct {
+	h     *host
+	fs    fstest.MapFS
+	now   time.Time
+	waits int
+	busy  float64 // cores in use while waiting
+	spent float64 // CPU seconds
+}
+
+func newCPUFixture() *cpuFixture {
+	f := &cpuFixture{fs: files("sys/fs/cgroup/cpu.max", "50000 100000"), now: time.Unix(1000, 0)}
+	f.h = newHost(f.fs)
+	f.h.now = func() time.Time { return f.now }
+	f.h.wait = func(_ context.Context, d time.Duration) { f.waits++; f.pass(d, f.busy) }
+	f.pass(0, 0)
+	return f
+}
+
+// pass lets time go by with that many cores in use.
+func (f *cpuFixture) pass(d time.Duration, cores float64) {
+	f.now = f.now.Add(d)
+	f.spent += d.Seconds() * cores
+	f.fs["sys/fs/cgroup/cpu.stat"] = &fstest.MapFile{Data: fmt.Appendf(nil, "usage_usec %.0f\n", f.spent*1e6)}
+}
+
+func TestCPUAveragesBetweenPolls(t *testing.T) {
+	f := newCPUFixture()
+	check := func(what string, want float64, waits int) {
+		t.Helper()
+		used, limit := f.h.cpu(context.Background())
+		if used == nil || !near(*used, want) || f.waits != waits || deref(limit) != 0.5 {
+			t.Errorf("%s: %v cores after %d windows (limit %v), want %v after %d", what, deref(used), f.waits, deref(limit), want, waits)
+		}
+	}
+	f.busy = 0.4
+	check("first call", 0.4, 1)
+	f.pass(10*time.Second, 0.02)
+	check("the next poll", 0.02, 1)
+	f.pass(time.Second, 0.5)
+	check("another admin a second later", 0.02, 1)
+	f.pass(9*time.Second, 0.1)
+	check("averages from the older sample", 0.14, 1) // (1*0.5 + 9*0.1) / 10
+	f.pass(2*time.Second, 0.3)
+	check("exactly two seconds", 0.3, 1)
+	f.pass(time.Minute, 0.2)
+	check("exactly a minute", 0.2, 1)
+	f.busy = 0.1
+	f.pass(time.Minute+time.Second, 0.5)
+	check("too old", 0.1, 2)
+	f.pass(10*time.Second, 0)
+	f.spent = 0 // the counter starts again
+	f.pass(0, 0)
+	check("a counter that went back", 0.1, 3)
+}
+
+func TestCPUWindowCutShort(t *testing.T) {
+	f := newCPUFixture()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if used, _ := f.h.cpu(ctx); used != nil || f.h.last != nil {
+		t.Errorf("a cancelled measurement gave %v", *used)
+	}
+}
+
+func TestCPUParallelCallsShareOneWindow(t *testing.T) {
+	f := newCPUFixture()
+	f.busy = 0.25
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			if used, _ := f.h.cpu(context.Background()); used == nil || !near(*used, 0.25) {
+				t.Errorf("used %v", deref(used))
+			}
+		})
+	}
+	wg.Wait()
+	if f.waits != 1 {
+		t.Errorf("%d windows, want 1", f.waits)
+	}
+}
+
+// The health checks are requests to this process, so they must not run during
+// the CPU window.
+func TestCPUMeasuredBeforeHealthChecks(t *testing.T) {
+	f := newCPUFixture()
+	f.busy = 0.01
+	tk := testTokens(t)
+	var windows atomic.Int32
+	s := New(Config{Tokens: tk, Services: []string{"identity", "site"}, Healthy: func(context.Context, string) bool {
+		windows.Add(int32(f.waits))
+		return true
+	}})
+	s.host = f.h
+	tok, _ := tk.IssueAdmin(uuid.New(), "a@example.com")
+	var out serverDTO
+	if err := json.Unmarshal(get(s.Routes(), "/api/admin/resources", tok).Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if windows.Load() != 2 || len(out.Services) != 2 || !near(deref(out.CPU.UsedCores), 0.01) {
+		t.Errorf("checks before the window: %d of 2 saw it done; cpu %v", windows.Load(), deref(out.CPU.UsedCores))
 	}
 }
