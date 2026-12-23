@@ -9,7 +9,8 @@ import LoadingState from '../components/ui/LoadingState';
 import EmptyState from '../components/ui/EmptyState';
 import ErrorState from '../components/ui/ErrorState';
 import { useAdminStore } from '../store/useAdminStore';
-import { fetchContactMessages, markContactMessageRead, topicLabel, type ContactMessage } from '../lib/contactService';
+import { listContactMessages, markContactMessageAsRead } from '../lib/adminService';
+import { topicLabel, type ContactMessage } from '../lib/contactService';
 
 /** /admin/messages — messages from the public "Əlaqə" page's form, newest
  * first. The only action is "Oxundu" (mark read); there's no delete yet. */
@@ -23,7 +24,7 @@ export default function AdminMessagesPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    fetchContactMessages(token)
+    listContactMessages(token)
       .then((rows) => {
         setMessages(rows);
         setLoadError(false);
@@ -34,8 +35,8 @@ export default function AdminMessagesPage() {
   async function markRead(m: ContactMessage) {
     setBusyId(m.id);
     try {
-      await markContactMessageRead(m.id, token);
-      setMessages(await fetchContactMessages(token));
+      await markContactMessageAsRead(m.id, token);
+      setMessages(await listContactMessages(token));
     } catch {
       toast.error('Əməliyyat uğursuz oldu.');
     } finally {

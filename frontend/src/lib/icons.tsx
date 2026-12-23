@@ -49,6 +49,7 @@ import {
   PenLine,
   MessagesSquare,
   Presentation,
+  ShieldCheck,
 } from 'lucide-react';
 
 /** Central registry mapping a semantic slug (stored in the mock-data JSON) to a
@@ -123,6 +124,9 @@ export const ICONS: Record<string, LucideIcon> = {
   // teacher messaging
   chat: MessagesSquare,
   lesson: Presentation,
+
+  // admin accounts
+  shield: ShieldCheck,
 };
 
 /** Renders the icon registered under `name`, falling back to a help-circle

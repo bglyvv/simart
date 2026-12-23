@@ -20,6 +20,7 @@ import (
 	"simart/internal/gateway"
 	"simart/internal/identity"
 	"simart/internal/lesson"
+	"simart/internal/mail"
 	"simart/internal/partners"
 	"simart/internal/platform/auth"
 	"simart/internal/platform/baseline"
@@ -46,13 +47,7 @@ func Load(ctx context.Context, maxConns int) (Deps, func(), error) {
 	if err != nil {
 		return Deps{}, nil, err
 	}
-	signingKey, err := config.Required("JWT_SIGNING_KEY")
-	if err != nil {
-		return Deps{}, nil, err
-	}
-	tokens, err := auth.NewTokens(signingKey,
-		config.String("JWT_ISSUER", "SimartBackend"),
-		config.String("JWT_AUDIENCE", "SimartFrontend"))
+	d, err := LoadWithoutDB()
 	if err != nil {
 		return Deps{}, nil, err
 	}
@@ -66,11 +61,24 @@ func Load(ctx context.Context, maxConns int) (Deps, func(), error) {
 		pool.Close()
 		return Deps{}, nil, err
 	}
-	return Deps{
-		Pool:          pool,
-		Tokens:        tokens,
-		InternalToken: config.String("INTERNAL_TOKEN", ""),
-	}, pool.Close, nil
+	d.Pool = pool
+	return d, pool.Close, nil
+}
+
+// LoadWithoutDB reads only the JWT settings and the internal token, for a
+// service that can run without a database (Pool stays nil).
+func LoadWithoutDB() (Deps, error) {
+	signingKey, err := config.Required("JWT_SIGNING_KEY")
+	if err != nil {
+		return Deps{}, err
+	}
+	tokens, err := auth.NewTokens(signingKey,
+		config.String("JWT_ISSUER", "SimartBackend"),
+		config.String("JWT_AUDIENCE", "SimartFrontend"))
+	if err != nil {
+		return Deps{}, err
+	}
+	return Deps{Tokens: tokens, InternalToken: config.String("INTERNAL_TOKEN", "")}, nil
 }
 
 // wrap adds the middleware every service shares.
@@ -98,6 +106,10 @@ func Identity(ctx context.Context, d Deps) (http.Handler, error) {
 		if created {
 			slog.Info("seeded admin account", "email", email)
 		}
+	}
+	// Before anything is served: deactivated admins and old passwords' tokens.
+	if err := svc.WatchAdminRevocations(ctx); err != nil {
+		return nil, err
 	}
 	return wrap("identity", svc.Routes(), d), nil
 }
@@ -189,6 +201,45 @@ func Lesson(ctx context.Context, d Deps) (http.Handler, error) {
 		return nil, err
 	}
 	return wrap("lesson", svc.Routes(), d), nil
+}
+
+// Mail is the shared inbox (IMAP/SMTP). It runs without mailbox credentials
+// too, answering 503 not_configured. Only its signatures use the database;
+// without one (d.Pool nil) they answer 503 and the inbox works. The error is a
+// broken or unsafe mail setting.
+func Mail(ctx context.Context, d Deps) (http.Handler, error) {
+	username := config.String("MAIL_USERNAME", "")
+	return mailHandler(ctx, d, mail.Config{
+		IMAPAddr:      config.String("MAIL_IMAP_ADDR", "mail.your-server.de:993"),
+		SMTPAddr:      config.String("MAIL_SMTP_ADDR", "mail.your-server.de:587"),
+		Username:      username,
+		Password:      config.String("MAIL_PASSWORD", ""),
+		FromName:      config.String("MAIL_FROM_NAME", "SİMART"),
+		FromAddress:   config.String("MAIL_FROM_ADDRESS", username),
+		InsecureLocal: config.Bool("MAIL_INSECURE_LOCAL", false),
+	})
+}
+
+// MailOff is the mail service without a mailbox (only signatures work), for
+// cmd/all: a mistake in the mail settings must not stop the other services.
+func MailOff(ctx context.Context, d Deps) (http.Handler, error) {
+	return mailHandler(ctx, d, mail.Config{})
+}
+
+func mailHandler(ctx context.Context, d Deps, cfg mail.Config) (http.Handler, error) {
+	var signatures mail.DB // stays a nil interface without a pool
+	if d.Pool != nil {
+		if err := migrate.Apply(ctx, d.Pool, "mail", mail.Migrations, "migrations"); err != nil {
+			slog.Error("mail signatures are off", "err", err) // the inbox doesn't need them
+		} else {
+			signatures = d.Pool
+		}
+	}
+	svc, err := mail.New(cfg, d.Tokens, signatures)
+	if err != nil {
+		return nil, err
+	}
+	return wrap("mail", svc.Routes(), d), nil
 }
 
 // Gateway builds the gateway in front of the given upstreams (keyed by

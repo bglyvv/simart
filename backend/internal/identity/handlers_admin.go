@@ -14,6 +14,10 @@ import (
 
 // ---------------------------------------------------------------- admin & partner login
 
+// adminLogin limits failed attempts. Each attempt is counted before the
+// password check, so parallel guesses can't slip past, and taken back when it
+// turns out not to be a wrong login. The limits come before the lookup, so a
+// 429 says nothing about whether the email has an account.
 func (s *Service) adminLogin(w http.ResponseWriter, r *http.Request) {
 	var body struct{ Email, Password string }
 	if !httpx.Decode(w, r, &body) {
@@ -23,8 +27,23 @@ func (s *Service) adminLogin(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "Email and password are required.")
 		return
 	}
-	a, err := s.store.adminByEmail(r.Context(), normalizeEmail(body.Email))
+	email, ip := normalizeEmail(body.Email), httpx.ClientIP(r)
+	allowed := s.adminLoginLimitIP.Allow(ip)
+	if allowed && !s.adminLoginLimitEmail.Allow(email) {
+		s.adminLoginLimitIP.Refund(ip)
+		allowed = false
+	}
+	if !allowed {
+		codedError(w, http.StatusTooManyRequests, msgTooManyAttempts, "rate_limited")
+		return
+	}
+	notAFailure := func() {
+		s.adminLoginLimitIP.Refund(ip)
+		s.adminLoginLimitEmail.Refund(email)
+	}
+	a, err := s.store.adminForLogin(r.Context(), email)
 	if err != nil {
+		notAFailure()
 		httpx.Internal(w, r, err)
 		return
 	}
@@ -32,7 +51,8 @@ func (s *Service) adminLogin(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "Incorrect email or password.")
 		return
 	}
-	token, err := s.tokens.IssueAdmin(a.ID, a.Email)
+	notAFailure()
+	token, err := s.tokens.IssueAdminVersion(a.ID, a.Email, a.TokenVersion)
 	if err != nil {
 		httpx.Internal(w, r, err)
 		return

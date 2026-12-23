@@ -1,4 +1,4 @@
-// Command all runs the whole backend in one process: the eight services on
+// Command all runs the whole backend in one process: the nine services on
 // private loopback ports and the gateway in front of them on PORT. The code is
 // the same as the separate deployments (cmd/identity, cmd/site, ...); only the
 // packaging differs. This is how the backend runs on Render's free plan, where
@@ -32,8 +32,9 @@ func run() error {
 	httpx.InitLogger("all")
 
 	ctx := context.Background()
-	// One pool shared by the eight services (fewer Neon connections, one
-	// database round trip at start-up instead of eight).
+	// One pool shared by the services (fewer Neon connections, one
+	// database round trip at start-up instead of one each). Mail uses it
+	// only for signatures.
 	d, closeDB, err := app.Load(ctx, config.Int("DB_MAX_CONNS", 10))
 	if err != nil {
 		return err
@@ -77,6 +78,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	mailH, err := app.Mail(ctx, d)
+	if err != nil {
+		slog.Error("mail is off: fix its settings", "err", err)
+		if mailH, err = app.MailOff(ctx, d); err != nil {
+			return err
+		}
+	}
 	services := []struct {
 		name    string
 		handler http.Handler
@@ -89,6 +97,7 @@ func run() error {
 		{gateway.Exam, examH},
 		{gateway.Chat, chatH},
 		{gateway.Lesson, lessonH},
+		{gateway.Mail, mailH},
 	}
 
 	var listeners []httpx.Listener

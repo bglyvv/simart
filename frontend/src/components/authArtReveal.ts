@@ -8,19 +8,21 @@
  *  the glow and the sparkles go on a canvas (`drawRevealGlow`), which is
  *  screen-blended over the images and visible only while the switch runs.
  *
- *  Geometry is in the art's own pixel space (1046 × 1504), scaled to the
+ *  Geometry is in the art's own pixel space (1024 × 1536), scaled to the
  *  art's box on the page, so the centre follows the art wherever the layout
  *  puts it. */
 
-/** The art's own size; both files are 1046 wide and ~1504 tall. */
-export const REVEAL_W = 1046;
-export const REVEAL_H = 1504;
-/** The child's glowing book (where its pages open), in art pixels. The
- *  circle grows from here into the family, and shrinks back into it, so the
- *  boy's book "opens" the family and takes it back. One fixed centre for
- *  both directions keeps a switch that turns round mid-way smooth. */
-const BOOK_X = 690;
-const BOOK_Y = 850;
+/** The art's own size; both files are 1024 × 1536. */
+export const REVEAL_W = 1024;
+export const REVEAL_H = 1536;
+/** The child's glowing book (where its pages open and the butterflies
+ *  rise), in art pixels. The circle grows from here into the family, and
+ *  shrinks back into it, so the boy's book "opens" the family and takes it
+ *  back. In the family picture the same point is the boy's face, just above
+ *  the family's own book. One fixed centre for both directions keeps a
+ *  switch that turns round mid-way smooth. */
+const BOOK_X = 570;
+const BOOK_Y = 790;
 /** Gradient reach and the soft edge's half-width, in art pixels. */
 const REACH = 1600;
 const FEATHER = 155;
@@ -45,7 +47,7 @@ const radiusAt = (p: number) => 1550 * smoothstep(p) - 220;
 
 /** The family picture's mask at progress `p`, for an art box `boxWidth`
  *  CSS px wide: opaque inside the circle, fading out across the feathered
- *  edge. At p = 1 it covers the whole art (the farthest corner is ~1095 art
+ *  edge. At p = 1 it covers the whole art (the farthest corner is ~975 art
  *  px from the book; the opaque part reaches 1175). `dx`/`dy` move the
  *  centre, in CSS px, for an element that doesn't start at the art box's
  *  corner (the blurred backdrop). At p = 1 `full` is returned instead (so

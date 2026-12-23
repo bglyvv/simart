@@ -4,6 +4,8 @@
  * them); everything else needs the admin bearer token. See "Books" in
  * backend/README.md.
  */
+import { sessionFetch } from './adminSession';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export type BookScene = 'meadow' | 'forest' | 'space' | 'sea' | 'sunny';
@@ -66,7 +68,7 @@ async function request<T>(method: string, path: string, token?: string, body?: u
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  const response = await fetch(url(path), { method, headers, body: payload, signal });
+  const response = await sessionFetch(url(path), { method, headers, body: payload, signal });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `${method} ${path} failed: ${response.status} ${response.statusText}`);

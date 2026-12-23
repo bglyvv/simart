@@ -13,6 +13,7 @@ import ErrorState from '../components/ui/ErrorState';
 import IconTile from '../components/ui/IconTile';
 import { Icon } from '../lib/icons';
 import { useAdminStore } from '../store/useAdminStore';
+import { useAdminSessionCheck } from '../lib/useAdminSessionCheck';
 import Modal from '../components/ui/Modal';
 import Textarea from '../components/ui/Textarea';
 import HabitQuestionsEditor from '../components/habits/HabitQuestionsEditor';
@@ -130,6 +131,7 @@ function PartsFields({
 const ICON_OPTIONS = ['water', 'brain', 'handshake', 'check-circle', 'timer', 'star', 'trophy', 'puzzle'];
 
 export default function AdminHabitsPage() {
+  useAdminSessionCheck();
   const openMenu = useOpenMobileMenu();
 
   const [categories, setCategories] = useState<HabitCategory[] | null>(null);

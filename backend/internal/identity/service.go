@@ -42,6 +42,11 @@ type Service struct {
 	// Forgot-password requests, every kind: per client IP and per email.
 	forgotLimitIP    *ratelimit.Limiter
 	forgotLimitEmail *ratelimit.Limiter
+	// Wrong current passwords at an admin's own password change, per admin.
+	adminPasswordLimit *ratelimit.Limiter
+	// Failed admin logins, per client IP and per email.
+	adminLoginLimitIP    *ratelimit.Limiter
+	adminLoginLimitEmail *ratelimit.Limiter
 }
 
 // New builds the service.
@@ -59,6 +64,10 @@ func New(pool *pgxpool.Pool, tokens *auth.Tokens, cfg Config) *Service {
 		partnerSignupLimit: ratelimit.New(10, time.Hour),
 		forgotLimitIP:      ratelimit.New(20, time.Hour),
 		forgotLimitEmail:   ratelimit.New(5, time.Hour),
+		adminPasswordLimit: ratelimit.New(adminPasswordTries, adminPasswordWindow),
+
+		adminLoginLimitIP:    ratelimit.New(10, 15*time.Minute),
+		adminLoginLimitEmail: ratelimit.New(30, 15*time.Minute),
 	}
 }
 
@@ -114,6 +123,15 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("GET /api/admin/partners", need(s.adminPartners))
 	mux.HandleFunc("POST /api/admin/partners/{partnerId}/approve", need(s.adminApprovePartner))
 	mux.HandleFunc("POST /api/admin/partners/{partnerId}/reject", need(s.adminRejectPartner))
+
+	// admin accounts, managed by admins (no signup)
+	mux.HandleFunc("GET /api/admin/admins", need(s.adminAdmins))
+	mux.HandleFunc("POST /api/admin/admins", need(s.adminCreateAdmin))
+	mux.HandleFunc("PATCH /api/admin/admins/{adminId}", need(s.adminRenameAdmin))
+	mux.HandleFunc("POST /api/admin/admins/{adminId}/deactivate", need(s.adminDeactivateAdmin))
+	mux.HandleFunc("POST /api/admin/admins/{adminId}/reactivate", need(s.adminReactivateAdmin))
+	mux.HandleFunc("POST /api/admin/admins/{adminId}/reset-password", need(s.adminResetAdminPassword))
+	mux.HandleFunc("POST /api/admin/me/password", need(s.adminChangeOwnPassword))
 
 	// admin account directory
 	mux.HandleFunc("GET /api/admin/families", need(s.adminFamilies))

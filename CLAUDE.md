@@ -4088,15 +4088,34 @@ deploys there, then goes to production).
 - **How deploys work now:** a push to `main` deploys production (Netlify
   `simart-prod` and Render `simart-prod`); a push to `test` deploys the test
   site (Netlify `simart-test` and Render `simart-test`). Manual
-  `netlify deploy` is no longer used. "Commit and push" to `main` goes live;
-  work meant for checking first goes to `test`, then is merged into `main`.
+  `netlify deploy` is no longer used.
+- **Decided by the user (2026-12-22): work happens on `test`.** The local
+  checkout stays on the `test` branch, and "commit and push" means push to
+  `test` only. `main` stays as it is (simart.az shows the maintenance page)
+  until the user explicitly asks to release to production; only then merge
+  `test` into `main`.
 - **Verified:** `simart.az` served by Netlify with a valid certificate,
   `www` redirects to it, CORS allows all four origins, the new site reads the
   backend (books 200), and a reset email from `simart.az` linked to
   `https://simart.az` (the user checked it). `test.simart.az` waited on DNS
   for its certificate at the time of writing.
-- **Netlify badge:** the free plan shows «Powered by Netlify»; removing it
-  needs the Personal plan ($9/month) or higher. Not hidden in code.
+- **Netlify badge:** the user moved the team to the Personal plan on
+  2026-12-22, and «Powered by Netlify» was turned off on both projects
+  (General → Powered by Netlify badge). Checked: neither site shows it.
+- **Login in front of the test site (2026-12-22):** Cloudflare Zero Trust
+  (free plan, team `green-rice-76c8`) puts an Access login in front of
+  `test.simart.az`.
+  - The `test` DNS record is now «Proxied». Cloudflare's SSL mode is «Full»,
+    so there is no redirect loop with Netlify.
+  - The Access app «test» uses the One-time PIN login: Cloudflare emails a
+    code. The page also shows a «Cloudflare» account button, which only lets
+    in the same allowed people.
+  - The reusable policy «Test site testers» allows only the listed emails.
+    Add testers there (Zero Trust → Access controls → Policies).
+  - `simart-test.netlify.app` redirects (301) to `test.simart.az`, through a
+    host rule in `frontend/public/_redirects`, so it gets the login too.
+    `test-api.simart.az` is not behind the login.
+  - Checked by the user: an email-code login opened the test site.
 - **Old site:** `simarttest.netlify.app` (old Netlify account) still runs the
   last manual deploy; retire it when nothing points there anymore.
 
@@ -4174,6 +4193,9 @@ Donation campaigns and the six demo partners are not seeded.
     token from one doesn't work on the other. The YouTube and Resend keys are
     the same on both. The user entered every secret.
   - The free plan allows 2 custom domains in the workspace; both are used.
+  - Both services are in the Render project «Simart»: `simart-prod` in its
+    «Production» environment, `simart-test` in «Test». The grouping is for the
+    dashboard only and changes nothing about the services.
 - **Cloudflare (DNS only):** `api` CNAME `simart-prod.onrender.com`,
   `test-api` CNAME `simart-test.onrender.com`. Render issued both
   certificates.
@@ -4199,6 +4221,124 @@ Donation campaigns and the six demo partners are not seeded.
   old backend and site answer 404 and the old database refuses connections.
   Production data from before the split survives only in the test database
   (`simart-test`, copied 2026-12-22).
+
+## New login pictures and maintenance banner (2026-12-22)
+
+User's request: replace the exam, child, family, partner and teacher login
+pictures and the maintenance banner with the user's new artwork.
+- **Login art:** all five files in `src/assets/auth/` are now 1024×1536
+  (same filenames), and every spec in `AuthLayout.tsx` uses ratio 1024/1536:
+  - exam headTop 0.402 (sky `#633a76`);
+  - partner and teacher 0.336 (`#6c407e`, `#663d73`);
+  - child and family share `READING_ART` (headTop 0.262, sky `#704386`, the
+    midpoint of their two top edges).
+- **Switch reveal:** `authArtReveal.ts` grows the family picture from the new
+  child picture's book glow at (570, 790). On the family picture that point is
+  the little boy's face.
+- **Encoding:** there is no WebP encoder on the Mac (no cwebp, ffmpeg or PIL;
+  `sips` can't write WebP), so the pictures were encoded in the browser with
+  canvas `toBlob('image/webp')`.
+- **Maintenance:** `src/assets/maintenance/banner.webp` was replaced (still
+  1672×941), and a seamless `texture.webp` tile, cut from the banner's empty
+  left part, is now the page background. The new banner's lighter textured
+  purple left a flat band with a plain fill. The theme-color is `#5f346f`.
+- **Verified** by `simart-test`:
+  - every login page at 1440×900, 1280×640, 1024×640, 1024×1440 and 375×812:
+    the right picture, head gaps of at least 27px, no seam, no sideways
+    scroll, the form not covered;
+  - the switch frame by frame at 120 fps: the box never moves, the mask grows
+    from the book, the canvas is empty at rest, and reduced motion is instant;
+  - the maintenance build at 7 sizes: no text on faces or the castle (about
+    30px to the builder's sleeve at 1024×768), no seam, no visible tile
+    repeat;
+  - the normal build has no maintenance assets.
+- **Known:**
+  - on phones the maintenance banner cuts off the hard-hat boy's shoulder and
+    the lamp (faces stay visible);
+  - tall, narrow screens still show a lot of plain sky above the login art.
+- **Not checked:** real phones, Safari and Firefox.
+
+## Shared email inbox for email.simart.az (2026-12-23)
+
+User's request: "create custom email system like email.simart.az that we can
+send and receive email from that page", with our own UI. **Decided by the
+user:** one shared inbox, `info@simart.az`, and only an admin login opens it.
+The mailbox stays on Hetzner; we run no mail server.
+
+- **Backend:** a ninth Go service, `mail` (`internal/mail`, `cmd/mail`, port
+  8090, inside `cmd/all`), gateway prefix `/api/mail`. It reads over IMAP and
+  sends over SMTP; only signatures use the database (see below). Contract: "Mail (shared
+  inbox)" in `backend/README.md`.
+  - **Env:** `MAIL_USERNAME`, `MAIL_PASSWORD` (the user put them in the local
+    `.env`). Hetzner's servers are the defaults. Without them, mail answers
+    503 `not_configured` and the rest of the backend runs normally.
+  - **The local `.env` holds the real mailbox.** For tests, run `cmd/devmail`
+    (a fake IMAP/SMTP server) and override every `MAIL_*` value.
+- **Page:** `frontend/src/mail/`, `lib/mailService.ts`, `data/mail.json`. The
+  same Vite project, built with `VITE_APP=mail` (wins over
+  `VITE_MAINTENANCE`); neither bundle contains the other's code. Local:
+  `npm run dev:mail` (port 5174), with `http://localhost:5174` in
+  `CORS_ALLOWED_ORIGINS`.
+  - Folders, search, unread filter, bulk actions, reply/forward, attachments
+    (20 MB), draft autosave, new mail checked every 60 s while visible.
+  - HTML mail is sanitised on the server and shown in a sandbox without
+    scripts; remote images load only after «Şəkilləri göstər».
+- **Unconfirmed sends:** code `maybe_sent` means the letter may have gone out.
+  The page warns and asks before resending. The letter isn't in
+  «Göndərilənlər» then, and the warning is lost on a page reload.
+- **Verified** by `simart-test` in two rounds against the fake mail server:
+  access for every account type, hostile HTML, sending, drafts, failures,
+  1440/1024/375, and all three builds. On the real mailbox only the IMAP and
+  SMTP logins, folder names and MOVE support were checked.
+- **Not verified:** real delivery, a real admin login on the page, Safari,
+  Firefox and real phones.
+- **To go live:** a Netlify project with `VITE_APP=mail` and
+  `VITE_API_BASE_URL`, the `email` CNAME, `https://email.simart.az` in the
+  backend's CORS, `MAIL_USERNAME`/`MAIL_PASSWORD` on Render, and Render
+  Starter: the free plan blocks the SMTP ports, so sending fails there.
+- **Not built:** a record of which admin sent a letter, contacts,
+  notifications.
+
+## Email signatures and admin accounts (2026-12-23)
+
+User's requests: "add an option to create signature for each admin. And also
+one shared signature", then "add a way to add admin accounts".
+
+- **Signatures (`mail` service, migration `mail/0001_signatures.sql`):** a
+  personal one per admin id and one shared by everyone. Plain text, at most
+  2,000 characters and 20 lines. Each admin picks a default (personal, shared
+  or none) and whether replies get it. Only the `/api/mail/signatures*`
+  endpoints query the database; without it they give 503 and mail works on.
+  - The page puts the signature into the letter's text. «İmza» in the letter
+    switches it, and never changes a signature the user edited.
+  - Two admins editing the shared one at once: the last save wins.
+- **Admin accounts (identity, migration `0009_admin_token_version.sql`):**
+  `/admin/admins` («Adminlər»): add, rename, reset password, deactivate,
+  reactivate, change own password. Every admin has full access, the inbox
+  included. No admin signup. You can't deactivate yourself or the last admin.
+  - **Access ends at once:** admin tokens carry `adminVersion`, and the
+    revocations are held in memory (`platform/auth/revoke.go`), loaded at
+    start. This works in `cmd/all` only; a separately run service never sees
+    them.
+  - **Admin login limit:** 10 failed attempts per IP and 30 per email in 15
+    minutes, then 429. Someone who knows an admin's email can therefore lock
+    that login for a while.
+- **Ended sessions:** admin API calls go through `lib/adminSession.ts`
+  (`sessionFetch`): a 401 on an admin token goes to `/admin/login` with one
+  toast, after one retry if another tab saved a newer token. The webmail has
+  its own version (`mail/session.ts`), and an unfinished letter comes back only
+  for the admin who wrote it.
+- **Contracts:** "Mail (shared inbox)" and "Admin accounts (identity)" in
+  `backend/README.md`.
+- **Verified** by `simart-test` in two rounds on a throwaway local Postgres and
+  the fake mail server, with real admin logins, two real tabs, and an upgrade
+  from the previous schema.
+- **Not verified:** Render's real `X-Forwarded-For`, Safari, Firefox and real
+  phones.
+- **Known:** response time still shows whether an admin email exists; a
+  restored letter can show an old "session ended" message until the next send;
+  `fetchContactMessages` and `markContactMessageRead` in `contactService.ts` are
+  unused.
 
 ## Deployed 2026-12-21
 

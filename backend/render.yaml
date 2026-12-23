@@ -53,3 +53,9 @@ services:
         sync: false
       - key: FRONTEND_BASE_URL
         sync: false
+      # Shared inbox (optional; without these /api/mail answers 503). Free
+      # services can't open ports 25, 465 and 587, so sending needs a paid plan.
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false

@@ -308,18 +308,14 @@ func scanAccount(row pgx.Row) (*account, error) {
 	return &a, err
 }
 
-func (s *store) adminByEmail(ctx context.Context, email string) (*account, error) {
-	return scanAccount(s.pool.QueryRow(ctx,
-		`SELECT id, full_name, email, password_hash FROM admins WHERE email = $1 AND NOT is_deleted LIMIT 1`, email))
-}
-
 // seedAdmin inserts the admin account only when no admin has that email yet —
-// never overwrites one (a password changed by hand sticks).
+// never overwrites one (a changed password sticks), and never brings back a
+// deactivated one.
 func (s *store) seedAdmin(ctx context.Context, fullName, email, passwordHash string) (bool, error) {
 	tag, err := s.pool.Exec(ctx,
 		`INSERT INTO admins (id, full_name, email, password_hash, created_at, is_deleted)
 		 SELECT $1, $2, $3, $4, $5, false
-		 WHERE NOT EXISTS (SELECT 1 FROM admins WHERE email = $3)`,
+		 WHERE NOT EXISTS (SELECT 1 FROM admins WHERE lower(email) = $3)`,
 		uuid.New(), fullName, email, passwordHash, now())
 	return tag.RowsAffected() > 0, err
 }

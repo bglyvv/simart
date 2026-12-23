@@ -10,6 +10,9 @@
  * have no public signup; see Program.cs's startup-seeding comment on the
  * backend for why.
  */
+import { ADMIN_SESSION_ENDED, sessionFetch, sessionFetchOrOffline } from './adminSession';
+import type { ContactMessage } from './contactService';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export interface AdminLoginInput {
@@ -25,6 +28,7 @@ export interface AdminAccount {
   token: string;
 }
 
+/** Throws a TypeError when the server can't be reached, else AdminApiError. */
 export async function loginAdmin(input: AdminLoginInput): Promise<AdminAccount> {
   if (!API_BASE_URL) {
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
@@ -36,8 +40,13 @@ export async function loginAdmin(input: AdminLoginInput): Promise<AdminAccount> 
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    const problem = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(problem?.error ?? `POST /api/admin/login failed: ${response.status} ${response.statusText}`);
+    // Both login pages know wrong credentials by this English text; every
+    // other failure carries Azerbaijani text that can be shown as is.
+    if (response.status === 401) throw new AdminApiError('Incorrect email or password.', 401);
+    throw new AdminApiError(
+      response.status === 429 ? ADMIN_ERROR_BY_STATUS[429] : 'Daxil olmaq mümkün olmadı. Bir az sonra yenidən cəhd edin.',
+      response.status,
+    );
   }
 
   return (await response.json()) as AdminAccount;
@@ -74,7 +83,7 @@ async function requestJson<TResult>(path: string, init?: RequestInit): Promise<T
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetch(new URL(path, API_BASE_URL), init);
+  const response = await sessionFetch(new URL(path, API_BASE_URL), init);
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `${init?.method ?? 'GET'} ${path} failed: ${response.status} ${response.statusText}`);
@@ -88,7 +97,7 @@ async function requestVoid(path: string, init?: RequestInit): Promise<void> {
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetch(new URL(path, API_BASE_URL), init);
+  const response = await sessionFetch(new URL(path, API_BASE_URL), init);
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `${init?.method ?? 'GET'} ${path} failed: ${response.status} ${response.statusText}`);
@@ -216,3 +225,102 @@ export function declineRewardProposal(proposalId: string, note: string | undefin
     body: JSON.stringify({ note }),
   });
 }
+
+/**
+ * Admin accounts (/admin/admins). Every admin is a full admin and only an
+ * admin can add another; see backend/README.md. A deactivated admin's tokens,
+ * and tokens from before a password change or reset, get 401 at once.
+ */
+export interface ManagedAdmin {
+  id: string;
+  fullName: string;
+  email: string;
+  active: boolean;
+  /** The admin this token belongs to. */
+  isSelf: boolean;
+  createdAt: string | null;
+}
+
+/** A failed admin-accounts call. The message is always our own Azerbaijani
+ *  text, chosen by `code` first and then by `status`. */
+export class AdminApiError extends Error {
+  status: number;
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'AdminApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const ADMIN_ERROR_BY_CODE: Record<string, string> = {
+  invalid: 'Məlumatlar düzgün deyil. Adı, e-poçtu və şifrəni yoxlayın.',
+  email_taken: 'Bu e-poçt ilə admin hesabı artıq var. «Deaktiv edilmiş» bölməsinə də baxın.',
+  cannot_deactivate_self: 'Öz hesabınızı deaktiv edə bilməzsiniz.',
+  last_admin: 'Bu, sonuncu aktiv admindir. Əvvəlcə başqa admin əlavə edin.',
+  use_change_password: 'Öz şifrəniz üçün «Şifrəni dəyiş» düyməsindən istifadə edin.',
+  wrong_password: 'Cari şifrə yanlışdır.',
+};
+
+const ADMIN_ERROR_BY_STATUS: Record<number, string> = {
+  400: ADMIN_ERROR_BY_CODE.invalid,
+  401: ADMIN_SESSION_ENDED,
+  403: 'Bu əməliyyata icazəniz yoxdur.',
+  404: 'Admin tapılmadı. Siyahı yeniləndi.',
+  429: 'Çox cəhd edildi. Bir az sonra yenidən yoxlayın.',
+};
+
+async function adminsRequest<T>(path: string, token: string, method = 'GET', body?: unknown): Promise<T> {
+  if (!API_BASE_URL) throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await sessionFetchOrOffline(new URL(path, API_BASE_URL), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const { status } = response;
+    const problem = (await response.json().catch(() => null)) as { code?: string } | null;
+    const code = problem?.code;
+    const message =
+      (code && ADMIN_ERROR_BY_CODE[code]) || ADMIN_ERROR_BY_STATUS[status] || 'Əməliyyat alınmadı. Bir az sonra yenidən cəhd edin.';
+    throw new AdminApiError(message, status, code);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+const adminPath = (id: string, action = '') => `/api/admin/admins/${encodeURIComponent(id)}${action}`;
+
+/** Every admin, deactivated ones included. */
+export const listAdmins = (token: string) =>
+  adminsRequest<{ admins: ManagedAdmin[] }>('/api/admin/admins', token).then((r) => r.admins);
+
+export const createAdmin = (input: { fullName: string; email: string; password: string }, token: string) =>
+  adminsRequest<ManagedAdmin>('/api/admin/admins', token, 'POST', input);
+
+export const renameAdmin = (id: string, fullName: string, token: string) =>
+  adminsRequest<ManagedAdmin>(adminPath(id), token, 'PATCH', { fullName });
+
+export const deactivateAdmin = (id: string, token: string) =>
+  adminsRequest<void>(adminPath(id, '/deactivate'), token, 'POST');
+
+export const reactivateAdmin = (id: string, token: string) =>
+  adminsRequest<void>(adminPath(id, '/reactivate'), token, 'POST');
+
+/** Another admin's password; your own goes through changeOwnAdminPassword. */
+export const resetAdminPassword = (id: string, password: string, token: string) =>
+  adminsRequest<void>(adminPath(id, '/reset-password'), token, 'POST', { password });
+
+/** The old token stops working at once: store the returned one. */
+export const changeOwnAdminPassword = (currentPassword: string, newPassword: string, token: string) =>
+  adminsRequest<{ token: string }>('/api/admin/me/password', token, 'POST', { currentPassword, newPassword });
+
+/** The «Mesajlar» list: messages from the public "Əlaqə" page, newest first. */
+export const listContactMessages = (token: string) =>
+  requestJson<ContactMessage[]>('/api/admin/contact-messages', { headers: { Authorization: `Bearer ${token}` } });
+
+export const markContactMessageAsRead = (id: string, token: string) =>
+  requestVoid(`/api/admin/contact-messages/${id}/read`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
