@@ -11,6 +11,7 @@ import LoadingState from '../ui/LoadingState';
 import { DUR, EASE_OUT } from '../ui/motion';
 import TimeBar from './TimeBar';
 import { BombIntro, DoublePointsBadge } from './DoublePoints';
+import { SITE_HOST, SITE_ORIGIN } from '../../lib/siteUrl';
 import { useOnline } from '../../lib/useOnline';
 import { bigCelebrate } from '../../lib/confetti';
 import { useCountdown } from '../../lib/useCountdown';
@@ -46,7 +47,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
     }
   }
 
-  const joinUrl = state ? `${window.location.origin}/quiz/${state.pin}` : '';
+  const joinUrl = state ? `${SITE_ORIGIN}/quiz/${state.pin}` : '';
   const btn = 'press-deep flex items-center gap-2 rounded-xl px-6 py-3 text-lg font-bold disabled:opacity-50';
 
   return (
@@ -104,7 +105,7 @@ export default function QuizHost({ sessionId, token, backPath }: { sessionId: st
               <p className="text-center text-body-sm text-text-500">
                 Kameranı QR koda tutun
                 <br />
-                və ya açın: <span className="font-semibold text-text-900">{window.location.host}/quiz</span>
+                və ya açın: <span className="font-semibold text-text-900">{SITE_HOST}/quiz</span>
               </p>
               <p className="font-mono text-5xl font-black tracking-[0.2em]">{state.pin}</p>
             </div>

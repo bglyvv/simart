@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, ListChecks, Pencil, HelpCircle, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
-import Topbar from '../components/Topbar';
+import Topbar from '../components/PageTopbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';

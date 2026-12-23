@@ -4292,10 +4292,9 @@ The mailbox stays on Hetzner; we run no mail server.
   SMTP logins, folder names and MOVE support were checked.
 - **Not verified:** real delivery, a real admin login on the page, Safari,
   Firefox and real phones.
-- **To go live:** a Netlify project with `VITE_APP=mail` and
-  `VITE_API_BASE_URL`, the `email` CNAME, `https://email.simart.az` in the
-  backend's CORS, `MAIL_USERNAME`/`MAIL_PASSWORD` on Render, and Render
-  Starter: the free plan blocks the SMTP ports, so sending fails there.
+- **Live since 2026-12-23 at `https://email.simart.az`**, production only; see
+  "Production staff sites" below. The user logged in there and saw the inbox.
+  Sending needs Render Starter: the free plan blocks the SMTP ports.
 - **Not built:** a record of which admin sent a letter, contacts,
   notifications.
 
@@ -4339,6 +4338,34 @@ one shared signature", then "add a way to add admin accounts".
   restored letter can show an old "session ended" message until the next send;
   `fetchContactMessages` and `markContactMessageRead` in `contactService.ts` are
   unused.
+
+## Production staff sites: email.simart.az and admin.simart.az (2026-12-23)
+
+The user decided the email system runs **in production only, with the
+production database**, and asked for `admin.simart.az` too, because simart.az
+still shows only the maintenance page.
+
+- **One Vite project, four builds** (`src/main.tsx`): `VITE_APP=mail`,
+  `VITE_APP=admin`, `VITE_MAINTENANCE=1`, or none (the real app). `VITE_APP`
+  wins over maintenance.
+- **Netlify projects**, both on branch `main`, base `frontend`, publish `dist`,
+  `NODE_VERSION=24`, `VITE_API_BASE_URL=https://api.simart.az`, production
+  public and previews private:
+  - `simart-email`: `VITE_APP=mail`, domain `email.simart.az`.
+  - `simart-admin`: `VITE_APP=admin`, `VITE_SITE_URL=https://simart.az`,
+    domain `admin.simart.az`.
+- **Cloudflare (DNS only):** `email` and `admin` CNAMEs to
+  `simart-email.netlify.app` and `simart-admin.netlify.app`. If Netlify's first
+  certificate attempt fails, press "Set up HTTPS" once the DNS resolves.
+- **Render `simart-prod`:** `CORS_ALLOWED_ORIGINS` includes both addresses, and
+  it alone has `MAIL_USERNAME`/`MAIL_PASSWORD`. Never add them to `simart-test`.
+- **Admin build** (`src/admin/`, routes shared through
+  `src/routes/adminRoutes.tsx`): only `/admin/*`; anything else goes to `/admin`.
+  Keep family, teacher, partner and public code out of its imports. Links to the
+  main site use `lib/siteUrl.ts`. Local: `npm run dev:admin` (port 5175).
+- **Until simart.az opens:** nobody can join a live quiz hosted there, and
+  teachers created there can't log in.
+- Every push to `main` now also deploys these two sites.
 
 ## Deployed 2026-12-21
 

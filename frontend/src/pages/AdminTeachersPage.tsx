@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, GraduationCap, KeyRound, Plus, RotateCcw, School, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
-import Topbar from '../components/Topbar';
+import Topbar from '../components/PageTopbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -14,6 +14,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import LoadingState from '../components/ui/LoadingState';
 import EmptyState from '../components/ui/EmptyState';
 import { formatDateTime } from '../lib/examService';
+import { SITE_HOST } from '../lib/siteUrl';
 import { useAdminStore } from '../store/useAdminStore';
 import {
   approveTeacher,
@@ -106,7 +107,7 @@ export default function AdminTeachersPage() {
     setCreating(true);
     try {
       const t = await createTeacher(form, token);
-      toast.success(`${t.fullName} üçün hesab yaradıldı. Giriş: /muellim/giris`);
+      toast.success(`${t.fullName} üçün hesab yaradıldı. Giriş: ${SITE_HOST}/muellim/giris`);
       setForm({ fullName: '', email: '', password: '' });
       loadCurrent();
     } catch (err) {

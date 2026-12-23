@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAppStore, useActiveChild, useFamilySession } from '../store/useAppStore';
-import { useAdminStore } from '../store/useAdminStore';
 import { usePartnerStore } from '../store/usePartnerStore';
 import { useTeacherStore } from '../store/useTeacherStore';
 import { fetchActiveFocusLock } from '../lib/focusService';
@@ -84,14 +83,6 @@ export function RequireNotFocusLocked({ children }: { children: ReactNode }) {
 
   const isLocked = !!child && child.focusLockUntil !== null && child.focusLockUntil > Date.now();
   if (isLocked) return <Navigate to="/focus-mode" replace />;
-  return <>{children}</>;
-}
-
-/** Gates the admin panel — a separate persona/store from the family side (see
- *  useAdminStore's doc comment: local-only demo auth, no backend admin login yet). */
-export function RequireAdminAuth({ children }: { children: ReactNode }) {
-  const authedAsAdmin = useAdminStore((s) => s.authedAsAdmin);
-  if (!authedAsAdmin) return <Navigate to="/admin/login" replace />;
   return <>{children}</>;
 }
 

@@ -1,64 +1,33 @@
 import type { ReactNode } from 'react';
-import { Menu, Bell } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useActivityStore } from '../store/useActivityStore';
 import { useActiveChild, useAppStore, useIsParentSession } from '../store/useAppStore';
 import { initialsOf } from './ui/initials';
 import GuideButton from './guide/GuideButton';
+import PageTopbar, { InitialsBadge, type PageTopbarProps } from './PageTopbar';
 
-export default function Topbar({
-  title,
-  subtitle,
-  actions,
-  onMenuClick,
-}: {
-  title: string;
-  subtitle: string;
-  actions?: ReactNode;
-  onMenuClick?: () => void;
-}) {
+export default function Topbar({ actions, ...rest }: PageTopbarProps) {
   return (
-    <header data-guide-topbar className="th-topbar sticky top-0 z-20 flex min-h-[76px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/90 px-4 py-3 backdrop-blur sm:px-8">
-      <div className="flex min-w-0 items-center gap-3">
-        {onMenuClick && (
-          <button
-            onClick={onMenuClick}
-            aria-label="Menyunu aç"
-            type="button"
-            className="press focus-ring flex size-11 shrink-0 items-center justify-center rounded-xl border border-border text-text-700 hover:bg-surface-alt md:hidden"
-          >
-            <Menu size={19} />
-          </button>
-        )}
-        <div className="min-w-0">
-          <h1 className="th-topbar-title truncate font-display text-h3 font-semibold text-text-900">{title}</h1>
-          <p className="truncate text-body-sm text-text-500">{subtitle}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-        <GuideButton />
-        {actions}
-      </div>
-    </header>
+    <PageTopbar
+      {...rest}
+      actions={
+        <>
+          <GuideButton />
+          {actions}
+        </>
+      }
+    />
   );
 }
 
-/** The round initials badge in the Topbar. Pass `initials` for a fixed
- *  value (the admin's "AD"); otherwise it shows the real person: the parent
- *  in a parent session, else the active child. Never sample initials. */
+/** The round initials badge in the Topbar: the parent in a parent session,
+ *  else the active child. Never sample initials. */
 export function AvatarButton({ initials }: { initials?: string }) {
   const isParent = useIsParentSession();
   const parentName = useAppStore((s) => s.parent?.name);
   const childName = useActiveChild()?.name;
-  const shown = (initials ?? initialsOf(isParent ? parentName : (childName ?? parentName))).toLocaleUpperCase('az');
-  return (
-    <div
-      aria-hidden={!shown}
-      className="flex size-11 items-center justify-center rounded-full bg-primary font-display text-body-sm font-bold text-white"
-    >
-      {shown}
-    </div>
-  );
+  return <InitialsBadge initials={initials ?? initialsOf(isParent ? parentName : (childName ?? parentName))} />;
 }
 
 /** A round icon button for the Topbar. Icon-only, so give it `label`

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Mail, Phone, Store, X } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminShell, { useOpenMobileMenu } from '../components/AdminShell';
-import Topbar from '../components/Topbar';
+import Topbar from '../components/PageTopbar';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Tabs from '../components/ui/Tabs';
@@ -13,7 +13,7 @@ import EmptyState from '../components/ui/EmptyState';
 import { formatDateTime } from '../lib/examService';
 import { useAdminStore } from '../store/useAdminStore';
 import { approvePartner, listPartners, rejectPartner, type AdminPartner, type PartnerStatus } from '../lib/partnerService';
-import data from '../data/partnerAuth.json';
+import { businessTypes } from '../data/partnerAuth.json';
 
 const STATUS_BADGE: Record<PartnerStatus, { label: string; tone: 'amber' | 'green' | 'red' }> = {
   pending: { label: 'Təsdiq gözləyir', tone: 'amber' },
@@ -27,7 +27,7 @@ const EMPTY_TEXT: Record<PartnerStatus, string> = {
   rejected: 'Rədd edilmiş müraciət yoxdur.',
 };
 
-const TYPE_LABEL: Record<string, string> = Object.fromEntries(data.businessTypes.map((t) => [t.value, t.label]));
+const TYPE_LABEL: Record<string, string> = Object.fromEntries(businessTypes.map((t) => [t.value, t.label]));
 
 /** /admin/partners — businesses sign up on /partners/qeydiyyat and wait here
  *  for approval («Gözləyənlər», first). The admin approves or rejects them;
