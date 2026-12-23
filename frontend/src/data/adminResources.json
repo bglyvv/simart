@@ -1,0 +1,39 @@
+{
+  "services": {
+    "identity": "Hesablar və giriş",
+    "site": "Sayt, kitablar və əlaqə",
+    "family": "Vərdişlər, oyunlar və mükafatlar",
+    "content": "Videolar",
+    "partners": "Partnyorlar",
+    "exam": "İmtahan və viktorinalar",
+    "chat": "Müəllim mesajları",
+    "lesson": "Canlı dərslər",
+    "mail": "E-poçt qutusu"
+  },
+  "regions": {
+    "frankfurt": "Frankfurt, Almaniya",
+    "oregon": "Oreqon, ABŞ",
+    "ohio": "Ohayo, ABŞ",
+    "virginia": "Virciniya, ABŞ",
+    "singapore": "Sinqapur"
+  },
+  "plans": {
+    "free": "Pulsuz (Free)",
+    "starter": "Starter",
+    "standard": "Standard",
+    "pro": "Pro"
+  },
+  "deployStatuses": {
+    "created": { "label": "Yaradılıb", "tone": "purple" },
+    "queued": { "label": "Növbədədir", "tone": "purple" },
+    "build_in_progress": { "label": "Hazırlanır", "tone": "amber" },
+    "pre_deploy_in_progress": { "label": "Yayıma hazırlanır", "tone": "amber" },
+    "update_in_progress": { "label": "Yayımlanır", "tone": "amber" },
+    "live": { "label": "Yayımdadır", "tone": "green" },
+    "deactivated": { "label": "Əvvəlki versiya", "tone": "purple" },
+    "build_failed": { "label": "Hazırlanma alınmadı", "tone": "red" },
+    "pre_deploy_failed": { "label": "Yayıma hazırlıq alınmadı", "tone": "red" },
+    "update_failed": { "label": "Yayım alınmadı", "tone": "red" },
+    "canceled": { "label": "Ləğv edilib", "tone": "purple" }
+  }
+}

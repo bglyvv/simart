@@ -4269,11 +4269,12 @@ The mailbox stays on Hetzner; we run no mail server.
   8090, inside `cmd/all`), gateway prefix `/api/mail`. It reads over IMAP and
   sends over SMTP; only signatures use the database (see below). Contract: "Mail (shared
   inbox)" in `backend/README.md`.
-  - **Env:** `MAIL_USERNAME`, `MAIL_PASSWORD` (the user put them in the local
-    `.env`). Hetzner's servers are the defaults. Without them, mail answers
-    503 `not_configured` and the rest of the backend runs normally.
-  - **The local `.env` holds the real mailbox.** For tests, run `cmd/devmail`
-    (a fake IMAP/SMTP server) and override every `MAIL_*` value.
+  - **Env:** `MAIL_USERNAME`, `MAIL_PASSWORD`, set only on Render `simart-prod`.
+    Hetzner's servers are the defaults. Without them, mail answers 503
+    `not_configured` and the rest of the backend runs normally.
+  - **The local `.env` has no mailbox login** (removed 2026-12-23 at the user's
+    request; don't put it back). For tests, run `cmd/devmail` (a fake IMAP/SMTP
+    server) and set every `MAIL_*` value to it.
 - **Page:** `frontend/src/mail/`, `lib/mailService.ts`, `data/mail.json`. The
   same Vite project, built with `VITE_APP=mail` (wins over
   `VITE_MAINTENANCE`); neither bundle contains the other's code. Local:
@@ -4373,6 +4374,34 @@ still shows only the maintenance page.
 - **Until simart.az opens:** nobody can join a live quiz hosted there, and
   teachers created there can't log in.
 - Every push to `main` now also deploys these two sites.
+
+## Admin resources page «Resurslar» (2026-12-23)
+
+User's request: a page where an admin can check resources, then "also add
+render as well there". `/admin/resources`, read-only, any admin. Contract:
+"Admin resources page" in `backend/README.md`; code in `internal/resources`
+(runs only in `cmd/all`) and `frontend/src/components/resources/`.
+
+- **Three separate endpoints on purpose:**
+  - `/api/admin/resources`: memory, CPU, uptime, the nine services, live
+    quizzes and lessons. Polled every 10 s while the tab is visible, so it must
+    never query the database (Neon has to be able to sleep).
+  - `.../database`: size, connections, the 10 biggest tables. Only on open and
+    on «Yenilə», never on a timer.
+  - `.../render?range=1h|24h|7d`: plan, last 5 deploys, and memory, CPU,
+    traffic and request charts from Render's API. Cached 60 s (failures 10 s).
+- **`RENDER_API_KEY`:** a read-only key for the one workspace, created by the
+  user and set only on Render `simart-prod`. Without it that section shows
+  setup instructions. Render's API has no billing or cost endpoint that we found.
+- **Unknown values are null** and shown as «məlum deyil», never 0. Memory and
+  CPU are always null on a Mac.
+- **Logs:** successful `/healthz` and `/api/admin/resources` requests are no
+  longer logged; failures are.
+- **Known limit:** while a table is exclusively locked (a migration, `VACUUM
+  FULL`), the database section can answer 503 after 10 s; it recovers by itself.
+- **To check on production:** the container memory and CPU figures, and the
+  units Render's API really sends (`render.go` reads kB/MB/GB as decimal and
+  KiB/MiB/GiB as binary).
 
 ## Deployed 2026-12-21
 

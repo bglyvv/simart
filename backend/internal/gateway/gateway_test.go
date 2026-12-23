@@ -225,3 +225,31 @@ func TestWarmUpPingsServices(t *testing.T) {
 		}
 	}
 }
+
+func TestResourcesRoutes(t *testing.T) {
+	ups := map[string]string{Resources: "http://resources.test"}
+	for _, rt := range DefaultRoutes {
+		ups[rt.Upstream] = "http://service.test"
+	}
+	g, err := New(Config{Upstreams: ups, Routes: append(append([]Route(nil), DefaultRoutes...), ResourcesRoutes...)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{
+		"/api/admin/resources":            Resources,
+		"/api/admin/resources/database":   Resources,
+		"/api/admin/resources/render":     Resources,
+		"/api/admin/resources/":           "", // exact routes only
+		"/api/admin/resources/other":      "",
+		"/api/admin/resources/database/x": "",
+		"/api/admin/resourcesx":           "",
+	} {
+		if got := g.Match(path); got != want {
+			t.Errorf("Match(%q) = %q, want %q", path, got, want)
+		}
+	}
+	// A split deployment has no such upstream.
+	if got := newTestGateway(t, false).Match("/api/admin/resources"); got != "" {
+		t.Errorf("without the upstream: %q", got)
+	}
+}

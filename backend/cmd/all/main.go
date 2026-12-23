@@ -1,8 +1,9 @@
-// Command all runs the whole backend in one process: the nine services on
-// private loopback ports and the gateway in front of them on PORT. The code is
-// the same as the separate deployments (cmd/identity, cmd/site, ...); only the
-// packaging differs. This is how the backend runs on Render's free plan, where
-// one service can't wake another that has gone to sleep.
+// Command all runs the whole backend in one process: the nine services (and the
+// admin resources page's backend) on private loopback ports and the gateway in
+// front of them on PORT. The code is the same as the separate deployments
+// (cmd/identity, cmd/site, ...); only the packaging differs. This is how the
+// backend runs on Render's free plan, where one service can't wake another
+// that has gone to sleep.
 package main
 
 import (
@@ -18,6 +19,7 @@ import (
 	"simart/internal/gateway"
 	"simart/internal/platform/config"
 	"simart/internal/platform/httpx"
+	"simart/internal/resources"
 )
 
 func main() {
@@ -49,6 +51,8 @@ func run() error {
 		}
 		d.InternalToken = hex.EncodeToString(b)
 	}
+
+	d.Live = &resources.Live{}
 
 	identityH, err := app.Identity(ctx, d)
 	if err != nil {
@@ -102,15 +106,36 @@ func run() error {
 
 	var listeners []httpx.Listener
 	upstreams := map[string]string{}
-	for _, s := range services {
+	listen := func(name string, h http.Handler) error {
 		// Port 0: the OS picks a free loopback port, so nothing here can clash
 		// with PORT or a reserved range.
 		ln, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			return err
 		}
-		listeners = append(listeners, httpx.Listener{Name: s.name, Listener: ln, Handler: s.handler})
-		upstreams[s.name] = "http://" + ln.Addr().String()
+		listeners = append(listeners, httpx.Listener{Name: name, Listener: ln, Handler: h})
+		upstreams[name] = "http://" + ln.Addr().String()
+		return nil
+	}
+	var names []string
+	for _, s := range services {
+		if err := listen(s.name, s.handler); err != nil {
+			return err
+		}
+		names = append(names, s.name)
+	}
+	// The admin resources page describes this whole process, so it sits next
+	// to the services; it checks them the way /readyz does.
+	healthURLs := map[string]string{}
+	for _, name := range names {
+		healthURLs[name] = upstreams[name] + "/healthz"
+	}
+	resourcesH := app.Resources(d, names, func(ctx context.Context, name string) bool {
+		_, ok := gateway.Probe(ctx, healthURLs[name])
+		return ok
+	})
+	if err := listen(gateway.Resources, resourcesH); err != nil {
+		return err
 	}
 
 	gwHandler, _, err := app.Gateway(upstreams, d.InternalToken)

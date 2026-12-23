@@ -62,6 +62,10 @@ func New(pool *pgxpool.Pool, tokens *auth.Tokens) *Service {
 	return s
 }
 
+// LiveCounts is how many live quizzes are running and their players (for the
+// admin resources page). Memory only.
+func (s *Service) LiveCounts() (quizzes, players int) { return s.hub.counts() }
+
 // Routes registers every endpoint this service owns. Paths are chosen so no
 // two patterns overlap (Go's mux panics on ambiguous patterns): authoring
 // lives under /api/exams/{examId}, everything addressed by another id gets its

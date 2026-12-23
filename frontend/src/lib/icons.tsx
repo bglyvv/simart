@@ -50,6 +50,7 @@ import {
   MessagesSquare,
   Presentation,
   ShieldCheck,
+  Server,
 } from 'lucide-react';
 
 /** Central registry mapping a semantic slug (stored in the mock-data JSON) to a
@@ -127,6 +128,9 @@ export const ICONS: Record<string, LucideIcon> = {
 
   // admin accounts
   shield: ShieldCheck,
+
+  // admin resources
+  server: Server,
 };
 
 /** Renders the icon registered under `name`, falling back to a help-circle

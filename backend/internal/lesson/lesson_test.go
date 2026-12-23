@@ -246,3 +246,26 @@ func TestCleanTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestLiveCounts(t *testing.T) {
+	c := &clock{t: time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)}
+	h := newHub(c.now, nil)
+	check := func(lessons, students int) {
+		t.Helper()
+		if l, s := h.counts(); l != lessons || s != students {
+			t.Fatalf("counts = %d lessons, %d students; want %d, %d", l, s, lessons, students)
+		}
+	}
+	check(0, 0)
+	r := h.open(uuid.New(), uuid.New())
+	h.seenChild(r, uuid.New(), "Aysel", "")
+	stays := uuid.New()
+	h.seenChild(r, stays, "Murad", "")
+	check(1, 2)
+	c.add(presenceWindow + time.Second)
+	h.seenChild(r, stays, "Murad", "")
+	h.sweep()
+	check(1, 1) // the other one stopped polling
+	h.end(r.id)
+	check(0, 0)
+}

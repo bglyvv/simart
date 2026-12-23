@@ -35,7 +35,9 @@ const (
 	Chat     = "chat"
 	Lesson   = "lesson"
 	Mail     = "mail"
-	Legacy   = "legacy"
+	// Resources is cmd/all's own admin page backend, not a tenth service.
+	Resources = "resources"
+	Legacy    = "legacy"
 )
 
 // Route sends requests whose path equals Prefix, or starts with Prefix + "/"
@@ -104,6 +106,14 @@ var DefaultRoutes = []Route{
 
 	// Every .NET route is now served by a Go service; Legacy only catches
 	// anything unexpected while both backends run.
+}
+
+// ResourcesRoutes are added to DefaultRoutes only where there is a Resources
+// upstream (cmd/all): the numbers describe the one process everything runs in.
+var ResourcesRoutes = []Route{
+	{Prefix: "/api/admin/resources", Exact: true, Upstream: Resources},
+	{Prefix: "/api/admin/resources/database", Exact: true, Upstream: Resources},
+	{Prefix: "/api/admin/resources/render", Exact: true, Upstream: Resources},
 }
 
 // mailTransferTimeout is how long one mail request may take to upload or
@@ -254,6 +264,24 @@ func (g *Gateway) WarmUp() {
 	}
 }
 
+// Probe requests a health URL and reports "ok", "down" (no answer) or the 5xx
+// status it got.
+func Probe(ctx context.Context, url string) (status string, ok bool) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "down", false
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "down", false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 500 {
+		return resp.Status, false
+	}
+	return "ok", true
+}
+
 // ready reports each upstream's /healthz (Legacy only when configured).
 func (g *Gateway) ready(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
@@ -265,18 +293,9 @@ func (g *Gateway) ready(w http.ResponseWriter, r *http.Request) {
 		if name == Legacy {
 			path = "/api/books" // the .NET backend has no health endpoint; any cheap open GET will do
 		}
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u.JoinPath(path).String(), nil)
-		resp, err := http.DefaultClient.Do(req)
-		switch {
-		case err != nil:
-			status[name], ok = "down", false
-		case resp.StatusCode >= 500:
-			status[name], ok = resp.Status, false
-			resp.Body.Close()
-		default:
-			status[name] = "ok"
-			resp.Body.Close()
-		}
+		text, up := Probe(ctx, u.JoinPath(path).String())
+		status[name] = text
+		ok = ok && up
 	}
 	code := http.StatusOK
 	if !ok {

@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { useLayoutEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import LogoMark from './LogoMark';
 import MobileDrawer from './MobileDrawer';
@@ -17,16 +18,30 @@ const NAV_ITEMS = [
   { key: 'teachers', icon: 'teacher', label: 'Müəllimlər', path: '/admin/teachers' },
   { key: 'partners', icon: 'handshake', label: 'Partnyorlar', path: '/admin/partners' },
   { key: 'admins', icon: 'shield', label: 'Adminlər', path: '/admin/admins' },
+  { key: 'resources', icon: 'server', label: 'Resurslar', path: '/admin/resources' },
 ];
 
 // Same active treatment as the family Sidebar: white text and a clear icon
 // tile on the solid primary pill (navy on purple was about 2:1).
 const navItemBase =
-  'focus-ring flex items-center gap-3 rounded-sm px-3 py-2.5 text-body font-medium text-text-700 transition-colors';
+  'focus-ring flex items-center gap-3 rounded-sm px-3 py-2 text-body font-medium text-text-700 transition-colors';
 const navItemActive = 'bg-nav-active text-white font-semibold';
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const admin = useAdminStore((s) => s.admin);
+  const { pathname } = useLocation();
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // On a short screen, bring the active item into the menu's visible part.
+  // Not scrollIntoView: that could scroll the page as well.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const item = list?.querySelector('[aria-current="page"]');
+    if (!list || !item) return;
+    const [outer, inner] = [list.getBoundingClientRect(), item.getBoundingClientRect()];
+    if (inner.bottom > outer.bottom) list.scrollTop += inner.bottom - outer.bottom + 8;
+    else if (inner.top < outer.top) list.scrollTop -= outer.top - inner.top + 8;
+  }, [pathname]);
 
   return (
     <div className="flex h-full flex-col border-r border-border bg-surface px-5 py-6">
@@ -39,7 +54,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         İDARƏETMƏ
       </div>
 
-      <div className="scrollbar-thin -m-1 flex-1 overflow-y-auto p-1">
+      <div ref={listRef} className="scrollbar-thin -m-1 flex-1 overflow-y-auto p-1">
         <nav className="flex flex-col gap-1">
           {NAV_ITEMS.map((item) => (
             <NavLink
