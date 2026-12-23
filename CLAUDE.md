@@ -4281,7 +4281,12 @@ The mailbox stays on Hetzner; we run no mail server.
   `npm run dev:mail` (port 5174), with `http://localhost:5174` in
   `CORS_ALLOWED_ORIGINS`.
   - Folders, search, unread filter, bulk actions, reply/forward, attachments
-    (20 MB), draft autosave, new mail checked every 60 s while visible.
+    (20 MB), draft autosave.
+  - **New mail** (`useNewMailCheck.ts`, 2026-12-23, after the user had to press
+    refresh): while visible, folder counts every 10 s, and the list when they
+    change or every 60 s; everything at once on returning to the page. Nothing
+    while hidden. «Yeni məktub gəldi» shows when the reader is scrolled down, in
+    another folder or searching.
   - HTML mail is sanitised on the server and shown in a sandbox without
     scripts; remote images load only after «Şəkilləri göstər».
 - **Unconfirmed sends:** code `maybe_sent` means the letter may have gone out.
@@ -4296,7 +4301,7 @@ The mailbox stays on Hetzner; we run no mail server.
 - **Live since 2026-12-23 at `https://email.simart.az`**, production only; see
   "Production staff sites" below. The user logged in there and saw the inbox.
   `simart-prod` moved to Render's paid $7 plan the same day (the free plan
-  blocks the SMTP ports). A real sent letter hasn't been confirmed yet.
+  blocks the SMTP ports). The user confirmed that email works live.
 - **Not built:** a record of which admin sent a letter, contacts,
   notifications.
 

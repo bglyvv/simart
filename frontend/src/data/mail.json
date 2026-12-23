@@ -58,6 +58,7 @@
     "unstar": "Ulduzu götür",
     "found": "{n} nəticə",
     "newMail": "Yeni məktub gəldi. Oxunmamış: {n}",
+    "arrived": "Yeni məktub gəldi",
     "moreActive": "Yüklənir…"
   },
   "empty": {
