@@ -8,7 +8,8 @@
  * request open at a time while the component is mounted.
  */
 import { useEffect, useRef, useState } from 'react';
-import { fetchOrOffline, isOffline } from './net';
+import { sessionFetchOrOffline } from './adminSession';
+import { isOffline } from './net';
 import { waitOrOnline } from './useOnline';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -18,7 +19,7 @@ async function request<T>(path: string, init?: RequestInit & { token?: string; p
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (init?.token) headers.Authorization = `Bearer ${init.token}`;
   if (init?.playerToken) headers['X-Player-Token'] = init.playerToken;
-  const response = await fetchOrOffline(new URL(path, API_BASE_URL), { ...init, headers });
+  const response = await sessionFetchOrOffline(new URL(path, API_BASE_URL), { ...init, headers });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     const err = new Error(problem?.error ?? 'Əlaqə alınmadı.') as Error & { status?: number };

@@ -65,6 +65,9 @@ func (s *statusRecorder) Flush() {
 	}
 }
 
+// Unwrap lets http.ResponseController reach the connection (deadlines).
+func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
 // Logger writes one structured line per request.
 func Logger(service string) Middleware {
 	return func(next http.Handler) http.Handler {

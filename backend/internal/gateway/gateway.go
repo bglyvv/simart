@@ -34,6 +34,7 @@ const (
 	Exam     = "exam"
 	Chat     = "chat"
 	Lesson   = "lesson"
+	Mail     = "mail"
 	Legacy   = "legacy"
 )
 
@@ -51,6 +52,8 @@ var DefaultRoutes = []Route{
 	// identity — every account type, PINs, password reset, admin directory
 	{Prefix: "/api/identity", Upstream: Identity},
 	{Prefix: "/api/admin/login", Exact: true, Upstream: Identity},
+	{Prefix: "/api/admin/admins", Upstream: Identity},
+	{Prefix: "/api/admin/me/password", Exact: true, Upstream: Identity},
 	{Prefix: "/api/partners/login", Exact: true, Upstream: Identity},
 	{Prefix: "/api/partners/signup", Exact: true, Upstream: Identity},
 	{Prefix: "/api/admin/partners", Upstream: Identity},
@@ -96,9 +99,16 @@ var DefaultRoutes = []Route{
 	// lesson — live lessons: whiteboard and voice coordination, board pictures
 	{Prefix: "/api/lessons", Upstream: Lesson},
 
+	// mail — the admin's shared inbox (email.simart.az)
+	{Prefix: "/api/mail", Upstream: Mail},
+
 	// Every .NET route is now served by a Go service; Legacy only catches
 	// anything unexpected while both backends run.
 }
+
+// mailTransferTimeout is how long one mail request may take to upload or
+// download (the mail service allows the same).
+const mailTransferTimeout = 5 * time.Minute
 
 // Config configures the gateway.
 type Config struct {
@@ -197,6 +207,13 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if upstream == "" {
 		httpx.Error(w, http.StatusNotFound, "Not found.")
 		return
+	}
+	if upstream == Mail {
+		// Attachments of up to 20 MB on slow connections need more than the
+		// server's normal 60 seconds.
+		rc := http.NewResponseController(w)
+		_ = rc.SetReadDeadline(time.Now().Add(mailTransferTimeout))
+		_ = rc.SetWriteDeadline(time.Now().Add(mailTransferTimeout))
 	}
 	g.proxies[upstream].ServeHTTP(w, r)
 }

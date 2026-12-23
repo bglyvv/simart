@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { key: 'grading', icon: 'grading', label: 'Qiymətləndirmə', path: '/admin/grading' },
   { key: 'teachers', icon: 'teacher', label: 'Müəllimlər', path: '/admin/teachers' },
   { key: 'partners', icon: 'handshake', label: 'Partnyorlar', path: '/admin/partners' },
+  { key: 'admins', icon: 'shield', label: 'Adminlər', path: '/admin/admins' },
 ];
 
 // Same active treatment as the family Sidebar: white text and a clear icon

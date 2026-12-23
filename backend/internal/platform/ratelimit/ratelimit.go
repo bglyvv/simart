@@ -51,6 +51,15 @@ func (l *Limiter) Allow(key string) bool {
 	return true
 }
 
+// Refund takes back one Allow, for a request that turned out not to count.
+func (l *Limiter) Refund(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if w, ok := l.windows[key]; ok && w.count > 0 {
+		w.count--
+	}
+}
+
 func (l *Limiter) sweep(now time.Time) {
 	for k, w := range l.windows {
 		if now.Sub(w.start) >= l.Window {

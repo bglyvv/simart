@@ -1,3 +1,5 @@
+import { sessionFetch } from './adminSession';
+
 export type Audience = 'parent' | 'child';
 
 export interface PlaylistVideo {
@@ -49,7 +51,7 @@ export async function fetchPlaylists(audience?: Audience): Promise<Playlist[]> {
   const url = new URL('/api/content/playlists', API_BASE_URL);
   if (audience) url.searchParams.set('audience', audience);
 
-  const response = await fetch(url);
+  const response = await sessionFetch(url);
   if (!response.ok) {
     throw new Error(`GET ${url.pathname} failed: ${response.status} ${response.statusText}`);
   }
@@ -79,7 +81,7 @@ export async function discoverNewContent(token: string): Promise<DiscoveredVideo
   }
 
   const url = new URL('/api/content/sync', API_BASE_URL);
-  const response = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  const response = await sessionFetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `POST ${url.pathname} failed: ${response.status} ${response.statusText}`);
@@ -114,7 +116,7 @@ export async function assignVideo(input: AssignVideoInput, token: string): Promi
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetch(new URL('/api/content/videos', API_BASE_URL), {
+  const response = await sessionFetch(new URL('/api/content/videos', API_BASE_URL), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(input),
@@ -137,7 +139,7 @@ export async function deleteVideo(youtubeVideoId: string, token: string): Promis
   }
 
   const url = new URL(`/api/content/videos/${youtubeVideoId}`, API_BASE_URL);
-  const response = await fetch(url, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  const response = await sessionFetch(url, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `DELETE ${url.pathname} failed: ${response.status} ${response.statusText}`);
@@ -178,7 +180,7 @@ export async function createPlaylist(input: CreatePlaylistInput, token: string):
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetch(new URL('/api/content/playlists', API_BASE_URL), {
+  const response = await sessionFetch(new URL('/api/content/playlists', API_BASE_URL), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(input),
@@ -201,7 +203,7 @@ export async function deletePlaylist(youtubePlaylistId: string, token: string): 
   }
 
   const url = new URL(`/api/content/playlists/${youtubePlaylistId}`, API_BASE_URL);
-  const response = await fetch(url, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  const response = await sessionFetch(url, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `DELETE ${url.pathname} failed: ${response.status} ${response.statusText}`);
@@ -231,7 +233,7 @@ export async function fetchDeletedPlaylists(token: string): Promise<DeletedPlayl
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetch(new URL('/api/content/deleted-playlists', API_BASE_URL), {
+  const response = await sessionFetch(new URL('/api/content/deleted-playlists', API_BASE_URL), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
@@ -267,7 +269,7 @@ export async function fetchDeletedVideos(token: string): Promise<DeletedVideo[]>
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetch(new URL('/api/content/deleted-videos', API_BASE_URL), {
+  const response = await sessionFetch(new URL('/api/content/deleted-videos', API_BASE_URL), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
@@ -306,7 +308,7 @@ export async function restoreVideo(youtubeVideoId: string, token: string): Promi
   }
 
   const url = new URL(`/api/content/videos/${youtubeVideoId}/restore`, API_BASE_URL);
-  const response = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  const response = await sessionFetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `POST ${url.pathname} failed: ${response.status} ${response.statusText}`);
@@ -323,7 +325,7 @@ export async function restorePlaylist(youtubePlaylistId: string, token: string):
   }
 
   const url = new URL(`/api/content/playlists/${youtubePlaylistId}/restore`, API_BASE_URL);
-  const response = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  const response = await sessionFetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `POST ${url.pathname} failed: ${response.status} ${response.statusText}`);
@@ -349,7 +351,7 @@ export async function fetchPlaylistVideos(playlistId: string, token: string): Pr
   }
 
   const url = new URL(`/api/content/playlists/${playlistId}/videos`, API_BASE_URL);
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const response = await sessionFetch(url, { headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(problem?.error ?? `GET ${url.pathname} failed: ${response.status} ${response.statusText}`);
@@ -384,7 +386,7 @@ export async function moveVideo(youtubeVideoId: string, youtubePlaylistId: strin
   }
 
   const url = new URL(`/api/content/videos/${youtubeVideoId}/move`, API_BASE_URL);
-  const response = await fetch(url, {
+  const response = await sessionFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ youtubePlaylistId }),
@@ -411,7 +413,7 @@ export async function verifyYoutubePlaylist(youtubePlaylistId: string, token: st
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetch(new URL('/api/content/playlists/verify-youtube', API_BASE_URL), {
+  const response = await sessionFetch(new URL('/api/content/playlists/verify-youtube', API_BASE_URL), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ youtubePlaylistId }),
@@ -453,7 +455,7 @@ export async function importYoutubePlaylist(
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetch(new URL('/api/content/playlists/import-youtube', API_BASE_URL), {
+  const response = await sessionFetch(new URL('/api/content/playlists/import-youtube', API_BASE_URL), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(input),
@@ -479,7 +481,7 @@ export async function fetchWatchProgress(childId: string, token: string): Promis
   }
 
   const url = new URL(`/api/content/children/${childId}/watch-progress`, API_BASE_URL);
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const response = await sessionFetch(url, { headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) {
     throw new Error(`GET ${url.pathname} failed: ${response.status} ${response.statusText}`);
   }
@@ -504,7 +506,7 @@ export async function upsertWatchProgress(
   }
 
   const url = new URL(`/api/content/children/${childId}/watch-progress`, API_BASE_URL);
-  const response = await fetch(url, {
+  const response = await sessionFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ youtubeVideoId, watchedPct }),

@@ -6,7 +6,7 @@
  * Validation errors from this service are already Azerbaijani, so pages can
  * show `err.message` directly.
  */
-import { fetchOrOffline } from './net';
+import { sessionFetchOrOffline } from './adminSession';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -14,7 +14,7 @@ async function request<T>(path: string, init?: RequestInit & { token?: string })
   if (!API_BASE_URL) throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (init?.token) headers.Authorization = `Bearer ${init.token}`;
-  const response = await fetchOrOffline(new URL(path, API_BASE_URL), { ...init, headers });
+  const response = await sessionFetchOrOffline(new URL(path, API_BASE_URL), { ...init, headers });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     const message =

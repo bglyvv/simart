@@ -52,6 +52,7 @@ import AdminExamsPage from './pages/AdminExamsPage';
 import AdminGradingPage from './pages/AdminGradingPage';
 import AdminTeachersPage from './pages/AdminTeachersPage';
 import AdminPartnersPage from './pages/AdminPartnersPage';
+import AdminAdminsPage from './pages/AdminAdminsPage';
 import ExamsPage from './pages/ExamsPage';
 import MessagesPage from './pages/MessagesPage';
 import ParentMessagesPage from './pages/ParentMessagesPage';
@@ -133,6 +134,7 @@ export default function App() {
           <Route path="/admin/grading" element={<RequireAdminAuth><AdminGradingPage /></RequireAdminAuth>} />
           <Route path="/admin/teachers" element={<RequireAdminAuth><AdminTeachersPage /></RequireAdminAuth>} />
           <Route path="/admin/partners" element={<RequireAdminAuth><AdminPartnersPage /></RequireAdminAuth>} />
+          <Route path="/admin/admins" element={<RequireAdminAuth><AdminAdminsPage /></RequireAdminAuth>} />
           <Route path="/admin/quiz/:sessionId" element={<RequireAdminAuth><QuizHostPage role="admin" /></RequireAdminAuth>} />
 
           <Route path="/partners/login" element={<PartnerLoginPage />} />

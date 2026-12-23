@@ -15,7 +15,7 @@
  * which also includes that family's own custom tasks (`isCustom: true` on
  * the returned HabitTask).
  */
-import { fetchOrOffline } from './net';
+import { sessionFetchOrOffline } from './adminSession';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -209,7 +209,7 @@ async function requestJson<TResult>(path: string, init?: RequestInit): Promise<T
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetchOrOffline(new URL(path, API_BASE_URL), init);
+  const response = await sessionFetchOrOffline(new URL(path, API_BASE_URL), init);
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new HabitsApiError(
@@ -228,7 +228,7 @@ async function requestVoid(path: string, init?: RequestInit): Promise<void> {
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
 
-  const response = await fetchOrOffline(new URL(path, API_BASE_URL), init);
+  const response = await sessionFetchOrOffline(new URL(path, API_BASE_URL), init);
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new HabitsApiError(
@@ -362,7 +362,7 @@ async function postWithAnswers<TResult>(path: string, body: unknown, token: stri
   if (!API_BASE_URL) {
     throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   }
-  const response = await fetchOrOffline(new URL(path, API_BASE_URL), {
+  const response = await sessionFetchOrOffline(new URL(path, API_BASE_URL), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),

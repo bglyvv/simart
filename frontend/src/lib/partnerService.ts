@@ -9,7 +9,7 @@
  * to their own Rewards/DonationCampaigns; the backend returns 403 for any
  * other partner's code, even one guessed correctly.
  */
-import { fetchOrOffline } from './net';
+import { sessionFetchOrOffline } from './adminSession';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -76,7 +76,7 @@ async function accountRequest<T>(
   if (!API_BASE_URL) throw new Error('VITE_API_BASE_URL is not set — see frontend/.env.development.');
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (init?.token) headers.Authorization = `Bearer ${init.token}`;
-  const response = await fetchOrOffline(new URL(path, API_BASE_URL), { ...init, headers });
+  const response = await sessionFetchOrOffline(new URL(path, API_BASE_URL), { ...init, headers });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
     const status = response.status;

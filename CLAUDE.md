@@ -4258,6 +4258,88 @@ pictures and the maintenance banner with the user's new artwork.
   - tall, narrow screens still show a lot of plain sky above the login art.
 - **Not checked:** real phones, Safari and Firefox.
 
+## Shared email inbox for email.simart.az (2026-12-23)
+
+User's request: "create custom email system like email.simart.az that we can
+send and receive email from that page", with our own UI. **Decided by the
+user:** one shared inbox, `info@simart.az`, and only an admin login opens it.
+The mailbox stays on Hetzner; we run no mail server.
+
+- **Backend:** a ninth Go service, `mail` (`internal/mail`, `cmd/mail`, port
+  8090, inside `cmd/all`), gateway prefix `/api/mail`. It reads over IMAP and
+  sends over SMTP; only signatures use the database (see below). Contract: "Mail (shared
+  inbox)" in `backend/README.md`.
+  - **Env:** `MAIL_USERNAME`, `MAIL_PASSWORD` (the user put them in the local
+    `.env`). Hetzner's servers are the defaults. Without them, mail answers
+    503 `not_configured` and the rest of the backend runs normally.
+  - **The local `.env` holds the real mailbox.** For tests, run `cmd/devmail`
+    (a fake IMAP/SMTP server) and override every `MAIL_*` value.
+- **Page:** `frontend/src/mail/`, `lib/mailService.ts`, `data/mail.json`. The
+  same Vite project, built with `VITE_APP=mail` (wins over
+  `VITE_MAINTENANCE`); neither bundle contains the other's code. Local:
+  `npm run dev:mail` (port 5174), with `http://localhost:5174` in
+  `CORS_ALLOWED_ORIGINS`.
+  - Folders, search, unread filter, bulk actions, reply/forward, attachments
+    (20 MB), draft autosave, new mail checked every 60 s while visible.
+  - HTML mail is sanitised on the server and shown in a sandbox without
+    scripts; remote images load only after «Şəkilləri göstər».
+- **Unconfirmed sends:** code `maybe_sent` means the letter may have gone out.
+  The page warns and asks before resending. The letter isn't in
+  «Göndərilənlər» then, and the warning is lost on a page reload.
+- **Verified** by `simart-test` in two rounds against the fake mail server:
+  access for every account type, hostile HTML, sending, drafts, failures,
+  1440/1024/375, and all three builds. On the real mailbox only the IMAP and
+  SMTP logins, folder names and MOVE support were checked.
+- **Not verified:** real delivery, a real admin login on the page, Safari,
+  Firefox and real phones.
+- **To go live:** a Netlify project with `VITE_APP=mail` and
+  `VITE_API_BASE_URL`, the `email` CNAME, `https://email.simart.az` in the
+  backend's CORS, `MAIL_USERNAME`/`MAIL_PASSWORD` on Render, and Render
+  Starter: the free plan blocks the SMTP ports, so sending fails there.
+- **Not built:** a record of which admin sent a letter, contacts,
+  notifications.
+
+## Email signatures and admin accounts (2026-12-23)
+
+User's requests: "add an option to create signature for each admin. And also
+one shared signature", then "add a way to add admin accounts".
+
+- **Signatures (`mail` service, migration `mail/0001_signatures.sql`):** a
+  personal one per admin id and one shared by everyone. Plain text, at most
+  2,000 characters and 20 lines. Each admin picks a default (personal, shared
+  or none) and whether replies get it. Only the `/api/mail/signatures*`
+  endpoints query the database; without it they give 503 and mail works on.
+  - The page puts the signature into the letter's text. «İmza» in the letter
+    switches it, and never changes a signature the user edited.
+  - Two admins editing the shared one at once: the last save wins.
+- **Admin accounts (identity, migration `0009_admin_token_version.sql`):**
+  `/admin/admins` («Adminlər»): add, rename, reset password, deactivate,
+  reactivate, change own password. Every admin has full access, the inbox
+  included. No admin signup. You can't deactivate yourself or the last admin.
+  - **Access ends at once:** admin tokens carry `adminVersion`, and the
+    revocations are held in memory (`platform/auth/revoke.go`), loaded at
+    start. This works in `cmd/all` only; a separately run service never sees
+    them.
+  - **Admin login limit:** 10 failed attempts per IP and 30 per email in 15
+    minutes, then 429. Someone who knows an admin's email can therefore lock
+    that login for a while.
+- **Ended sessions:** admin API calls go through `lib/adminSession.ts`
+  (`sessionFetch`): a 401 on an admin token goes to `/admin/login` with one
+  toast, after one retry if another tab saved a newer token. The webmail has
+  its own version (`mail/session.ts`), and an unfinished letter comes back only
+  for the admin who wrote it.
+- **Contracts:** "Mail (shared inbox)" and "Admin accounts (identity)" in
+  `backend/README.md`.
+- **Verified** by `simart-test` in two rounds on a throwaway local Postgres and
+  the fake mail server, with real admin logins, two real tabs, and an upgrade
+  from the previous schema.
+- **Not verified:** Render's real `X-Forwarded-For`, Safari, Firefox and real
+  phones.
+- **Known:** response time still shows whether an admin email exists; a
+  restored letter can show an old "session ended" message until the next send;
+  `fetchContactMessages` and `markContactMessageRead` in `contactService.ts` are
+  unused.
+
 ## Deployed 2026-12-21
 
 At the user's request ("commit and deploy everything"), commit `e9afa11` was

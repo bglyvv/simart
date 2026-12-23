@@ -15,6 +15,7 @@ import ErrorState from '../components/ui/ErrorState';
 import { FIELD_BASE, FIELD_VARIANT, INPUT_SIZE, TEXTAREA_SIZE } from '../components/ui/fieldStyles';
 import Select from '../components/ui/Select';
 import { useAdminStore } from '../store/useAdminStore';
+import { useAdminSessionCheck } from '../lib/useAdminSessionCheck';
 import {
   bookImageUrl,
   createBook,
@@ -60,6 +61,7 @@ function formatPrice(azn: number) {
 }
 
 export default function AdminBooksPage() {
+  useAdminSessionCheck();
   const openMenu = useOpenMobileMenu();
   const admin = useAdminStore((s) => s.admin);
   const token = admin?.token ?? '';

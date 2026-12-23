@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
   /** '1' → the whole site shows only the maintenance page (see main.tsx). */
   readonly VITE_MAINTENANCE?: string;
+  /** 'mail' → only the staff mail page for email.simart.az (see main.tsx). */
+  readonly VITE_APP?: string;
 }
 
 interface ImportMeta {

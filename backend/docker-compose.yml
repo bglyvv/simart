@@ -22,9 +22,10 @@ services:
       FAMILY_URL: http://family:8080
       CONTENT_URL: http://content:8080
       PARTNERS_URL: http://partners:8080
+      MAIL_URL: http://mail:8080
       # Every route is served by a Go service; the .NET fallback is off.
       LEGACY_URL: ""
-    depends_on: [identity, site, family, content, partners]
+    depends_on: [identity, site, family, content, partners, mail]
 
   identity:
     <<: *service
@@ -63,5 +64,13 @@ services:
     build:
       context: .
       args: { SERVICE: partners }
+    environment:
+      PORT: "8080"
+
+  mail:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE: mail }
     environment:
       PORT: "8080"

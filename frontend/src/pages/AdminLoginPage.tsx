@@ -8,7 +8,7 @@ import { AuthError, PasswordToggle } from '../components/AuthLayout';
 import { EASE_OUT } from '../components/ui/motion';
 import Button from '../components/ui/Button';
 import { useAdminStore } from '../store/useAdminStore';
-import { loginAdmin } from '../lib/adminService';
+import { AdminApiError, loginAdmin } from '../lib/adminService';
 import data from '../data/adminAuth.json';
 
 const { login } = data;
@@ -37,15 +37,8 @@ export default function AdminLoginPage() {
       toast.success('Admin girişi təsdiqləndi.');
       navigate('/admin');
     } catch (err) {
-      // The backend's error text is English by design (see
-      // InvalidAdminCredentialsException's doc comment) — translate the known case
-      // rather than leaking it straight to this Azerbaijani-only page.
-      const message = err instanceof Error ? err.message : '';
-      setError(
-        message.includes('Incorrect email or password')
-          ? 'E-poçt və ya şifrə yanlışdır.'
-          : 'Daxil olmaq mümkün olmadı.',
-      );
+      if (err instanceof AdminApiError) setError(err.status === 401 ? 'E-poçt və ya şifrə yanlışdır.' : err.message);
+      else setError('Serverə qoşulmaq olmadı. İnternet bağlantınızı yoxlayın.');
     } finally {
       setSubmitting(false);
     }

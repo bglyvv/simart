@@ -15,6 +15,7 @@ import EmptyState from '../components/ui/EmptyState';
 import ErrorState from '../components/ui/ErrorState';
 import Select from '../components/ui/Select';
 import { useAdminStore } from '../store/useAdminStore';
+import { useAdminSessionCheck } from '../lib/useAdminSessionCheck';
 import { formatAzDate } from '../lib/date';
 import {
   fetchPlaylists,
@@ -64,6 +65,7 @@ type DeleteTarget =
   | { kind: 'playlist'; youtubePlaylistId: string; title: string; videoCount: number };
 
 export default function AdminDashboardPage() {
+  useAdminSessionCheck();
   const navigate = useNavigate();
   const openMenu = useOpenMobileMenu();
   const admin = useAdminStore((s) => s.admin);

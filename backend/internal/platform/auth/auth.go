@@ -10,6 +10,8 @@
 // A child token carries no familyId: a child's family changes when it is
 // linked to (or unlinked from) a parent, so services resolve the child's
 // current family from the database, never from the token.
+//
+// Admin tokens can be revoked before they expire: see revoke.go.
 package auth
 
 import (
@@ -39,6 +41,9 @@ type Claims struct {
 	PartnerID string `json:"partnerId,omitempty"`
 	TeacherID string `json:"teacherId,omitempty"`
 	ChildID   string `json:"childId,omitempty"`
+	// AdminVersion is the admin's token version when the token was issued
+	// (revoke.go). Absent means 0.
+	AdminVersion int `json:"adminVersion,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -48,6 +53,7 @@ type Tokens struct {
 	issuer   string
 	audience string
 	now      func() time.Time
+	revoked  revocations
 }
 
 // NewTokens returns a Tokens. key must be at least 32 bytes (HS256 needs a
@@ -64,9 +70,16 @@ func (t *Tokens) IssueFamily(familyID, parentID uuid.UUID, email string) (string
 	return t.issue(parentID, email, Claims{FamilyID: familyID.String()})
 }
 
-// IssueAdmin is an admin's token: sub = adminId, adminId claim.
+// IssueAdmin is an admin's token at token version 0: sub = adminId, adminId
+// claim. A login must use IssueAdminVersion.
 func (t *Tokens) IssueAdmin(adminID uuid.UUID, email string) (string, error) {
-	return t.issue(adminID, email, Claims{AdminID: adminID.String()})
+	return t.IssueAdminVersion(adminID, email, 0)
+}
+
+// IssueAdminVersion is an admin's token carrying the token version read
+// together with the password it was checked against.
+func (t *Tokens) IssueAdminVersion(adminID uuid.UUID, email string, version int) (string, error) {
+	return t.issue(adminID, email, Claims{AdminID: adminID.String(), AdminVersion: version})
 }
 
 // IssuePartner is a partner's token: sub = partnerId, partnerId claim.
@@ -98,7 +111,8 @@ func (t *Tokens) issue(subject uuid.UUID, email string, c Claims) (string, error
 }
 
 // Parse verifies signature, issuer, audience and expiry (with the same 5
-// minute clock skew ASP.NET allows by default).
+// minute clock skew ASP.NET allows by default), and refuses revoked admin
+// tokens.
 func (t *Tokens) Parse(raw string) (*Claims, error) {
 	c := &Claims{}
 	_, err := jwt.ParseWithClaims(raw, c, func(*jwt.Token) (any, error) { return t.key, nil },
@@ -111,6 +125,9 @@ func (t *Tokens) Parse(raw string) (*Claims, error) {
 	)
 	if err != nil {
 		return nil, err
+	}
+	if c.AdminID != "" && t.revoked.has(c.AdminID, c.AdminVersion) {
+		return nil, ErrRevoked
 	}
 	return c, nil
 }

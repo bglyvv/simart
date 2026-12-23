@@ -25,9 +25,10 @@ to the gateway.
 
 A sixth service, **exam** (:8087), serves `/api/exams*`, `/api/exam-*`,
 `/api/classes*` and `/api/quiz*` (see "Exam module" below), a seventh,
-**chat** (:8088), serves `/api/chat*` (see "Teacher messaging" below), and an
+**chat** (:8088), serves `/api/chat*` (see "Teacher messaging" below), an
 eighth, **lesson** (:8089), serves `/api/lessons*` (see "Live lessons"
-below). In production all eight run in one process (`cmd/all`, see
+below), and a ninth, **mail** (:8090), serves `/api/mail*`
+(see "Mail (shared inbox)" below). In production all nine run in one process (`cmd/all`, see
 "Deploying").
 
 ## Services
@@ -35,13 +36,14 @@ below). In production all eight run in one process (`cmd/all`, see
 | Service | Owns (tables) | Routes |
 |---|---|---|
 | **gateway** | — | everything; routes by prefix (optional `LEGACY_URL` fallback, unused now) |
-| **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers`, `guide_progress` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `POST /api/partners/signup`, `/api/admin/partners*`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
+| **identity** — accounts | `families`, `parents`, `children`, `child_profile_change_requests`, `password_reset_tokens`, `admins`, `partners`, `teachers`, `guide_progress` | `/api/identity/*`, `POST /api/admin/login`, `POST /api/partners/login`, `POST /api/partners/signup`, `/api/admin/partners*`, `/api/teachers/*`, `/api/admin/teachers*`, `/api/admin/families*`, `/api/admin/admins*`, `POST /api/admin/me/password`, `PATCH /api/admin/parents/{id}`, `PATCH /api/admin/children/{id}` |
 | **site** — the public website (index page) | `books`, `book_authors`, `book_store_links`, `book_images`, `contact_messages` | `/api/books*`, `POST /api/contact/messages`, `/api/admin/contact-messages*` |
 | **family** — the parental-control dashboard | `habit_categories`, `habit_tasks`, `habit_task_assignments`, `habit_task_questions`, `habit_task_question_options`, `habit_progress`, `habit_completions`, `xp_transactions`, `focus_sessions`, `screen_time_entries`, `rewards`, `reward_redemptions`, `donation_campaigns`, `wallet_transactions`, `games`, `game_results`, `game_sessions`, `social_posts`, `post_likes`, `social_comments`, `comment_likes`, `watch_progresses` | `/api/habits*`, `/api/focus*`, `/api/leagues*`, `/api/wallet*`, `/api/games*`, `/api/social*`, `/api/content/children/*` (watch progress) |
 | **content** — videos (always played from YouTube) | `playlists`, `videos` | `/api/content/*` (playlists, sync and review, delete/restore, move) |
 | **partners** | `vouchers`, `reward_proposals`, `reward_proposal_events` | `/api/partners/vouchers*`, `/api/partners/reward-proposals*`, `/api/admin/reward-proposals*` (partner login is identity's) |
 | **chat** — teacher messaging | `chat_conversations`, `chat_members`, `chat_messages` | `/api/chat/teacher/*` (teacher token), `/api/chat/children/{childId}/*` (family token, or the child's own token) |
 | **lesson** — live lessons | `lessons`, `lesson_boards` | `/api/lessons/teacher/*` (teacher token), `/api/lessons/children/{childId}/*` (family token, or the child's own token) |
+| **mail** — the shared inbox | `mail_admin_signatures`, `mail_shared_signature` (the mails themselves stay in the mailbox) | `/api/mail/*` (admin token) |
 | **exam** — exams, classes, live quizzes | `exams`, `exam_questions`, `exam_options`, `classes`, `class_members`, `exam_assignments`, `exam_attempts`, `exam_answers`, `quiz_sessions`, `quiz_players` | `/api/exams*`, `/api/exam-assignments*`, `/api/exam-attempts*`, `/api/exam-children*`, `/api/exam-grading`, `/api/classes*`, `/api/quiz*` (teacher login is identity's) |
 
 ### Service boundaries
@@ -82,6 +84,8 @@ listed here, so they can be removed as the migration finishes:
 - **lesson reads `classes` and `class_members`** (a lesson is for one of the
   teacher's classes; a student may join while they're in it), **`teachers`**
   and **`children`** (names, avatars, ownership). Read-only.
+- **mail touches no other service's tables.** Its signature rows are keyed by
+  the admin id from the token; it never reads `admins`.
 
 ### Improvements over the .NET behaviour
 
@@ -194,7 +198,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 
 | Variable | Used by | Notes |
 |---|---|---|
-| `DATABASE_URL` | all but gateway | the shared Neon DB; add `channel_binding=disable` |
+| `DATABASE_URL` | all but gateway (optional for mail: only signatures need it) | the shared Neon DB; add `channel_binding=disable` |
 | `JWT_SIGNING_KEY` | all but gateway | must equal the .NET backend's `Jwt:SigningKey` |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | all but gateway | default `SimartBackend` / `SimartFrontend` |
 | `YOUTUBE_API_KEY` | content | YouTube Data API v3; only sync / verify / import need it |
@@ -202,19 +206,23 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional: creates the admin when no admin has that email (set both on a new database, or it has no admin) |
 | `SEED_DEMO_CAMPAIGNS` | family | optional, default off: `1` seeds the two demo donation campaigns on a database without any |
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
-| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL`, `CHAT_URL`, `LESSON_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
+| `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL`, `CHAT_URL`, `LESSON_URL`, `MAIL_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
 | `LEGACY_URL` | gateway | optional fallback for unmatched routes; unset since .NET was retired |
 | `INTERNAL_TOKEN` | all | shared secret: the gateway adds it, services require it (empty = off) |
 | `CORS_ALLOWED_ORIGINS` | gateway | comma-separated |
 | `LESSON_TURN_URLS`, `LESSON_TURN_USERNAME`, `LESSON_TURN_CREDENTIAL` | lesson | optional TURN relay for students on strict networks (STUN only without it) |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | mail | the mailbox login; without them every mail endpoint answers 503 `not_configured` |
+| `MAIL_IMAP_ADDR`, `MAIL_SMTP_ADDR` | mail | default `mail.your-server.de:993` (TLS; `:143` = STARTTLS) and `mail.your-server.de:587` (STARTTLS; `:465` = TLS) |
+| `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS` | mail | sender, default `SİMART` and `MAIL_USERNAME` |
+| `MAIL_INSECURE_LOCAL` | mail | `1` = no TLS; refused unless both addresses are loopback (for `cmd/devmail`) |
 
 ## Migrations
 
 `internal/platform/migrate` applies a service's SQL files at start-up. Each
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
-`0001_teachers.sql`, `0002_guide_progress.sql` (the guide tour's "already seen" state) `0003_child_accounts.sql` (child logins, invite codes, retired families), `0004_child_school.sql` (the child's school), `0005_parent_pin_optional.sql` (parent PIN optional) `0006_teacher_status.sql` (teacher signup status) and `0007_teacher_password_reset.sql` (`password_reset_tokens.teacher_id`), `0008_partner_signup.sql` (partner status, phone, business type, `password_reset_tokens.partner_id`), `exam` has `0001_exam.sql` and
+`0001_teachers.sql`, `0002_guide_progress.sql` (the guide tour's "already seen" state) `0003_child_accounts.sql` (child logins, invite codes, retired families), `0004_child_school.sql` (the child's school), `0005_parent_pin_optional.sql` (parent PIN optional) `0006_teacher_status.sql` (teacher signup status) and `0007_teacher_password_reset.sql` (`password_reset_tokens.teacher_id`), `0008_partner_signup.sql` (partner status, phone, business type, `password_reset_tokens.partner_id`), `0009_admin_token_version.sql` (`admins.token_version`), `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
-`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time), `0003_habit_catalog.sql` (the approved habit catalog) `0004_habit_questions.sql` (habit questions) `0005_habit_progress.sql` (habit parts) and `0006_habit_more_icons.sql` (icons for the other 15 habits). Files run in name order, each
+`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `mail` has `0001_signatures.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time), `0003_habit_catalog.sql` (the approved habit catalog) `0004_habit_questions.sql` (habit questions) `0005_habit_progress.sql` (habit parts) and `0006_habit_more_icons.sql` (icons for the other 15 habits). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -856,6 +864,63 @@ As for teachers ("Teacher password reset (identity)" above):
   characters (400 «Şifrə ən azı 8 simvol olmalıdır.»), then sets the
   partner's password and marks the token used in one transaction.
 
+## Admin accounts (identity)
+
+Added 2026-12-23: admins manage admins. Every admin is a full admin, and there
+is no signup. Code: `admins.go`, `internal/platform/auth/revoke.go`.
+
+All routes need an admin token (empty 401 without one, empty 403 for any other
+account). Other errors are `{"error": Azerbaijani, "code"}`.
+Admin: `{id, fullName, email, active, isSelf, createdAt}`.
+
+| Route | Answer |
+|---|---|
+| `GET /api/admin/admins` | 200 `{admins:[Admin]}`, active first, then by name |
+| `POST /api/admin/admins` `{fullName, email, password}` | 201 Admin; 400 `invalid`; 409 `email_taken` (any case, deactivated admins included) |
+| `PATCH /api/admin/admins/{id}` `{fullName}` | 200 Admin; 400 `invalid`; 404 `not_found` |
+| `POST /api/admin/admins/{id}/deactivate` | 204; 404 (also when already deactivated); 409 `cannot_deactivate_self`, `last_admin` |
+| `POST /api/admin/admins/{id}/reactivate` | 204; 404 (also when already active) |
+| `POST /api/admin/admins/{id}/reset-password` `{password}` | 204 (a deactivated admin's too); 400 `invalid`; 404; own id 409 `use_change_password` |
+| `POST /api/admin/me/password` `{currentPassword, newPassword}` | 200 `{token}`; 400 `invalid`, `wrong_password`; 429 `rate_limited` |
+
+- **Rules:** passwords need 8+ characters and not only spaces; names 1-100
+  characters. An admin gets 10 wrong current passwords per 15 minutes.
+- **Login** refuses a deactivated admin with the same 401 as a wrong password.
+- **Login limit** (`POST /api/admin/login`): 10 failed attempts per client IP
+  and 30 per email in 15 minutes, then 429 `rate_limited`, the same for known
+  and unknown emails. Successful logins don't count. In memory, so a restart
+  clears it. The trade-off of the email limit: someone who knows an admin's
+  email and has 3 or more IPs can keep that admin from logging in, right
+  password or not, for as long as they keep trying. Sessions already open keep
+  working.
+- **Writes** run one at a time under an advisory lock, and check again there
+  that the caller is still active with a current token (else an empty 401). So
+  two admins deactivating each other always leave one, and a request that
+  slipped past the token check can't change anything.
+- **Seeded admin:** `ADMIN_SEED_EMAIL` only ever inserts a missing row. A
+  restart never brings back a deactivated admin or an old password.
+
+**Access ends at once.** `admins.token_version` is written into each admin
+token (`adminVersion`; absent means 0, so older tokens stay valid until
+revoked). Deactivating, reactivating and changing or resetting a password raise
+it, and `Tokens.Parse` refuses lower versions with 401. The lowest accepted
+versions are in memory on the shared `auth.Tokens`: identity loads them before
+serving and once more 5 minutes later (a deploy overlap), and requests never
+query the database for it.
+
+This works in `cmd/all`, one process, which is how production runs. **A service
+run as its own process never sees revocations**, not even after a restart,
+because only identity loads them: there a revoked token works until it expires
+(7 days). Before splitting the services or running two instances, load the
+versions in each process too.
+
+The SQL tests need a throwaway Postgres on this machine (they make and drop
+their own database, never use `DATABASE_URL`, and are skipped without it):
+
+```bash
+IDENTITY_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres go test -race ./internal/identity
+```
+
 ## Forgot-password rate limit (identity)
 
 Added 2026-12-22, for every `kind`. After the 400 checks, each
@@ -1339,10 +1404,123 @@ gives the mic or the pen), **a class, started live**, pictures in the
   signals reach only their recipient, hands and permissions, the board copy,
   pictures, ending, history) and in the browser (see CLAUDE.md).
 
+## Mail (shared inbox)
+
+`internal/mail` lets the admin read and answer one mailbox (info@simart.az)
+from the page at email.simart.az. The mailbox stays on its mail host: this
+service reads it over IMAP and sends over SMTP. Only the signatures are in the
+database; no other mail endpoint makes a query, so the inbox lets the database
+sleep. Anything changed in another mail program shows up here and
+the other way round.
+
+**Access:** admin token only (401 without one, 403 for any other account).
+Errors are `{"error": "<Azerbaijani>", "code"}`:
+
+| Code | Status | Meaning |
+|---|---|---|
+| `not_configured` | 503 | no mailbox username or password is set |
+| `mail_auth_failed` | 502 | the mail host refused the login (then no new try for a minute) |
+| `mail_unavailable` | 502 | the mail host can't be reached or broke off |
+| `send_failed` | 502 | the mail host refused the mail; it certainly didn't go out |
+| `recipient_refused` | 502 | the host refused the addresses in `recipients`; nobody got the mail |
+| `maybe_sent` | 502 | the host gave no answer after the whole mail was handed over: it may have gone out, so don't just send it again |
+| `not_found` | 404 | unknown folder, mail or attachment |
+| `stale` | 409 | the folder's `uidValidity` changed: load the list again |
+| `invalid` | 400 | bad input |
+| `too_large` | 413 | attachments over 20 MB in total |
+| `rate_limited` | 429 | more than 60 sends an hour per admin (in memory; failed sends don't count, `maybe_sent` does) |
+
+**Folders** are `inbox`, `sent`, `drafts`, `spam`, `trash`, matched to the
+mailbox's own by SPECIAL-USE, then by common names. A missing one reads as
+empty and is created when something is first put in it. A mail is identified by
+folder, `uid` and `uidValidity`.
+
+| Endpoint | |
+|---|---|
+| `GET /api/mail/folders` | `{address, fromName, folders: [{slug, total, unread}]}` |
+| `GET /api/mail/folders/{slug}/messages?before=&limit=&q=&unread=1` | `{uidValidity, total, messages, nextBefore}`, newest first, `limit` 1–50 (30); `q` searches sender, recipient, subject and text. A message is `{uid, from, to, subject, date, seen, flagged, answered, hasAttachments}` |
+| `GET .../messages/{uid}?uidValidity=` | the same plus `uidValidity, cc, bcc, replyTo, messageId, inReplyTo, references, text, html, hasRemoteImages, attachments: [{index, filename, contentType, size}]`; doesn't mark it as read |
+| `GET .../messages/{uid}/attachments/{index}?uidValidity=` | the file, always as a download |
+| `POST .../messages/flags` `{uidValidity, uids, seen?, flagged?}` | 204; at most 100 uids |
+| `POST .../messages/move` `{uidValidity, uids, to}` | 204 |
+| `POST .../messages/delete` `{uidValidity, uids}` | 204, for good; only in `trash`, `spam` and `drafts` |
+| `POST /api/mail/send` | multipart: `message` (JSON: `to, cc, bcc, subject, text, inReplyTo?, references?, replyTo?, draft?, forwardAttachments?`) and files `attachments` → `{savedToSent}` |
+| `POST /api/mail/drafts` | the same form, addresses may be unfinished → `{uid, uidValidity}`; the new draft is stored before the old one is deleted |
+
+**Signatures:** each admin has a personal one, and one shared one belongs to
+the inbox (any admin may change it). They are plain text: at most 2000
+characters and 20 lines, line breaks normalised, trailing space trimmed,
+control characters (tabs too) refused; empty means none. The admin is always
+the token's. The page puts the signature into the text itself, so sending
+doesn't know about it.
+
+| Endpoint | |
+|---|---|
+| `GET /api/mail/signatures` | `{personal, shared, default: "personal"\|"shared"\|"none", useInReplies}`; before anything is saved `"", "", "none", true` |
+| `PUT /api/mail/signatures/personal` `{text}` | 200, the same shape |
+| `PUT /api/mail/signatures/shared` `{text}` | 200, the same shape |
+| `PUT /api/mail/signatures/settings` `{default, useInReplies}` | 200, the same shape; per admin |
+
+They work without a configured mailbox. Without a database, or if the
+migration `mail/0001_signatures` can't be applied at start-up, they answer 503
+`signatures_unavailable` and the inbox works as usual.
+
+- **Sending:** at most 50 recipients, a 500-character subject, 200,000
+  characters of text; sent as plain text plus an escaped HTML version. Bcc
+  addresses are never in the mail that goes out, only in the Sent copy. Once
+  the host has accepted a mail the answer is 200, even if the Sent copy fails
+  (`savedToSent: false`), so nobody sends it twice.
+- **Drafts** remember which mail they answer in an `X-Simart-Reply:
+  folder;uidValidity;uid` header, from the form's `replyTo`. Reading a draft
+  returns it as `replyTarget` (`{folder, uid, uidValidity}`; `null` for every
+  other mail). The header is never in a sent mail or its Sent copy.
+- **Moving** on a host without the MOVE extension copies first and deletes the
+  originals only after the copy is confirmed.
+- **HTML mails** pass an allow-list (`sanitize.go`): no scripts, forms, styles
+  that load or cover anything, or SVG. Remote images are moved to
+  `data-remote-src`, so opening a mail tells its sender nothing until the
+  reader asks for them; embedded images become `data:` URIs (2 MB in total).
+  The page should still show the HTML in a sandboxed iframe.
+- **Connections:** at most 3 to the IMAP host, reused, closed after 3 idle
+  minutes, replaced when they break. Nothing polls the mailbox by itself.
+- **Memory:** lists fetch headers only. Mails, uploads and attachments are
+  streamed through temporary files (`simart-mail-*`; leftovers of a crash are
+  removed at the next start once two hours old); at most 4 mails are composed at once.
+  Display reads the first 64 MB of a mail, 1 MB of text and 2 MB of HTML.
+- **Credentials** are never logged and never appear in an answer. TLS
+  certificates are always checked.
+
+**Render's free plan blocks outgoing ports 25, 465 and 587**, so there the
+inbox can be read but **sending needs a paid instance**; until then
+`/api/mail/send` answers 502 `mail_unavailable` after about 15 seconds.
+
+### Working on it locally
+
+`cmd/devmail` is a fake mail host on loopback with a seeded mailbox, all in
+memory. Mail to its own address lands in its inbox; nothing ever leaves the
+machine. A recipient starting with `reject` is refused (`recipient_refused`);
+one starting with `vanish` drops the connection after the mail (`maybe_sent`).
+
+```bash
+go run ./cmd/devmail
+```
+
+Then start the backend with the mailbox pointed at it. **Always set all five**:
+they win over `.env`, which may hold the real mailbox login.
+
+```bash
+MAIL_INSECURE_LOCAL=1 MAIL_IMAP_ADDR=127.0.0.1:1143 MAIL_SMTP_ADDR=127.0.0.1:1025 \
+MAIL_USERNAME=info@simart.test MAIL_PASSWORD=devmail go run ./cmd/all
+```
+
+`DEVMAIL_IMAP_PORT`, `DEVMAIL_SMTP_PORT`, `DEVMAIL_USERNAME` and
+`DEVMAIL_PASSWORD` change the defaults.
+
 ## Code layout
 
 ```
 cmd/<service>/main.go        one service per process (config, DB pool, serve)
+cmd/devmail/main.go          fake local mail host for developing the shared inbox
 cmd/all/main.go              the whole backend in one process (production on Render)
 internal/app                 builds each service's handler; shared by every cmd
 internal/gateway             routing table, reverse proxies, CORS
@@ -1354,6 +1532,7 @@ internal/partners            vouchers, reward proposals
 internal/exam                exams, classes, grading, XP, the live-quiz hub (+ migrations/)
 internal/chat                teacher messaging: direct chats, groups, long-poll notifier (+ migrations/)
 internal/lesson              live lessons: rooms (presence, hands, permissions, signals), board pictures (+ migrations/)
+internal/mail                shared inbox: IMAP pool, MIME parsing, HTML sanitising, sending (+ devserver/, the fake host)
 internal/identity/migrations teachers table
 internal/platform/migrate    per-service SQL migrations (embedded, applied at start-up)
 internal/platform/baseline   the .NET-era schema for an empty database (runs first)
@@ -1368,7 +1547,10 @@ internal/platform/dates      calendar dates (.NET DateOnly on the wire)
 ```
 
 Standard library `net/http` routing (Go 1.22 patterns), `log/slog` JSON logs,
-`crypto/pbkdf2`; dependencies are only `pgx`, `golang-jwt` and `google/uuid`.
+`crypto/pbkdf2`; dependencies are only `pgx`, `golang-jwt` and `google/uuid`, plus for mail
+`emersion/go-imap` (v2, a pinned beta), `go-message`, `go-smtp` and `go-sasl`,
+`bluemonday`, `x/net` and `x/text`. Keep `x/net` at a version that doesn't
+raise `go.mod` above the Dockerfile's Go (v0.59 needs Go 1.26).
 
 ## Tests
 
@@ -1387,7 +1569,10 @@ registration, and the live-quiz hub (a full game with a fake clock, ties,
 long-poll wake-up, cleanup), and chat: route roles, the notifier (wakes only
 the right keys, times out, restart), message and group validation, and lessons: route roles, ICE config, presence
 and away, hands and permissions, signal mailboxes (only the recipient wakes,
-acks, cap), the teacher epoch and abandoned lessons (fake clock). There are no automated end-to-end tests against
+acks, cap), the teacher epoch and abandoned lessons (fake clock), and mail: every endpoint against an in-memory
+IMAP/SMTP server (see "Mail (shared inbox)"), each also checking that the
+inbox makes no database call. The signatures' SQL test runs only with
+`MAIL_TEST_DATABASE_URL` set to a throwaway Postgres on 127.0.0.1. There are no automated end-to-end tests against
 the database; the exam module was checked end to end by hand (see CLAUDE.md).
 
 ## Deploying (Render)
