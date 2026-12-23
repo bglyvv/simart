@@ -24,6 +24,9 @@ type Config struct {
 	ResendAPIKey      string
 	ResendFromAddress string
 	FrontendBaseURL   string
+	// SeedAdminEmail names the admin whose password can't be changed in the
+	// app; empty means defaultSeedEmail.
+	SeedAdminEmail string
 }
 
 // Service holds the dependencies of every handler.
@@ -32,6 +35,7 @@ type Service struct {
 	tokens      *auth.Tokens
 	mailer      *resetMailer
 	frontendURL string
+	seedEmail   string // normalized, never empty
 	// Invite-code preview and link attempts, per account and per client IP.
 	codeLimitAccount *ratelimit.Limiter
 	codeLimitIP      *ratelimit.Limiter
@@ -51,11 +55,16 @@ type Service struct {
 
 // New builds the service.
 func New(pool *pgxpool.Pool, tokens *auth.Tokens, cfg Config) *Service {
+	seedEmail := normalizeEmail(cfg.SeedAdminEmail)
+	if seedEmail == "" {
+		seedEmail = defaultSeedEmail
+	}
 	return &Service{
 		store:  &store{pool: pool},
 		tokens: tokens,
 		mailer: newResetMailer(cfg.ResendAPIKey, cfg.ResendFromAddress, cfg.FrontendBaseURL),
 
+		seedEmail:        seedEmail,
 		frontendURL:      strings.TrimRight(cfg.FrontendBaseURL, "/"),
 		codeLimitAccount: ratelimit.New(20, 10*time.Minute),
 		codeLimitIP:      ratelimit.New(60, 10*time.Minute),

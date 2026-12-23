@@ -44,7 +44,8 @@ const currentToken = () => useAdminStore.getState().admin?.token ?? '';
 /** /admin/admins — the admin accounts. There are no roles and no signup: an
  *  admin adds, renames, deactivates and reactivates the others and resets
  *  their passwords. On your own row you can only rename yourself and change
- *  your password. */
+ *  your password. The main admin's (`isSeed`) password can't be changed here,
+ *  by anyone. */
 export default function AdminAdminsPage() {
   const openMenu = useOpenMobileMenu();
   const [tab, setTab] = useState<TabKey>('active');
@@ -90,7 +91,8 @@ export default function AdminAdminsPage() {
   }
 
   /** For the dialogs' forms: they show the error themselves. A 404 means
-   *  someone changed the list meanwhile, so it is reloaded too. */
+   *  someone changed the list meanwhile, and `seed_admin_password` that the
+   *  list is out of date, so it is reloaded too. */
   async function submit<T>(call: (token: string) => Promise<T>, onDone: (result: T) => void) {
     try {
       const result = await call(currentToken());
@@ -98,7 +100,7 @@ export default function AdminAdminsPage() {
       setDialog(null);
       void load();
     } catch (err) {
-      if (err instanceof AdminApiError && err.status === 404) void load();
+      if (err instanceof AdminApiError && (err.status === 404 || err.code === 'seed_admin_password')) void load();
       throw err;
     }
   }
@@ -175,10 +177,14 @@ export default function AdminAdminsPage() {
                               Siz
                             </Badge>
                           )}
+                          {a.isSeed && <Badge className="!px-2 !py-0.5">Əsas admin</Badge>}
                         </div>
                         <p className="text-body-sm text-text-500 [overflow-wrap:anywhere]">{a.email}</p>
                         {a.createdAt && (
                           <p className="mt-0.5 text-caption text-text-400">Əlavə edilib: {formatDateTime(a.createdAt)}</p>
+                        )}
+                        {a.isSeed && (
+                          <p className="mt-0.5 text-caption text-text-500">Bu hesabın şifrəsi buradan dəyişdirilə bilməz.</p>
                         )}
                       </div>
                       {a.active ? (
@@ -192,31 +198,27 @@ export default function AdminAdminsPage() {
                           >
                             <Pencil size={14} aria-hidden /> Adı dəyiş
                           </Button>
-                          {a.isSelf ? (
-                            <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'own-password', admin: a })}>
-                              <KeyRound size={14} aria-hidden /> Şifrəni dəyiş
+                          {!a.isSeed && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy}
+                              aria-label={`${a.fullName}: ${a.isSelf ? 'şifrəni dəyiş' : 'şifrəni sıfırla'}`}
+                              onClick={() => setDialog({ kind: a.isSelf ? 'own-password' : 'reset', admin: a })}
+                            >
+                              <KeyRound size={14} aria-hidden /> {a.isSelf ? 'Şifrəni dəyiş' : 'Şifrəni sıfırla'}
                             </Button>
-                          ) : (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busy}
-                                aria-label={`${a.fullName}: şifrəni sıfırla`}
-                                onClick={() => setDialog({ kind: 'reset', admin: a })}
-                              >
-                                <KeyRound size={14} aria-hidden /> Şifrəni sıfırla
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={busy}
-                                aria-label={`${a.fullName}: deaktiv et`}
-                                onClick={() => setDialog({ kind: 'deactivate', admin: a })}
-                              >
-                                <UserX size={14} aria-hidden className="text-error" /> Deaktiv et
-                              </Button>
-                            </>
+                          )}
+                          {!a.isSelf && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busy}
+                              aria-label={`${a.fullName}: deaktiv et`}
+                              onClick={() => setDialog({ kind: 'deactivate', admin: a })}
+                            >
+                              <UserX size={14} aria-hidden className="text-error" /> Deaktiv et
+                            </Button>
                           )}
                         </div>
                       ) : (

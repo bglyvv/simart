@@ -96,6 +96,7 @@ func Identity(ctx context.Context, d Deps) (http.Handler, error) {
 		ResendAPIKey:      config.String("RESEND_API_KEY", ""),
 		ResendFromAddress: config.String("RESEND_FROM_ADDRESS", ""),
 		FrontendBaseURL:   config.String("FRONTEND_BASE_URL", "http://localhost:5173"),
+		SeedAdminEmail:    config.String("ADMIN_SEED_EMAIL", ""),
 	})
 	// Optional: only for a fresh database (the shared one already has the admin).
 	if email, pass := config.String("ADMIN_SEED_EMAIL", ""), config.String("ADMIN_SEED_PASSWORD", ""); email != "" && pass != "" {

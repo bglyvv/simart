@@ -238,6 +238,9 @@ export interface ManagedAdmin {
   active: boolean;
   /** The admin this token belongs to. */
   isSelf: boolean;
+  /** The main admin from the server's settings: its password can't be changed
+   *  here. Missing from an older backend, which means false. */
+  isSeed?: boolean;
   createdAt: string | null;
 }
 
@@ -260,6 +263,7 @@ const ADMIN_ERROR_BY_CODE: Record<string, string> = {
   cannot_deactivate_self: 'Öz hesabınızı deaktiv edə bilməzsiniz.',
   last_admin: 'Bu, sonuncu aktiv admindir. Əvvəlcə başqa admin əlavə edin.',
   use_change_password: 'Öz şifrəniz üçün «Şifrəni dəyiş» düyməsindən istifadə edin.',
+  seed_admin_password: 'Əsas adminin şifrəsi buradan dəyişdirilə bilməz.',
   wrong_password: 'Cari şifrə yanlışdır.',
 };
 

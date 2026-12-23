@@ -203,7 +203,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `JWT_ISSUER`, `JWT_AUDIENCE` | all but gateway | default `SimartBackend` / `SimartFrontend` |
 | `YOUTUBE_API_KEY` | content | YouTube Data API v3; only sync / verify / import need it |
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `FRONTEND_BASE_URL` | identity | password-reset email |
-| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional: creates the admin when no admin has that email (set both on a new database, or it has no admin) |
+| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional: creates the admin when no admin has that email; that admin's password can't be changed in the app, and without the variable `admin@simart.az` is the protected one (set both on a new database, or it has no admin) |
 | `SEED_DEMO_CAMPAIGNS` | family | optional, default off: `1` seeds the two demo donation campaigns on a database without any |
 | `CONTACT_RATE_LIMIT`, `CONTACT_RATE_WINDOW` | site | default 5 per `15m` per client |
 | `IDENTITY_URL`, `SITE_URL`, `FAMILY_URL`, `CONTENT_URL`, `PARTNERS_URL`, `EXAM_URL`, `CHAT_URL`, `LESSON_URL`, `MAIL_URL` | gateway | the services' base URLs (ignored by `cmd/all`) |
@@ -871,7 +871,7 @@ is no signup. Code: `admins.go`, `internal/platform/auth/revoke.go`.
 
 All routes need an admin token (empty 401 without one, empty 403 for any other
 account). Other errors are `{"error": Azerbaijani, "code"}`.
-Admin: `{id, fullName, email, active, isSelf, createdAt}`.
+Admin: `{id, fullName, email, active, isSelf, isSeed, createdAt}`.
 
 | Route | Answer |
 |---|---|
@@ -880,8 +880,8 @@ Admin: `{id, fullName, email, active, isSelf, createdAt}`.
 | `PATCH /api/admin/admins/{id}` `{fullName}` | 200 Admin; 400 `invalid`; 404 `not_found` |
 | `POST /api/admin/admins/{id}/deactivate` | 204; 404 (also when already deactivated); 409 `cannot_deactivate_self`, `last_admin` |
 | `POST /api/admin/admins/{id}/reactivate` | 204; 404 (also when already active) |
-| `POST /api/admin/admins/{id}/reset-password` `{password}` | 204 (a deactivated admin's too); 400 `invalid`; 404; own id 409 `use_change_password` |
-| `POST /api/admin/me/password` `{currentPassword, newPassword}` | 200 `{token}`; 400 `invalid`, `wrong_password`; 429 `rate_limited` |
+| `POST /api/admin/admins/{id}/reset-password` `{password}` | 204 (a deactivated admin's too); 400 `invalid`; 404; own id 409 `use_change_password`; seeded admin 409 `seed_admin_password` |
+| `POST /api/admin/me/password` `{currentPassword, newPassword}` | 200 `{token}`; 400 `invalid`, `wrong_password`; 429 `rate_limited`; seeded admin 409 `seed_admin_password` |
 
 - **Rules:** passwords need 8+ characters and not only spaces; names 1-100
   characters. An admin gets 10 wrong current passwords per 15 minutes.
@@ -899,6 +899,13 @@ Admin: `{id, fullName, email, active, isSelf, createdAt}`.
   slipped past the token check can't change anything.
 - **Seeded admin:** `ADMIN_SEED_EMAIL` only ever inserts a missing row. A
   restart never brings back a deactivated admin or an old password.
+- **The seeded admin's password can't be changed in the app** by anyone: both
+  password routes answer 409 `seed_admin_password`, whatever the body, before
+  checking or counting anything. It is the admin whose email is
+  `ADMIN_SEED_EMAIL` (any case; `admin@simart.az` when unset), `isSeed` in the
+  API. Renaming, deactivating and reactivating it work as for anyone. If its
+  password leaks, deactivate it; a new password needs the database. Changing
+  `ADMIN_SEED_EMAIL` moves the protection to that email.
 
 **Access ends at once.** `admins.token_version` is written into each admin
 token (`adminVersion`; absent means 0, so older tokens stay valid until

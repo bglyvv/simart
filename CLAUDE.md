@@ -4294,7 +4294,8 @@ The mailbox stays on Hetzner; we run no mail server.
   Firefox and real phones.
 - **Live since 2026-12-23 at `https://email.simart.az`**, production only; see
   "Production staff sites" below. The user logged in there and saw the inbox.
-  Sending needs Render Starter: the free plan blocks the SMTP ports.
+  `simart-prod` moved to Render's paid $7 plan the same day (the free plan
+  blocks the SMTP ports). A real sent letter hasn't been confirmed yet.
 - **Not built:** a record of which admin sent a letter, contacts,
   notifications.
 
@@ -4315,6 +4316,12 @@ one shared signature", then "add a way to add admin accounts".
   `/admin/admins` («Adminlər»): add, rename, reset password, deactivate,
   reactivate, change own password. Every admin has full access, the inbox
   included. No admin signup. You can't deactivate yourself or the last admin.
+  - **Main admin («Əsas admin»):** the user decided the seeded admin's password
+    can't be changed in the app, by itself or by others (409
+    `seed_admin_password`). It is the account in `ADMIN_SEED_EMAIL`, default
+    `admin@simart.az`. A new password for it needs a database change; changing
+    `ADMIN_SEED_PASSWORD` does nothing once the account exists. Other admins can
+    still deactivate it.
   - **Access ends at once:** admin tokens carry `adminVersion`, and the
     revocations are held in memory (`platform/auth/revoke.go`), loaded at
     start. This works in `cmd/all` only; a separately run service never sees
