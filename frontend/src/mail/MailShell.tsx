@@ -32,8 +32,8 @@ import { runMove, type ActionKey } from './messageActions';
 import { isCurrentSession, mailToken } from './session';
 import { loadSignatures } from './signatureStore';
 import { useMediaQuery } from './useMediaQuery';
+import { useNewMailCheck } from './useNewMailCheck';
 
-const POLL_MS = 60_000;
 /** Marks the history entry of a full-screen letter (phones and tablets). */
 const LETTER_HASH = '#mektub';
 
@@ -92,21 +92,7 @@ function Shell({ folder, uid, uidValidity }: { folder: FolderSlug; uid: number |
     document.title = unread > 0 ? `(${unread}) ${copy.title}` : copy.title;
   }, [unread]);
 
-  // ---- New mail: every minute, and on coming back after longer than that ----
-  useEffect(() => {
-    let last = Date.now();
-    const check = () => {
-      if (document.visibilityState !== 'visible' || Date.now() - last < POLL_MS - 1000) return;
-      last = Date.now();
-      void sync();
-    };
-    const timer = setInterval(check, POLL_MS);
-    document.addEventListener('visibilitychange', check);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', check);
-    };
-  }, []);
+  useNewMailCheck();
 
   // ---- Focus: back in the list, continue from the message just read ----
   const lastUid = useRef<number | null>(null);
@@ -278,6 +264,7 @@ function Shell({ folder, uid, uidValidity }: { folder: FolderSlug; uid: number |
               onOpenMenu={() => setMenuOpen(true)}
               onOpen={open}
               onAction={act}
+              onShowInbox={() => navigate('/inbox')}
             />
             <button
               type="button"
@@ -330,7 +317,7 @@ function Shell({ folder, uid, uidValidity }: { folder: FolderSlug; uid: number |
       />
 
       <p role="status" className="sr-only">
-        {newMail !== null && fill(copy.list.newMail, { n: newMail })}
+        {newMail && <span key={newMail.id}>{fill(copy.list.newMail, { n: newMail.unread })}</span>}
       </p>
     </div>
   );

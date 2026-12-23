@@ -1,6 +1,6 @@
-import { memo, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { CloudAlert, Inbox, Loader2, MailOpen, Mail, Menu, Paperclip, RefreshCw, Reply, Search, SearchX, Star, X } from 'lucide-react';
+import { ArrowUp, CloudAlert, Inbox, Loader2, MailOpen, Mail, Menu, Paperclip, RefreshCw, Reply, Search, SearchX, Star, X } from 'lucide-react';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import ErrorState from '../components/ui/ErrorState';
@@ -14,11 +14,13 @@ import { focusRow } from './focusRow';
 import { displayName, fill, longDate, shortDate } from './format';
 import {
   changeFlags,
+  clearArrived,
   loadList,
   loadMore,
   selectAll,
   setSearch,
   setUnreadOnly,
+  showFolder,
   sync,
   toggleSelected,
   useMailbox,
@@ -27,6 +29,8 @@ import { ACTION_ICONS, FOLDER_ACTIONS, type ActionKey } from './messageActions';
 
 const text = copy.list;
 const SEARCH_DELAY_MS = 350;
+/** Scrolled less than this, the first row is still in view. */
+const AT_TOP_PX = 30;
 
 export default function MessageList({
   folder,
@@ -35,6 +39,7 @@ export default function MessageList({
   onOpenMenu,
   onOpen,
   onAction,
+  onShowInbox,
 }: {
   folder: FolderSlug;
   openUid: number | null;
@@ -43,11 +48,61 @@ export default function MessageList({
   onOpenMenu: () => void;
   onOpen: (message: MailSummary) => void;
   onAction: (action: ActionKey, uids: number[]) => void;
+  onShowInbox: () => void;
 }) {
-  const { status, error, messages, total, query, nextBefore, loadingMore, moreFailed, selected, refreshing, syncError, lastSync, unreadOnly, uidValidity } =
+  const { status, error, messages, total, query, nextBefore, loadingMore, moreFailed, selected, refreshing, syncError, lastSync, unreadOnly, uidValidity, arrived } =
     useMailbox();
   const listRef = useRef<HTMLUListElement>(null);
   const [focusUid, setFocusUid] = useState<number | null>(null);
+
+  // ---- Rows that arrive above don't push what is being read ----
+  // Done here because Safari has no scroll anchoring of its own.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inView = useRef<{ uid: number; top: number }[]>([]);
+  const [atTop, setAtTop] = useState(true);
+  const noteScroll = useCallback(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    // On phones the list is hidden while a message is open.
+    setAtTop(box.clientHeight > 0 && box.scrollTop < AT_TOP_PX);
+    if (!box.clientHeight) return;
+    const end = box.scrollTop + box.clientHeight;
+    inView.current = [...box.querySelectorAll<HTMLElement>('li[data-uid]')]
+      .filter((row) => row.offsetTop + row.offsetHeight > box.scrollTop && row.offsetTop < end)
+      .map((row) => ({ uid: Number(row.dataset.uid), top: row.offsetTop }));
+  }, []);
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (box && box.clientHeight > 0 && box.scrollTop > 0) {
+      for (const { uid, top } of inView.current) {
+        const row = box.querySelector<HTMLElement>(`li[data-uid="${uid}"]`);
+        if (!row) continue;
+        if (row.offsetTop !== top) box.scrollTop += row.offsetTop - top;
+        break;
+      }
+    }
+    noteScroll();
+  }, [messages, openUid, noteScroll]);
+
+  // ---- New letters that aren't in view get a button that goes to them ----
+  const inInbox = folder === 'inbox' && !query;
+  const arrivedInView = inInbox && atTop && status === 'ready';
+  useEffect(() => {
+    if (arrivedInView && arrived.length) clearArrived();
+  }, [arrivedInView, arrived]);
+  const [searchReset, setSearchReset] = useState(0);
+
+  function showArrived() {
+    clearArrived();
+    if (folder !== 'inbox') onShowInbox();
+    else if (query) {
+      setSearchReset((n) => n + 1);
+      showFolder('inbox');
+    } else {
+      scrollRef.current?.scrollTo({ top: 0 });
+      if (messages[0]) focusRow(listRef.current, messages[0].uid);
+    }
+  }
 
   // One row at a time is in the Tab order; the arrow keys move between rows.
   const has = (uid: number | null) => uid !== null && messages.some((m) => m.uid === uid);
@@ -97,7 +152,7 @@ export default function MessageList({
             <RefreshCw size={17} aria-hidden className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
           </IconButton>
         </div>
-        <SearchBox key={folder} />
+        <SearchBox key={`${folder}${searchReset}`} />
 
         <div className="-mx-3 flex h-11 items-center pr-1">
           <label className="flex h-full w-11 shrink-0 cursor-pointer items-center justify-center">
@@ -169,7 +224,25 @@ export default function MessageList({
         </p>
       )}
 
-      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-busy={status === 'loading'}>
+      {arrived.length > 0 && !arrivedInView && (
+        <div className="relative z-10 h-0">
+          <button
+            type="button"
+            onClick={showArrived}
+            className="press focus-ring absolute top-2 left-1/2 flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary px-4 text-caption font-semibold whitespace-nowrap text-white shadow-float pointer-coarse:h-11"
+          >
+            <ArrowUp size={15} aria-hidden />
+            {text.arrived}
+          </button>
+        </div>
+      )}
+
+      <div
+        ref={scrollRef}
+        onScroll={noteScroll}
+        className="scrollbar-thin relative min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none]"
+        aria-busy={status === 'loading'}
+      >
         {status === 'loading' && <ListSkeleton />}
         {status === 'error' && (
           <ErrorState message={copy.errors[error ?? 'unknown']} onRetry={() => void loadList()} className="px-4 pt-16!" />

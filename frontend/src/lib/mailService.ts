@@ -216,8 +216,8 @@ const postJson = (path: string, token: string, body: unknown) => sendJson('POST'
 
 const messagesPath = (folder: FolderSlug) => `/api/mail/folders/${folder}/messages`;
 
-export async function fetchMailFolders(token: string): Promise<MailFolders> {
-  return (await request('/api/mail/folders', token)).json();
+export async function fetchMailFolders(token: string, signal?: AbortSignal): Promise<MailFolders> {
+  return (await request('/api/mail/folders', token, { signal })).json();
 }
 
 export async function fetchMailPage(
