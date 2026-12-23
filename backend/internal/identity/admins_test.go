@@ -21,6 +21,7 @@ import (
 	"simart/internal/platform/baseline"
 	"simart/internal/platform/db"
 	"simart/internal/platform/migrate"
+	"simart/internal/platform/password"
 )
 
 func call(h http.Handler, method, path, token, body string) *httptest.ResponseRecorder {
@@ -87,23 +88,11 @@ func TestAdminAccountsWithoutDB(t *testing.T) {
 		{"PATCH", other, `{"fullName":" "}`, 400, "invalid"},
 		{"PATCH", "/api/admin/admins/nope", `{"fullName":"A"}`, 404, "not_found"},
 		{"POST", me + "/deactivate", ``, 409, "cannot_deactivate_self"},
-		{"POST", me + "/reset-password", `{"password":"12345678"}`, 409, "use_change_password"},
-		{"POST", other + "/reset-password", `{"password":"short"}`, 400, "invalid"},
-		{"POST", "/api/admin/me/password", `{"newPassword":"12345678"}`, 400, "invalid"},
-		{"POST", "/api/admin/me/password", `{"currentPassword":"x","newPassword":"short"}`, 400, "invalid"},
 	} {
 		rec := call(h, tc.method, tc.path, admin, tc.body)
 		if rec.Code != tc.status || errorCode(rec) != tc.code {
 			t.Errorf("%s %s %.60s: %d %s", tc.method, tc.path, tc.body, rec.Code, rec.Body)
 		}
-	}
-
-	for range adminPasswordTries {
-		s.adminPasswordLimit.Allow(self.String())
-	}
-	rec := call(h, "POST", "/api/admin/me/password", admin, `{"currentPassword":"x","newPassword":"12345678"}`)
-	if rec.Code != 429 || errorCode(rec) != "rate_limited" {
-		t.Errorf("over the limit: %d %s", rec.Code, rec.Body)
 	}
 }
 
@@ -161,6 +150,8 @@ func testDatabase(t *testing.T) *pgxpool.Pool {
 func TestAdminAccountsSQL(t *testing.T) {
 	pool := testDatabase(t)
 	ctx := context.Background()
+	// Config{} below makes admin@simart.az the protected account, so this
+	// seeded one's password can change here (as it could before the rule).
 	const seedEmail, pw = "seed@simart.test", "first-pass-1"
 
 	// start is a backend start: a new process has new Tokens (same key).
@@ -516,5 +507,121 @@ func TestDeactivateSurvivesDisconnectSQL(t *testing.T) {
 	s.Routes().ServeHTTP(rec, req)
 	if _, err := tokens.Parse(target); rec.Code != 204 || err == nil {
 		t.Errorf("%d, target token error %v", rec.Code, err)
+	}
+}
+
+// Password routes: what they refuse, and the seeded admin, whose password
+// nobody can change.
+func TestAdminPasswordRefusalsSQL(t *testing.T) {
+	pool := testDatabase(t)
+	ctx := context.Background()
+	for _, tc := range []struct{ name, config, seed string }{
+		{"configured", " Seed@Simart.TEST ", "sEED@simart.test"},
+		{"unset", "", "Admin@Simart.az"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := pool.Exec(ctx, `DELETE FROM admins`); err != nil {
+				t.Fatal(err)
+			}
+			hash, err := password.Hash("first-pass-1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			tokens := testTokens(t)
+			s := New(pool, tokens, Config{SeedAdminEmail: tc.config})
+			h := s.Routes()
+			// The other configuration's seed is an ordinary admin here.
+			ordinary := "admin@simart.az"
+			if tc.config == "" {
+				ordinary = "seed@simart.test"
+			}
+			seedID, otherID := uuid.New(), uuid.New()
+			for id, email := range map[uuid.UUID]string{seedID: tc.seed, otherID: ordinary} {
+				if _, err := pool.Exec(ctx, `INSERT INTO admins (id, full_name, email, password_hash, created_at, is_deleted) VALUES ($1, 'A', $2, $3, now(), false)`, id, email, hash); err != nil {
+					t.Fatal(err)
+				}
+			}
+			seed, _ := tokens.IssueAdmin(seedID, tc.seed)
+			other, _ := tokens.IssueAdmin(otherID, ordinary)
+			row := func() (v string) {
+				t.Helper()
+				if err := pool.QueryRow(ctx, `SELECT a::text FROM admins a WHERE id = $1`, seedID).Scan(&v); err != nil {
+					t.Fatal(err)
+				}
+				return v
+			}
+			post := func(token, path, body string, status int, code string) *httptest.ResponseRecorder {
+				t.Helper()
+				rec := call(h, "POST", path, token, body)
+				if rec.Code != status || errorCode(rec) != code {
+					t.Errorf("%s %s: %d %s, want %d %s", path, body, rec.Code, rec.Body, status, code)
+				}
+				return rec
+			}
+			const own, base = "/api/admin/me/password", "/api/admin/admins/"
+			reset := func(id uuid.UUID) string { return base + id.String() + "/reset-password" }
+			const right = `{"currentPassword":"first-pass-1","newPassword":"second-pass"}`
+			const wrong = `{"currentPassword":"nope","newPassword":"second-pass"}`
+
+			before := row()
+			for range adminPasswordTries + 2 { // never 429: not counted
+				post(seed, own, wrong, 409, "seed_admin_password")
+			}
+			post(seed, own, right, 409, "seed_admin_password")
+			post(seed, own, `{}`, 409, "seed_admin_password")
+			post(seed, reset(seedID), `{"password":"second-pass"}`, 409, "seed_admin_password")
+			post(other, reset(seedID), `{"password":"second-pass"}`, 409, "seed_admin_password")
+			post(other, reset(seedID), `{"password":"x"}`, 409, "seed_admin_password")
+			if row() != before {
+				t.Error("a refused change wrote to the seeded admin")
+			}
+			if !s.adminPasswordLimit.Allow(seedID.String()) {
+				t.Error("refused changes were counted")
+			}
+
+			// isSeed in every answer; rename, deactivate, reactivate still work.
+			flag := func(rec *httptest.ResponseRecorder, status int, want bool) {
+				t.Helper()
+				var a map[string]any
+				_ = json.Unmarshal(rec.Body.Bytes(), &a)
+				if rec.Code != status || a["isSeed"] != want {
+					t.Errorf("%d %s, want %d isSeed %v", rec.Code, rec.Body, status, want)
+				}
+			}
+			flag(call(h, "PATCH", base+seedID.String(), other, `{"fullName":"S"}`), 200, true)
+			flag(call(h, "PATCH", base+otherID.String(), other, `{"fullName":"O"}`), 200, false)
+			flag(call(h, "POST", "/api/admin/admins", other, `{"fullName":"N","email":"n@simart.test","password":"12345678"}`), 201, false)
+			var list struct{ Admins []adminDTO }
+			_ = json.Unmarshal(call(h, "GET", "/api/admin/admins", other, "").Body.Bytes(), &list)
+			if len(list.Admins) != 3 {
+				t.Errorf("list: %+v", list)
+			}
+			for _, a := range list.Admins {
+				if a.IsSeed != (a.ID == seedID) {
+					t.Errorf("isSeed: %+v", a)
+				}
+			}
+			post(other, base+seedID.String()+"/deactivate", ``, 204, "")
+			post(other, reset(seedID), `{"password":"second-pass"}`, 409, "seed_admin_password")
+			post(other, base+seedID.String()+"/reactivate", ``, 204, "")
+
+			// Everyone else: the usual refusals, then a real change.
+			post(other, own, `{"newPassword":"12345678"}`, 400, "invalid")
+			post(other, own, `{"currentPassword":"x","newPassword":"short"}`, 400, "invalid")
+			post(other, reset(otherID), `{"password":"12345678"}`, 409, "use_change_password")
+			post(other, reset(uuid.New()), `{"password":"short"}`, 400, "invalid")
+			post(other, reset(uuid.New()), `{"password":"12345678"}`, 404, "not_found")
+			var changed struct{ Token string }
+			_ = json.Unmarshal(post(other, own, right, 200, "").Body.Bytes(), &changed)
+			for range adminPasswordTries {
+				post(changed.Token, own, wrong, 400, "wrong_password")
+			}
+			post(changed.Token, own, wrong, 429, "rate_limited")
+			for _, a := range list.Admins {
+				if a.Email == "n@simart.test" {
+					post(changed.Token, reset(a.ID), `{"password":"second-pass"}`, 204, "")
+				}
+			}
+		})
 	}
 }

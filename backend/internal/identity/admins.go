@@ -30,6 +30,10 @@ const (
 	// adminWriteTimeout bounds a write that no longer follows the request's
 	// own context (see adminWrite).
 	adminWriteTimeout = 15 * time.Second
+
+	// defaultSeedEmail is the seeded admin when ADMIN_SEED_EMAIL is unset.
+	defaultSeedEmail = "admin@simart.az"
+
 	// revocationRecheck: during a deploy the old process may still deactivate
 	// someone after the new one loaded the versions.
 	revocationRecheck = 5 * time.Minute
@@ -41,6 +45,7 @@ const (
 	msgAdminUseChange      = "Öz şifrənizi «Şifrəni dəyiş» bölməsindən dəyişin."
 	msgAdminWrongPassword  = "Cari şifrə yanlışdır."
 	msgAdminPasswordNeeded = "Cari şifrəni daxil edin."
+	msgAdminSeedPassword   = "Əsas admin hesabının şifrəsi dəyişdirilə bilməz."
 	msgAdminPasswordBlank  = "Şifrə yalnız boşluqlardan ibarət ola bilməz."
 )
 
@@ -50,6 +55,7 @@ type adminDTO struct {
 	Email     string    `json:"email"`
 	Active    bool      `json:"active"`
 	IsSelf    bool      `json:"isSelf"`
+	IsSeed    bool      `json:"isSeed"`
 	CreatedAt time.Time `json:"createdAt"`
 
 	tokenVersion int
@@ -139,6 +145,30 @@ func (s *Service) adminFail(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
+// adminView is the account as the calling admin sees it.
+func (s *Service) adminView(a adminDTO, actor adminActor) adminDTO {
+	a.IsSelf = a.ID == actor.ID
+	a.IsSeed = s.isSeedEmail(a.Email)
+	return a
+}
+
+func (s *Service) isSeedEmail(email string) bool { return normalizeEmail(email) == s.seedEmail }
+
+// seedPasswordRefused answers a password change for the seeded admin, whose
+// password can't be changed in the app by anyone.
+func (s *Service) seedPasswordRefused(w http.ResponseWriter, r *http.Request, id uuid.UUID) bool {
+	email, err := s.store.adminEmail(r.Context(), id)
+	if err != nil {
+		httpx.Internal(w, r, err)
+		return true
+	}
+	if !s.isSeedEmail(email) {
+		return false
+	}
+	codedError(w, http.StatusConflict, msgAdminSeedPassword, "seed_admin_password")
+	return true
+}
+
 func (s *Service) adminAdmins(w http.ResponseWriter, r *http.Request) {
 	actor, ok := actingAdmin(w, r)
 	if !ok {
@@ -150,7 +180,7 @@ func (s *Service) adminAdmins(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for i := range list {
-		list[i].IsSelf = list[i].ID == actor.ID
+		list[i] = s.adminView(list[i], actor)
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"admins": list})
 }
@@ -190,7 +220,7 @@ func (s *Service) adminCreateAdmin(w http.ResponseWriter, r *http.Request) {
 		s.adminFail(w, r, err)
 		return
 	}
-	httpx.Created(w, "/api/admin/admins/"+a.ID.String(), a)
+	httpx.Created(w, "/api/admin/admins/"+a.ID.String(), s.adminView(a, actor))
 }
 
 func (s *Service) adminRenameAdmin(w http.ResponseWriter, r *http.Request) {
@@ -217,8 +247,7 @@ func (s *Service) adminRenameAdmin(w http.ResponseWriter, r *http.Request) {
 		s.adminFail(w, r, err)
 		return
 	}
-	a.IsSelf = a.ID == actor.ID
-	httpx.JSON(w, http.StatusOK, a)
+	httpx.JSON(w, http.StatusOK, s.adminView(a, actor))
 }
 
 func (s *Service) adminDeactivateAdmin(w http.ResponseWriter, r *http.Request) {
@@ -252,6 +281,9 @@ func (s *Service) adminReactivateAdmin(w http.ResponseWriter, r *http.Request) {
 func (s *Service) adminResetAdminPassword(w http.ResponseWriter, r *http.Request) {
 	actor, id, ok := adminTarget(w, r)
 	if !ok {
+		return
+	}
+	if s.seedPasswordRefused(w, r, id) {
 		return
 	}
 	if id == actor.ID {
@@ -295,6 +327,9 @@ func (s *Service) changeAdminAccess(w http.ResponseWriter, r *http.Request, acto
 func (s *Service) adminChangeOwnPassword(w http.ResponseWriter, r *http.Request) {
 	actor, ok := actingAdmin(w, r)
 	if !ok {
+		return
+	}
+	if s.seedPasswordRefused(w, r, actor.ID) {
 		return
 	}
 	var body struct{ CurrentPassword, NewPassword string }
@@ -472,6 +507,15 @@ func (s *store) admins(ctx context.Context) ([]adminDTO, error) {
 		list = []adminDTO{}
 	}
 	return list, err
+}
+
+// adminEmail is "" for an unknown id; a deactivated admin's counts.
+func (s *store) adminEmail(ctx context.Context, id uuid.UUID) (email string, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT email FROM admins WHERE id = $1`, id).Scan(&email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return email, err
 }
 
 // adminLoginRow is what a password check needs. TokenVersion comes from the same read as PasswordHash, so
