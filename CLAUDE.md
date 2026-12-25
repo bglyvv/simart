@@ -4457,8 +4457,9 @@ real high-quality thumbnails.
   fallback videos are in `data/landing.json`.
   - **Hero film:** the user's own film (made in Higgsfield, 31.5 s), lengthened to
     50.67 s on 2026-12-25 so the user's 7 longer ElevenLabs voice clips fit in full.
-    Only existing footage was used: slowed scenes (frame interpolation, never across a
-    cut), the family clip and close-ups, with parts of the music repeated.
+    Picture: slowed scenes (frame interpolation, never across a cut), the family clip,
+    close-ups, and one new Higgsfield clip (the boy writing, a question balloon pops
+    up, 41.5-46.4 s). Parts of the music are repeated.
     - Scripts, clips and the original film are in `video/out/` (git-ignored).
     - Two files with the same timing: `file` (720p, 17 MB) and `filePhone` (480p,
       7 MB, under 720px wide or on phones held sideways), chosen once at load.
