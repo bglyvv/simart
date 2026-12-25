@@ -6,7 +6,8 @@ import AuthLayout, { AuthError, PasswordToggle, type ArtPanelCopy } from '../com
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import Input from '../components/ui/Input';
-import { resetPassword, IdentityStatusError } from '../lib/identityService';
+import { resetPassword, IdentityStatusError, type AccountKind } from '../lib/identityService';
+import { authQuery } from '../lib/authNext';
 import data from '../data/familyAuth.json';
 import teacherData from '../data/teacherAuth.json';
 import partnerData from '../data/partnerAuth.json';
@@ -14,9 +15,10 @@ import partnerData from '../data/partnerAuth.json';
 const { resetPassword: copy } = data;
 
 /** Everything that differs between the accounts this page resets. The email
- *  link says which with `&kind=…`; no `kind` is a family (parent or child)
- *  link, exactly as before; `teacher` and `partner` have 8 characters,
- *  their own art and login. Another kind is one more RESET_VARIANTS entry. */
+ *  link says which with `&kind=…`: `parent` and `child` are the family page
+ *  with that kind preselected on login and forgot-password; no `kind` (older
+ *  links) or an unknown one is the plain family page; `teacher` and `partner`
+ *  have 8 characters, their own art and login. */
 type ResetVariant = {
   /** The old purple panel when absent (family); the illustrated panel when set. */
   artPanel?: ArtPanelCopy;
@@ -66,6 +68,26 @@ const FAMILY: ResetVariant = {
   invalidAsScreen: false,
 };
 
+/** The family page, going back to login with the account's own kind picked. */
+function familyVariant(kind: AccountKind): ResetVariant {
+  const query = authQuery(null, kind);
+  return { ...FAMILY, loginPath: `${FAMILY.loginPath}${query}`, forgotPath: `${FAMILY.forgotPath}${query}` };
+}
+
+/** A child is addressed as «sən»; texts without «siz» are the family's. */
+const CHILD: ResetVariant = {
+  ...familyVariant('child'),
+  layout: { ...FAMILY.layout, title: copy.titleChild, description: copy.descriptionChild },
+  text: {
+    ...FAMILY.text,
+    title: copy.form.titleChild,
+    subtitle: copy.form.subtitleChild,
+    success: copy.form.successMessageChild,
+    generic: copy.form.genericErrorChild,
+    invalidText: copy.form.invalidLinkMessageChild,
+  },
+};
+
 /** Teacher and partner copy share one shape. */
 type StaffResetCopy = typeof teacherData.resetPassword;
 
@@ -95,10 +117,12 @@ function staffVariant(c: StaffResetCopy, art: ArtPanelCopy['art'], loginPath: st
   };
 }
 
-const RESET_VARIANTS: Record<string, ResetVariant> = {
+const RESET_VARIANTS = new Map<string | null, ResetVariant>(Object.entries({
+  parent: familyVariant('parent'),
+  child: CHILD,
   teacher: staffVariant(teacherData.resetPassword, 'teacher', '/muellim/giris', '/muellim/sifre-unutdum'),
   partner: staffVariant(partnerData.resetPassword, 'partner', '/partners/login', '/partners/sifre-unutdum'),
-};
+}));
 
 /** The backend's rejected-token text is English by design (one message for
  *  unknown, used and expired tokens). */
@@ -108,7 +132,7 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
-  const v = RESET_VARIANTS[searchParams.get('kind') ?? ''] ?? FAMILY;
+  const v = RESET_VARIANTS.get(searchParams.get('kind')) ?? FAMILY;
 
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');

@@ -535,8 +535,15 @@ the two last fields):
   `{"error":"Yalnız öz hesabı olan uşağı ailədən ayırmaq olar.","code":"no_login"}`
   for a child without its own login.
 - `POST /api/identity/forgot-password` `{email, kind?: "parent"|"child"|"teacher"|"partner"}`:
-  `kind: "child"` resets a child account's password (default `parent`, as
-  before); `kind: "teacher"` was added on 2026-12-22, see "Teacher password
+  `parent`, `child` and a missing kind find the **parent or child account that
+  has the email**, whichever it is (since 2026-12-23): the picked kind is
+  looked up first, then the other. An email is unique across the two, and
+  people pick the wrong one. The token, the email and the link's `kind` follow
+  the account found; the answer never shows that the kinds differed. There is
+  no fallback to or from teachers and partners, whose emails may repeat a
+  parent's. Link: `{FRONTEND_BASE_URL}/sifre-sifirla?token={token}&kind=parent|child`;
+  every reset email has a line «Hesab növü: Valideyn | Uşaq | Müəllim |
+  Partnyor», and for a parent or child tells them to pick that type at login. `kind: "teacher"` was added on 2026-12-22, see "Teacher password
   reset (identity)"; `kind: "partner"` too, see "Partner signup, approval
   and password reset (identity)". Still always 204 for an unknown email,
   rate-limited (429) since 2026-12-22. 400
@@ -753,9 +760,9 @@ password needs at least 8 characters. The link is
 
     {FRONTEND_BASE_URL}/sifre-sifirla?token={token}&kind=teacher
 
-Parent and child links are unchanged (`/sifre-sifirla?token=…`, no `kind`),
-and so is their email text. The token itself works without `kind`: the
-server knows the owner from the token row; `kind=teacher` is only for the
+Parent and child links carry `kind=parent|child` since 2026-12-23 (older ones
+have no `kind`). The token itself works without `kind`: the
+server knows the owner from the token row; `kind` is only for the
 frontend (e.g. to go to `/muellim/giris` afterwards).
 
 ### `POST /api/identity/reset-password` `{"token", "newPassword"}`

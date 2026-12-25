@@ -4412,6 +4412,31 @@ render as well there". `/admin/resources`, read-only, any admin. Contract:
 - **Server CPU** is the average since the previous poll; only the first reading
   is a short 250 ms sample.
 
+## Password reset finds the right family account (2026-12-23)
+
+User's report: a reset email from the test site never came. Resend was fine:
+the reset was asked for as one account type while the email almost certainly
+belonged to the other, so no account matched and nothing was sent (the answer
+is 204 either way).
+
+- **Forgot password:** for `parent`, `child` or no kind, the picked type is
+  looked up first, then the other. An email is unique across parents and
+  children (except when a deactivated account's email is reused and that
+  account is later reactivated; the picked type wins then). Teacher and partner
+  never fall back, since their emails can repeat a family's.
+- **Link and login:** the link carries the found account's `kind`, and after
+  the reset `/giris` opens with that type selected. Older links without `kind`
+  still work.
+- **Emails:** all four say «Hesab növü: …» (the user's request). The child's
+  email uses «sən».
+- **Reading the logs:** a forgot-password request that takes only a few ms
+  found no account; one that sent an email takes 100 ms or more.
+- **Verified** by `simart-test` on a throwaway database and a fake Resend: all
+  four kinds end to end. Real delivery of the new texts wasn't checked.
+- **Known (older):** when Resend fails, a real account gets 500 and an unknown
+  email 204, and a real one also answers more slowly, so both can reveal that
+  an account exists. Sending in the background would fix it.
+
 ## Deployed 2026-12-21
 
 At the user's request ("commit and deploy everything"), commit `e9afa11` was

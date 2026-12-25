@@ -231,15 +231,17 @@ type resetOwner struct {
 	ParentID, ChildID, TeacherID, PartnerID *uuid.UUID
 }
 
-// kind is the reset link's kind parameter: "" for parents and children.
+// kind is the reset link's kind parameter.
 func (o resetOwner) kind() string {
 	switch {
 	case o.TeacherID != nil:
 		return resetKindTeacher
 	case o.PartnerID != nil:
 		return resetKindPartner
+	case o.ChildID != nil:
+		return resetKindChild
 	}
-	return ""
+	return resetKindParent
 }
 
 func (o resetOwner) empty() bool {

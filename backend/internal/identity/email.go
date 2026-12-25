@@ -34,44 +34,65 @@ func newResetMailer(apiKey, fromAddress, frontendURL string) *resetMailer {
 	}
 }
 
-// resetLink is the frontend page the email opens. A teacher's or partner's
-// link carries kind=teacher|partner so the page can send them to their own
-// login afterwards; parent and child links (kind "") are unchanged.
+// resetLink is the frontend page the email opens. kind is the account's own
+// (not the one asked for), so the page can send them to the right login.
 func (m *resetMailer) resetLink(rawToken, kind string) string {
-	link := fmt.Sprintf("%s/sifre-sifirla?token=%s", m.frontendURL, url.QueryEscape(rawToken))
-	if kind != "" {
-		link += "&kind=" + url.QueryEscape(kind)
-	}
-	return link
+	return fmt.Sprintf("%s/sifre-sifirla?token=%s&kind=%s", m.frontendURL, url.QueryEscape(rawToken), url.QueryEscape(kind))
 }
 
-// resetEmail returns the subject and HTML body. Every version uses «siz».
+// accountTypeLine says which account the email is for. Parents and children
+// share a login page where they pick the type, so theirs says to pick it.
+func accountTypeLine(kind string) string {
+	switch kind {
+	case resetKindPartner:
+		return "<p>Hesab növü: <strong>Partnyor</strong></p>"
+	case resetKindTeacher:
+		return "<p>Hesab növü: <strong>Müəllim</strong></p>"
+	case resetKindChild:
+		return "<p>Hesab növü: <strong>Uşaq</strong><br>Daxil olarkən «Uşaq» seç.</p>"
+	}
+	return "<p>Hesab növü: <strong>Valideyn</strong><br>Daxil olarkən «Valideyn» seçin.</p>"
+}
+
+// resetEmail returns the subject and HTML body. A child is
+// addressed as «sən», everyone else as «siz».
 func resetEmail(fullName, link, kind string) (subject, body string) {
 	name, href := html.EscapeString(fullName), html.EscapeString(link)
 	switch kind {
 	case resetKindPartner:
 		return "SİMART — Partnyor hesabınızın şifrəsini sıfırlayın", fmt.Sprintf(`<p>Hörmətli %s,</p>
-<p>SİMART partnyor hesabınız üçün şifrə sıfırlama tələbi aldıq. Aşağıdakı linkə klikləyərək yeni
-şifrə təyin edə bilərsiniz — link 1 saat etibarlıdır:</p>
+<p>SİMART partnyor hesabınız üçün şifrə sıfırlama tələbi aldıq.</p>
+%s
+<p>Aşağıdakı linkə klikləyərək yeni şifrə təyin edə bilərsiniz — link 1 saat etibarlıdır:</p>
 <p><a href="%s">%s</a></p>
 <p>Yeni şifrə ən azı 8 simvoldan ibarət olmalıdır.</p>
 <p>Bu tələbi siz etməmisinizsə, bu e-poçtu nəzərə almayın — şifrəniz dəyişməyəcək.</p>`,
-			name, href, href)
+			name, accountTypeLine(kind), href, href)
 	case resetKindTeacher:
 		return "SİMART — Müəllim hesabınızın şifrəsini sıfırlayın", fmt.Sprintf(`<p>Hörmətli %s,</p>
-<p>SİMART müəllim hesabınız üçün şifrə sıfırlama tələbi aldıq. Aşağıdakı linkə klikləyərək yeni
-şifrə təyin edə bilərsiniz — link 1 saat etibarlıdır:</p>
+<p>SİMART müəllim hesabınız üçün şifrə sıfırlama tələbi aldıq.</p>
+%s
+<p>Aşağıdakı linkə klikləyərək yeni şifrə təyin edə bilərsiniz — link 1 saat etibarlıdır:</p>
 <p><a href="%s">%s</a></p>
 <p>Yeni şifrə ən azı 8 simvoldan ibarət olmalıdır.</p>
 <p>Bu tələbi siz etməmisinizsə, bu e-poçtu nəzərə almayın — şifrəniz dəyişməyəcək.</p>`,
-			name, href, href)
+			name, accountTypeLine(kind), href, href)
+	case resetKindChild:
+		return "SİMART — Şifrəni sıfırla", fmt.Sprintf(`<p>Salam %s,</p>
+<p>SİMART hesabın üçün şifrə sıfırlama tələbi aldıq.</p>
+%s
+<p>Aşağıdakı linkə klikləyərək yeni şifrə təyin edə bilərsən — link 1 saat etibarlıdır:</p>
+<p><a href="%s">%s</a></p>
+<p>Bu tələbi sən etməmisənsə, bu e-poçtu nəzərə alma — şifrən dəyişməyəcək.</p>`,
+			name, accountTypeLine(kind), href, href)
 	}
 	return "SİMART — Şifrənizi sıfırlayın", fmt.Sprintf(`<p>Salam %s,</p>
-<p>SİMART hesabınız üçün şifrə sıfırlama tələbi aldıq. Aşağıdakı linkə klikləyərək yeni
-şifrə təyin edə bilərsiniz — link 1 saat etibarlıdır:</p>
+<p>SİMART hesabınız üçün şifrə sıfırlama tələbi aldıq.</p>
+%s
+<p>Aşağıdakı linkə klikləyərək yeni şifrə təyin edə bilərsiniz — link 1 saat etibarlıdır:</p>
 <p><a href="%s">%s</a></p>
 <p>Bu tələbi siz etməmisinizsə, bu e-poçtu nəzərə almayın — şifrəniz dəyişməyəcək.</p>`,
-		name, href, href)
+		name, accountTypeLine(kind), href, href)
 }
 
 func (m *resetMailer) send(ctx context.Context, toEmail, fullName, rawToken, kind string) error {

@@ -20,7 +20,8 @@ export default function ForgotPasswordPage() {
   const next = safeNext(params.get('next'));
   // From the exam panel's login: child accounts only, no switch.
   const childOnly = isChildOnlyNext(next);
-  // Child and parent accounts are separate: the reset goes to the right one.
+  // Child and parent accounts are separate, but the server finds the email's
+  // account whichever is picked; the emailed link carries its real kind.
   // Like login, nothing is picked when coming from an invite link.
   const [kind, setKind] = useState<AccountKind | null>(() => initialKind(params.get('kind'), next));
   const kindSwitch = useRef<AccountKindSwitchHandle>(null);
@@ -92,6 +93,7 @@ export default function ForgotPasswordPage() {
             </div>
             <h2 className="mt-5 font-display text-h2 font-semibold text-text-900">Göndərildi!</h2>
             <p className="mt-3 text-text-500">{isChild ? copy.form.successMessageChild : copy.form.successMessage}</p>
+            <p className="mt-2 text-body-sm text-text-500">{isChild ? copy.form.sentHintChild : copy.form.sentHint}</p>
             <Button type="button" full size="lg" className="mt-7" onClick={() => navigate(`/giris${authQuery(next, kind ?? undefined)}`)}>
               <ArrowLeft size={16} aria-hidden /> Daxil Olmaya Qayıt
             </Button>

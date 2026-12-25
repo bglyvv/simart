@@ -110,6 +110,8 @@
       "subtitleNeutral": "Uşaq hesabı, yoxsa valideyn hesabı? Növü yuxarıda seçilir.",
       "switchTextNeutral": "Şifrə yadda qaldı? Giriş",
       "successMessageChild": "Əgər bu e-poçt qeydiyyatdan keçibsə, şifrəni sıfırlamaq üçün link göndərildi. E-poçt qutunu yoxla.",
+      "sentHint": "Məktub gəlmirsə, «Spam» qovluğuna baxın və hesabı yaradarkən yazdığınız e-poçtu daxil etdiyinizi yoxlayın.",
+      "sentHintChild": "Məktub gəlmirsə, «Spam» qovluğuna bax və hesabı yaradarkən yazdığın e-poçtu daxil etdiyini yoxla.",
       "rateLimited": "Çox cəhd edildi. Bir az sonra yenidən yoxlayın.",
       "rateLimitedChild": "Çox cəhd etdin. Bir az sonra yenidən yoxla."
     },
@@ -128,6 +130,8 @@
     "eyebrow": "Sağlam İnkişaf Platforması",
     "title": "Yeni şifrə təyin edin.",
     "description": "Güclü, yadda saxlaya biləcəyiniz bir şifrə seçin.",
+    "titleChild": "Yeni şifrə təyin et.",
+    "descriptionChild": "Güclü, yadda saxlaya biləcəyin bir şifrə seç.",
     "stats": [
       {
         "number": "7",
@@ -147,7 +151,12 @@
       "subtitle": "Hesabınız üçün yeni bir şifrə daxil edin",
       "cta": "Şifrəni Yenilə",
       "invalidLinkMessage": "Bu sıfırlama linki yanlışdır və ya vaxtı bitib. Yenidən sıfırlama linki istəyin.",
-      "successMessage": "Şifrəniz uğurla yeniləndi! İndi yeni şifrənizlə daxil ola bilərsiniz."
+      "successMessage": "Şifrəniz uğurla yeniləndi! İndi yeni şifrənizlə daxil ola bilərsiniz.",
+      "titleChild": "Yeni Şifrə Təyin Et",
+      "subtitleChild": "Hesabın üçün yeni bir şifrə daxil et",
+      "invalidLinkMessageChild": "Bu sıfırlama linki yanlışdır və ya vaxtı bitib. Yenidən sıfırlama linki istə.",
+      "successMessageChild": "Şifrən uğurla yeniləndi! İndi yeni şifrənlə daxil ola bilərsən.",
+      "genericErrorChild": "Şifrə yenilənə bilmədi — bir az sonra yenidən cəhd et."
     }
   },
   "addChild": {
