@@ -4437,6 +4437,50 @@ is 204 either way).
   email 204, and a real one also answers more slowly, so both can reveal that
   an account exists. Sending in the background would fix it.
 
+## New landing page (2026-12-25)
+
+User's request: rebuild `/` to a design made with ChatGPT. Order: "SİMART
+nədir?" with a background video, Animasiyalar, Podkastlar, books, footer.
+**Decided by the user:** each video section shows the 3 newest real videos with
+real high-quality thumbnails.
+
+- **Backend (content):** `GET /api/content/latest` (open) gives `animations`
+  (child playlists) and `podcasts` (parent playlists, 10 minutes or longer, so
+  short teasers are left out), newest first by the YouTube publish date.
+  - Migration `content/0001_video_published_at.sql` (on the Neon test database
+    since 2026-12-25). Import and assign store the date; missing dates are
+    filled once at startup, which needs `YOUTUBE_API_KEY`.
+  - Only videos approved in the admin panel appear.
+  - Contract: "Latest videos (content)" in `backend/README.md`.
+- **Frontend:** `pages/LandingPage.tsx` and `pages/landing/` (`HeroVideo`,
+  `LatestVideos`, `VideoDialog`, `BooksSection`, `home.css`). Copy, links and
+  fallback videos are in `data/landing.json`.
+  - **Hero film:** the user's own 31.5 s film (made in Higgsfield), with the
+    user's 7 ElevenLabs voice clips mixed over its music. To swap it, change
+    `hero.video` in `landing.json` (`file`, `poster` = the first frame,
+    `logoAt`, `captions`) and the files in `assets/landing/video/`.
+  - **Subtitles** are drawn by the page (`FilmCaptions.tsx`), never burned in, and
+    match the voice word for word. The same list feeds a fullscreen track.
+  - **Logo ending:** on desktop it collides with the headline, so the background
+    film fades out at `logoAt`. The player («Videoya bax») shows all of it.
+  - **Waves:** the three section edges drift slowly (CSS transform only, one shared
+    path in `waveMarkup.ts`; still under reduced motion). One solid wave each: the
+    user rejected a second, see-through one («white cover»).
+  - **Books:** the real books and the whole page-turning journey stay, in the
+    night look. All scroll maths is relative to the section, which has its full
+    height from the first render, so jumping to the footer stays there.
+  - The page no longer has the "Bizimlə əməkdaşlıq üçün" section.
+- **Verified** by `simart-test` in two rounds with real wheel, mouse and key
+  input in WebKit, API failures, 320 to 1920 px, all four builds, and the
+  import/assign inserts on a throwaway Postgres. `/haqqinda` and `/elaqe` are
+  pixel-identical to before.
+- **Not verified:** real phones, the Safari app, Firefox, and a real admin save.
+
+**3D intro film:** stopped by the user on 2026-12-25 after a rough cut; don't
+fix or render it. Its renderer was removed; only the rough videos and stills in
+`video/out/preview/` (git-ignored) and the storyboard remain. The user made the
+film on the landing page instead.
+
 ## Deployed 2026-12-21
 
 At the user's request ("commit and deploy everything"), commit `e9afa11` was

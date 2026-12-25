@@ -32,6 +32,7 @@ type discoveredVideo struct {
 	Title           string
 	Duration        string // "m:ss" / "h:mm:ss"
 	FoundInPlaylist string // "" when not in any known playlist
+	PublishedAt     *time.Time
 }
 
 type playlistMeta struct {
@@ -50,7 +51,13 @@ func (y *youtube) get(ctx context.Context, path string, q url.Values, dst any) e
 	}
 	resp, err := y.client.Do(req)
 	if err != nil {
-		return err
+		// net/http's error quotes the URL, which has the key in it; keep only
+		// the cause so it never reaches a log.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return fmt.Errorf("youtube %s: %w", path, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
@@ -116,24 +123,40 @@ func (y *youtube) playlistItems(ctx context.Context, playlistID string) ([]playl
 	}
 }
 
-// durations maps video ids to formatted durations (videos.list, 50 ids a call).
-func (y *youtube) durations(ctx context.Context, ids []string) (map[string]string, error) {
-	out := map[string]string{}
-	for start := 0; start < len(ids); start += 50 {
-		end := min(start+50, len(ids))
+// videosPerCall is the most ids one videos.list call takes.
+const videosPerCall = 50
+
+type videoDetail struct {
+	duration    string     // "m:ss" / "h:mm:ss"
+	publishedAt *time.Time // the video's own date; nil if YouTube gave none
+}
+
+// videoDetails maps video ids to their duration and publish date
+// (videos.list). Ids YouTube doesn't return (removed, private) are missing.
+func (y *youtube) videoDetails(ctx context.Context, ids []string) (map[string]videoDetail, error) {
+	out := map[string]videoDetail{}
+	for start := 0; start < len(ids); start += videosPerCall {
+		end := min(start+videosPerCall, len(ids))
 		var res struct {
 			Items []struct {
-				ID             string `json:"id"`
+				ID      string `json:"id"`
+				Snippet struct {
+					PublishedAt string `json:"publishedAt"`
+				} `json:"snippet"`
 				ContentDetails struct {
 					Duration string `json:"duration"`
 				} `json:"contentDetails"`
 			} `json:"items"`
 		}
-		if err := y.get(ctx, "videos", url.Values{"part": {"contentDetails"}, "id": {strings.Join(ids[start:end], ",")}}, &res); err != nil {
+		if err := y.get(ctx, "videos", url.Values{"part": {"snippet,contentDetails"}, "id": {strings.Join(ids[start:end], ",")}}, &res); err != nil {
 			return nil, err
 		}
 		for _, it := range res.Items {
-			out[it.ID] = formatDuration(parseISODuration(it.ContentDetails.Duration))
+			d := videoDetail{duration: formatDuration(parseISODuration(it.ContentDetails.Duration))}
+			if at, err := time.Parse(time.RFC3339, it.Snippet.PublishedAt); err == nil {
+				d.publishedAt = &at
+			}
+			out[it.ID] = d
 		}
 	}
 	return out, nil
@@ -157,17 +180,17 @@ func (y *youtube) playlistVideos(ctx context.Context, playlistID string) ([]disc
 	if err != nil {
 		return nil, err
 	}
-	durs, err := y.durations(ctx, uniqueVideoIDs(items))
+	details, err := y.videoDetails(ctx, uniqueVideoIDs(items))
 	if err != nil {
 		return nil, err
 	}
 	out := make([]discoveredVideo, len(items))
 	for i, it := range items {
-		d, ok := durs[it.videoID]
+		d, ok := details[it.videoID]
 		if !ok {
-			d = "0:00"
+			d.duration = "0:00"
 		}
-		out[i] = discoveredVideo{it.videoID, it.title, d, playlistID}
+		out[i] = discoveredVideo{it.videoID, it.title, d.duration, playlistID, d.publishedAt}
 	}
 	return out, nil
 }
@@ -206,17 +229,17 @@ func (y *youtube) channelVideos(ctx context.Context, knownPlaylists []string) ([
 	if err != nil {
 		return nil, err
 	}
-	durs, err := y.durations(ctx, uniqueVideoIDs(uploads))
+	details, err := y.videoDetails(ctx, uniqueVideoIDs(uploads))
 	if err != nil {
 		return nil, err
 	}
 	out := make([]discoveredVideo, len(uploads))
 	for i, it := range uploads {
-		d, ok := durs[it.videoID]
+		d, ok := details[it.videoID]
 		if !ok {
-			d = "0:00"
+			d.duration = "0:00"
 		}
-		out[i] = discoveredVideo{it.videoID, it.title, d, foundIn[it.videoID]}
+		out[i] = discoveredVideo{it.videoID, it.title, d.duration, foundIn[it.videoID], d.publishedAt}
 	}
 	return out, nil
 }

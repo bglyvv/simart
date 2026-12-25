@@ -154,9 +154,13 @@ func Family(ctx context.Context, d Deps) (http.Handler, error) {
 	return wrap("family", svc.Routes(), d), nil
 }
 
-// Content is playlists, videos and the YouTube sync. On a new database it
-// seeds the playlists and videos.
+// Content is playlists, videos and the YouTube sync. It applies its own
+// migrations first. On a new database it seeds the playlists and videos; then
+// it fills missing publish dates from YouTube in the background.
 func Content(ctx context.Context, d Deps) (http.Handler, error) {
+	if err := migrate.Apply(ctx, d.Pool, "content", content.Migrations, "migrations"); err != nil {
+		return nil, err
+	}
 	svc := content.New(d.Pool, d.Tokens, config.String("YOUTUBE_API_KEY", ""))
 	seeded, err := svc.SeedLibrary(ctx)
 	if err != nil {
@@ -165,6 +169,7 @@ func Content(ctx context.Context, d Deps) (http.Handler, error) {
 	if seeded {
 		slog.Info("seeded the playlists and videos")
 	}
+	svc.BackfillPublishedDates(ctx)
 	return wrap("content", svc.Routes(), d), nil
 }
 

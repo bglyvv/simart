@@ -206,7 +206,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 | `DATABASE_URL` | all but gateway (optional for mail: only signatures need it) | the shared Neon DB; add `channel_binding=disable` |
 | `JWT_SIGNING_KEY` | all but gateway | must equal the .NET backend's `Jwt:SigningKey` |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | all but gateway | default `SimartBackend` / `SimartFrontend` |
-| `YOUTUBE_API_KEY` | content | YouTube Data API v3; only sync / verify / import need it |
+| `YOUTUBE_API_KEY` | content | YouTube Data API v3; sync / verify / import need it. Without it publish dates stay empty (see "Latest videos") |
 | `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `FRONTEND_BASE_URL` | identity | password-reset email |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | identity | optional: creates the admin when no admin has that email; that admin's password can't be changed in the app, and without the variable `admin@simart.az` is the protected one (set both on a new database, or it has no admin) |
 | `SEED_DEMO_CAMPAIGNS` | family | optional, default off: `1` seeds the two demo donation campaigns on a database without any |
@@ -229,7 +229,7 @@ such as Render sets `PORT`, which wins over the per-service `*_PORT`.
 service embeds its own (`//go:embed migrations/*.sql`): `identity` has
 `0001_teachers.sql`, `0002_guide_progress.sql` (the guide tour's "already seen" state) `0003_child_accounts.sql` (child logins, invite codes, retired families), `0004_child_school.sql` (the child's school), `0005_parent_pin_optional.sql` (parent PIN optional) `0006_teacher_status.sql` (teacher signup status) and `0007_teacher_password_reset.sql` (`password_reset_tokens.teacher_id`), `0008_partner_signup.sql` (partner status, phone, business type, `password_reset_tokens.partner_id`), `0009_admin_token_version.sql` (`admins.token_version`), `exam` has `0001_exam.sql` and
 `0002_visibility_and_focus.sql`, `0003_quiz_auto_advance_double_points.sql` and
-`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `mail` has `0001_signatures.sql`, `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time), `0003_habit_catalog.sql` (the approved habit catalog) `0004_habit_questions.sql` (habit questions) `0005_habit_progress.sql` (habit parts) and `0006_habit_more_icons.sql` (icons for the other 15 habits). Files run in name order, each
+`0004_assignment_starts_at.sql`, `chat` has `0001_chat.sql`, `lesson` has `0001_lesson.sql`, `mail` has `0001_signatures.sql`, `content` has `0001_video_published_at.sql` (`videos.published_at`), `family` has `0001_game_difficulty.sql` (adds a column to the .NET-era `game_results`) and `0002_game_sessions.sql` (game time), `0003_habit_catalog.sql` (the approved habit catalog) `0004_habit_questions.sql` (habit questions) `0005_habit_progress.sql` (habit parts) and `0006_habit_more_icons.sql` (icons for the other 15 habits). Files run in name order, each
 in one transaction under an advisory lock, and are recorded in
 `schema_migrations (service, version)`, so each runs once even when several
 processes start together. To change the schema, add the next numbered file
@@ -952,6 +952,45 @@ yoxlayın."}`. Requests count whether or not the email has an account, so a
 429 says nothing about registration. Normal requests still get 204. In
 memory, per process (one instance today).
 
+## Latest videos (content)
+
+For the public landing page (2026-12-25), `internal/content/latest.go`.
+
+### `GET /api/content/latest` (public)
+
+200:
+
+```json
+{ "animations": [V, V, V], "podcasts": [V, V, V] }
+```
+
+`V` = `{ "youtubeId", "title", "duration", "playlistTitle", "publishedAt" }`.
+`title` is as stored, `duration` is formatted as in `/playlists`, and
+`publishedAt` is RFC 3339 in UTC, or `null` when it isn't known.
+
+- Only active videos in an active playlist, at most 3 per list. An empty list
+  is `[]`, never `null`.
+- The **playlist's** audience decides the list: `child` = animations,
+  `parent` = podcasts. A podcast must also be at least 10 minutes long
+  (`minPodcastSeconds`), because those playlists also hold short teasers.
+- Newest first by `published_at`, unknown dates last, then `sort_order` and id.
+- No `Cache-Control`, like the other open JSON reads (`/playlists`, `/api/books`).
+
+### `videos.published_at`
+
+Migration `content/0001_video_published_at` adds it, nullable. It is the
+video's own YouTube publish date, not when it was added to a playlist.
+
+- **Import** saves it from the same `videos.list` call that gives durations.
+- **`POST /api/content/videos`** looks it up (5 s limit). If that fails, the
+  video is saved without a date and a warning is logged.
+- **Start-up backfill:** after the seed, one background pass fetches missing
+  dates, 50 videos a call, 2 minutes at most. It never blocks or fails the
+  start, has no timer (Neon can sleep), and does nothing without
+  `YOUTUBE_API_KEY`. A new database's seeded videos get their dates this way,
+  so its lists are in no useful order for the first seconds. A video that
+  YouTube no longer returns stays `null` and is asked for again at each start.
+
 ## Exam module
 
 Exams (single choice, multiple choice and open questions) that children take
@@ -1651,7 +1690,7 @@ internal/gateway             routing table, reverse proxies, CORS
 internal/identity            accounts service (handlers, store, Resend mailer)
 internal/site                books + contact (validation, handlers, store, seed)
 internal/family              habits/XP, focus, leagues, wallet, games, social, watch progress
-internal/content             playlists, videos, YouTube Data API client
+internal/content             playlists, videos, latest videos, YouTube Data API client (+ migrations/)
 internal/partners            vouchers, reward proposals
 internal/exam                exams, classes, grading, XP, the live-quiz hub (+ migrations/)
 internal/chat                teacher messaging: direct chats, groups, long-poll notifier (+ migrations/)
@@ -1686,7 +1725,7 @@ go test ./...
 Unit tests cover routing, CORS, tokens, password-hash compatibility (including
 a hash produced by .NET), book and contact validation, price rounding, the guide tour's validation and route auth, the
 rate limiter, social handles (.NET byte order), game XP and the adaptive game levels, the streak bonus,
-the weekly streak, video durations (ISO 8601 and display format), the
+the weekly streak, video durations (ISO 8601 and display format), video publish dates (YouTube parsing, batching, no key in errors), the
 reward-proposal validation and change note, the migration runner's file
 ordering, and the exam module: scoring (partial credit), exam XP, quiz points,
 exam/quiz/assignment/grade validation, join codes and PINs, route

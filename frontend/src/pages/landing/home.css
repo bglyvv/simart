@@ -1,0 +1,239 @@
+/* The landing page around the book stage: header on the film, hero, video
+   sections, footer, player. The book stage itself is in ../LandingPage.css.
+   Ported from the approved design (1440 px wide); class prefix hm-. */
+.landing-page.home-page{--gold:#ffb349;--cream:#fdf8ee;--night:#2c1838;background:var(--night);color:var(--night);line-height:1.55;overflow-anchor:none}
+.home-page .hm-wrap{width:min(100% - 40px,clamp(0px,86%,1232px));margin-inline:auto}
+@media (min-width:1440px){.home-page .hm-wrap{width:clamp(1232px,74vw,1400px)}}
+.home-page :is(a,button):focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.home-page :is(.hm-more,.hm-hit):focus-visible{outline-color:#5b2a7e}
+
+/* ---- header */
+.landing-page.home-page .topbar{height:116px;padding:0 7%;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:height .3s,background-color .15s,transform .35s cubic-bezier(.22,.8,.24,1)}
+.landing-page.home-page .topbar.is-solid{height:72px;background:rgba(48,21,61,.94)}
+.landing-page.home-page .topbar.is-hidden:not(:focus-within){transform:translateY(-105%)}
+.landing-page.home-page .brand img{height:64px;transition:height .3s}
+.landing-page.home-page .is-solid .brand img{height:46px}
+.landing-page.home-page .nav{gap:20px}
+.landing-page.home-page .nav a{position:relative;padding:9px 16px;font-size:18px;font-weight:800;color:#fff;background:none}
+.landing-page.home-page .nav a:hover{color:#ffd79c}
+.landing-page.home-page .nav a.active{color:#ffbf60}
+.landing-page.home-page .nav a.active::after{content:'';position:absolute;bottom:2px;left:32%;right:32%;height:3px;border-radius:20px;background:var(--gold)}
+.landing-page.home-page .btn-login{padding:11px 28px;font-size:18px;font-weight:900;color:#321943;background:linear-gradient(#ffc361,#ffab39);box-shadow:none}
+.landing-page.home-page .btn-login:hover{background:linear-gradient(#ffcf80,#ffb550)}
+.landing-page.home-page .menu-btn{width:44px;height:44px;color:#fff;background:rgba(36,16,54,.55);box-shadow:none;border:1px solid rgba(255,255,255,.45)}
+@media (max-width:1100px){.landing-page.home-page .nav{gap:4px}}
+@media (max-width:860px){
+.landing-page.home-page .topbar{height:84px;padding:0 20px}
+.landing-page.home-page .topbar.is-solid{height:66px}
+.landing-page.home-page .brand img{height:50px}
+.landing-page.home-page .is-solid .brand img{height:42px}
+.landing-page.home-page .btn-login{padding:10px 20px;font-size:16px}}
+
+/* ---- buttons */
+.landing-page .hm-gold,.landing-page .hm-outline{display:inline-flex;align-items:center;justify-content:center;gap:11px;height:60px;padding:0 32px;border-radius:80px;font-size:19px;font-weight:900;white-space:nowrap}
+.landing-page .hm-gold{color:#321943;background:linear-gradient(#ffc361,#ffab39);box-shadow:0 4px 0 #c57428,0 8px 20px rgba(50,20,72,.2);transition:filter .2s,transform .12s,box-shadow .12s}
+.landing-page .hm-gold:hover{filter:brightness(1.06)}
+.landing-page .hm-gold:active{transform:translateY(3px);box-shadow:0 1px 0 #c57428,0 4px 12px rgba(50,20,72,.2)}
+.landing-page .cta .hm-gold{height:max(50px,calc(var(--u)*60));padding:0 max(24px,calc(var(--u)*32));font-size:max(16px,calc(var(--u)*19))}
+.landing-page .hm-outline{min-width:144px;font-weight:800;color:#fff;background:rgba(85,43,114,.27);border:2px solid rgba(255,255,255,.73);transition:background .2s}
+.landing-page .hm-outline:hover{background:rgba(255,255,255,.18)}
+
+/* ---- hero */
+.home-page .hm-hero{position:relative;height:100vh;height:100svh;min-height:600px;overflow:hidden;isolation:isolate;background:#30153d;color:#fff}
+.home-page .hm-hero-media{position:absolute;inset:0;z-index:-1}
+.home-page .hm-hero-media video{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--focus);transition:opacity .4s linear}
+.home-page .hm-hero-media.is-dark video{opacity:0}
+.home-page .hm-hero-media::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(29,13,55,.8),transparent 23%,transparent 74%,rgba(28,12,55,.87)),linear-gradient(90deg,rgba(45,16,63,.91),rgba(58,23,83,.76) 34%,rgba(58,23,83,.62) 43%,transparent 63%)}
+.home-page .hm-hero-text{position:absolute;left:7%;top:50%;transform:translateY(-50%)}
+.home-page h1{margin:0;font-weight:900;font-size:clamp(48px,4.72vw,84px);line-height:1.16;letter-spacing:-.03em;color:#fff9e9;white-space:nowrap}
+.home-page .hm-hero-text p{margin:23px 0 36px;max-width:min(470px,36vw);font-weight:600;font-size:clamp(18px,1.53vw,26px);line-height:1.6;color:#fff8fb;text-shadow:0 2px 8px #301036}
+@media (min-width:1600px){.home-page .hm-hero-text p{max-width:30vw}}
+.home-page .hm-hero-actions{display:flex;gap:20px}
+.home-page .hm-hero-foot{position:absolute;left:7%;right:7%;bottom:62px;display:flex;justify-content:flex-end;align-items:flex-end}
+.landing-page .hm-scroll{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:16px;font-weight:800;white-space:nowrap;border-radius:12px;text-shadow:0 1px 6px #281631}
+.home-page .hm-tools{display:flex;gap:12px}
+.landing-page .hm-tool{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;padding:0 16px;border-radius:80px;font-size:16px;font-weight:900;color:#fff;background:rgba(36,16,54,.67);border:1px solid rgba(255,255,255,.47);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:background .2s}
+.landing-page .hm-tool{white-space:nowrap}
+.landing-page .hm-tool:hover{background:rgba(70,36,98,.85)}
+.landing-page .hm-tool.is-round{width:48px;padding:0}
+/* the waving edges (waveMarkup.ts): a solid wave drifting sideways.
+   Only its transform moves; content-visibility rests it off screen. */
+.home-page .hm-wave{--tile:max(100%,720px);--drift:18s;position:absolute;left:0;bottom:-2px;width:100%;height:64px;overflow:hidden;content-visibility:auto;pointer-events:none}
+.home-page .hm-wave svg{position:absolute;left:0;top:0;display:block;width:calc(var(--tile)*2);max-width:none;height:100%;transform:translate3d(-40%,0,0);animation:hm-drift var(--drift) linear calc(var(--drift)*-.8) infinite}
+@keyframes hm-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media (max-width:1000px){.home-page .hm-wave{--drift:12s}}
+@media (min-width:1700px){.home-page .hm-wave{--drift:24s}}
+@media (prefers-reduced-motion:reduce){.home-page .hm-wave svg{animation:none}}
+.home-page .hm-hero .hm-wave{height:42px}
+.home-page .hm-wave.is-top{top:-2px;bottom:auto;z-index:1;transform:rotate(180deg)}
+@media (max-height:519px){.home-page .hm-wave.is-top{height:44px}}
+
+/* ---- the film's subtitles: right of the words and above the sound buttons */
+.home-page .hm-captions{position:absolute;z-index:1;left:max(46%,calc(7% + 400px));right:7%;bottom:134px;display:grid;align-items:end;pointer-events:none;font-size:clamp(18px,1.75vw,32px)}
+.home-page .hm-captions p{grid-area:1/1;margin:0;max-width:none;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .28s,transform .28s cubic-bezier(.22,.8,.24,1)}
+.home-page .hm-captions p.is-on{opacity:1;transform:none;transition-delay:.06s}
+.home-page .hm-captions span{position:relative;display:inline-block;font-weight:800;font-size:inherit;line-height:1.32;letter-spacing:-.01em;color:#fff6e2;text-wrap:balance;text-shadow:0 1px 3px rgba(30,10,42,.9),0 2px 14px rgba(30,10,42,.8)}
+.home-page .hm-captions span::before{content:'';position:absolute;z-index:-1;inset:-.7em -1.3em -.55em;border-radius:2em;background:rgba(38,14,54,.74);filter:blur(16px)}
+.home-page .hm-captions span::after{content:'';position:absolute;left:50%;top:-.42em;width:1.5em;height:3px;margin-left:-.75em;border-radius:3px;background:var(--gold)}
+@media (prefers-reduced-motion:reduce){.home-page .hm-captions p{transform:none;transition:none}}
+
+/* lying phones: they would be below the fold and on top of the exam page */
+@media (min-aspect-ratio:1/1) and (max-height:560px){.home-page .hm-hero-media .hm-captions{display:none}}
+
+/* upright screens: words on the plain purple, the whole 16:9 picture below them
+   (every scene has faces near an edge, so it is never cropped) */
+@media (max-width:719px),(max-aspect-ratio:1/1){
+.home-page .hm-hero{height:auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-bottom:178px}
+.home-page .hm-hero-text{position:static;transform:none;padding:92px 20px 0;text-align:center}
+.home-page h1{font-size:clamp(40px,11vw,68px)}
+.home-page .hm-hero-text p{max-width:560px;margin:10px auto 22px;font-size:clamp(17px,2.6vw,22px);line-height:1.5}
+.home-page .hm-hero-actions{justify-content:center;gap:12px}
+.landing-page .hm-hero-actions :is(.hm-gold,.hm-outline){height:54px;padding:0 24px;font-size:17px;min-width:0}
+.home-page .hm-hero-media{position:relative;inset:auto;flex:none;width:100%;aspect-ratio:16/9;margin:auto 0}
+.home-page .hm-hero-media video{position:absolute;inset:0;object-position:var(--focus-phone);-webkit-mask:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
+.home-page .hm-hero-media::after{content:none}
+.home-page .hm-hero-text{order:-1}
+.home-page .hm-hero-media .hm-captions{left:20px;right:20px;top:calc(100% + 14px);bottom:auto;align-items:start;font-size:clamp(15px,4.4vw,26px)}
+.home-page .hm-hero-media .hm-captions span::before{content:none}
+.home-page .hm-hero-foot{left:20px;right:20px;bottom:50px;justify-content:space-between;align-items:center}
+.landing-page .hm-scroll{position:static;transform:none;flex-direction:row;min-height:44px;font-size:15px}
+.landing-page .hm-tool{height:44px;font-size:15px}
+.landing-page .hm-tool.is-round{width:44px}}
+
+@media (max-width:359px){
+.home-page .hm-hero-text{padding-top:78px}
+.home-page .hm-hero-text p{margin:4px auto 14px;font-size:16px;line-height:1.45}
+.home-page .hm-hero-media .hm-captions{top:calc(100% + 9px)}
+.home-page .hm-hero-foot{left:14px;right:14px}
+.home-page .hm-tools{gap:8px}
+.landing-page .hm-scroll,.landing-page .hm-tool{font-size:13.5px}
+.landing-page .hm-tool{gap:7px;padding:0 11px}}
+
+/* the page keeps its own place when the book section changes height (BooksSection.tsx, bookJourney.ts) */
+.home-page{overflow-anchor:none}
+
+/* ---- section headings */
+.home-page :is(.hm-section,.hero) h2{position:relative;display:inline-block;margin:0;font-weight:900;font-size:52px;line-height:1.16;letter-spacing:-.027em;color:#5b2a7e}
+.landing-page.home-page .hero h2{font-size:max(28px,calc(var(--u)*52));color:#fff8eb;text-wrap:balance}
+/* phones and tablets: sizes that don't follow --u, which the engine works out from this text's height */
+.landing-page.home-page .swipe-mode .hero h2{font-size:clamp(30px,8.4vw,48px)}
+.landing-page.home-page .swipe-mode .hero p{margin-top:10px;font-size:clamp(16px,2.6vw,20px);text-wrap:balance}
+.landing-page.home-page .swipe-mode .cta .hm-gold{height:52px;padding:0 26px;font-size:17px}
+.home-page :is(.hm-section,.hero) h2::before,.home-page :is(.hm-section,.hero) h2::after{content:'';position:absolute;top:.12em;left:-1.42em;width:.92em;height:.81em;background:url('../../assets/landing/spark.svg') center/contain no-repeat}
+.home-page :is(.hm-section,.hero) h2::after{left:auto;right:-1.42em;transform:scaleX(-1)}
+.home-page .hm-lead{margin:10px 0 0;text-wrap:balance;font-weight:600;font-size:21px;color:#66536e}
+/* the 1px overlap hides the hairline a fractional zoom leaves between sections */
+.home-page .hm-section{position:relative;margin-top:-1px;text-align:center}
+.home-page .hm-animations{padding:65px 0 119px;background:var(--cream)}
+.home-page .hm-podcasts{padding:53px 0 90px;background:linear-gradient(#efe3f1,#f7edf4)}
+
+/* ---- video cards. The play button sits bottom right: the channel's real
+   thumbnails carry their title bottom left. */
+.home-page .hm-row{display:flex;justify-content:center;gap:36px;margin-top:45px;text-align:left}
+.home-page .hm-row .hm-card{flex:0 1 calc((100% - 72px)/3);min-width:0}
+.home-page .hm-episodes{display:grid;grid-template-columns:635fr 547fr;gap:50px;margin-top:45px;text-align:left}
+.home-page .hm-side{display:flex;flex-direction:column;justify-content:center;gap:25px;min-width:0}
+.home-page .hm-card{position:relative}
+.home-page .hm-card.is-side{display:grid;grid-template-columns:277fr 246fr;align-items:center;gap:24px}
+.home-page .hm-card.is-side + .hm-card.is-side{padding-top:25px;border-top:1px solid #decde5}
+.home-page .hm-thumb{position:relative;aspect-ratio:16/9;border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#6f3a96,#45205f);box-shadow:0 14px 29px rgba(57,20,71,.14);isolation:isolate}
+.home-page .is-side .hm-thumb{border-radius:18px}
+.home-page .hm-thumb img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.015);transition:transform .5s cubic-bezier(.22,.8,.24,1)}
+.home-page .hm-thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(-30deg,rgba(33,9,50,.3),transparent 32%);pointer-events:none}
+.landing-page .hm-play{position:absolute;z-index:1;right:20px;bottom:20px;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;border:2px solid #fff;color:#5b2a7e;background:rgba(255,252,244,.93);box-shadow:0 4px 20px rgba(28,15,62,.32);transition:transform .2s cubic-bezier(.22,.8,.24,1)}
+.landing-page .is-large .hm-play{right:23px;bottom:23px;width:66px;height:66px}
+.landing-page .is-side .hm-play{right:12px;bottom:12px;width:44px;height:44px}
+.home-page .hm-play svg{width:36%;height:auto;transform:translateX(8%)}
+/* the whole card plays the video */
+.landing-page .hm-hit{position:absolute;z-index:2;inset:-6px;border-radius:30px;cursor:pointer}
+.landing-page .is-side .hm-hit{border-radius:22px}
+.landing-page .is-side + .is-side .hm-hit{top:19px}
+.home-page .hm-card-text{position:relative}
+.home-page .hm-row .hm-card-text{min-height:108px;margin-top:20px}
+.home-page .is-large .hm-card-text{min-height:96px;margin-top:22px}
+.home-page .hm-card h3{margin:0;font-weight:900;font-size:26px;line-height:1.3;letter-spacing:-.02em;color:var(--night);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.home-page .is-side h3{font-size:22px;-webkit-line-clamp:4}
+.home-page .hm-card-text p{margin:5px 0 0;font-size:18px;font-weight:600;color:#785990}
+.home-page .hm-duration{white-space:nowrap;font-variant-numeric:tabular-nums}
+.home-page span + .hm-duration::before{content:'·';margin:0 .4em}
+.home-page .is-side .hm-card-text p{font-size:16px}
+.home-page .hm-card h3 i{display:block;width:62%;height:.8em;margin-top:.25em;border-radius:8px;background:rgba(91,42,126,.12)}
+.landing-page .hm-more{display:inline-flex;align-items:center;gap:13px;margin-top:10px;padding-bottom:4px;border-bottom:2px solid #bb96c8;font-size:19px;font-weight:900;color:#5b2a7e;transition:border-color .2s}
+.landing-page .hm-more:hover{border-color:#5b2a7e}
+.home-page .hm-more svg{transition:transform .2s}
+@media (hover:hover){
+.home-page .hm-card:not(.is-empty):hover .hm-thumb img{transform:scale(1.045)}
+.home-page .hm-card:hover .hm-play{transform:scale(1.07)}
+.home-page .hm-more:hover svg{transform:translateX(4px)}}
+
+@media (max-width:1100px){
+.home-page .hm-row{gap:22px}
+.home-page .hm-row .hm-card{flex-basis:calc((100% - 44px)/3)}
+.home-page .hm-episodes{gap:32px}
+.home-page .hm-card.is-side{gap:16px}
+.home-page .hm-card h3{font-size:22px}
+.home-page .is-side h3{font-size:18px}
+.landing-page .hm-play{width:50px;height:50px;right:14px;bottom:14px}}
+@media (max-width:860px){
+.home-page :is(.hm-section,.hero) h2{font-size:44px}
+.home-page .hm-lead{font-size:18px}
+.home-page .hm-episodes{grid-template-columns:1fr;gap:24px}
+.home-page .hm-card.is-side{grid-template-columns:44fr 56fr}
+.home-page .is-large .hm-card-text{min-height:0}}
+@media (max-width:640px){
+.home-page :is(.hm-section,.hero) h2{font-size:36px}
+.landing-page.home-page .hero h2::before,.landing-page.home-page .hero h2::after{display:none}
+.home-page .hm-lead{font-size:17px;line-height:1.45}
+.home-page .hm-animations{padding:44px 0 96px}
+.home-page .hm-podcasts{padding:36px 0 64px}
+.home-page .hm-row{flex-direction:column;gap:28px;margin-top:28px}
+.home-page .hm-row .hm-card{flex:none}
+.home-page .hm-episodes{margin-top:28px}
+.home-page .hm-thumb{border-radius:20px}
+.home-page .is-side .hm-thumb{border-radius:14px}
+.home-page .hm-row .hm-card-text,.home-page .is-large .hm-card-text{min-height:62px;margin-top:14px}
+.home-page .is-large .hm-card-text{min-height:86px}
+.home-page .is-side .hm-card-text{min-height:84px;display:flex;flex-direction:column;justify-content:center}
+.home-page .hm-card.is-side{gap:14px}
+.home-page .hm-card-text p,.home-page .is-side .hm-card-text p{margin-top:2px;font-size:15px;line-height:1.35}
+.home-page .is-side h3{font-size:16px;line-height:1.28;-webkit-line-clamp:3}
+.landing-page .is-large .hm-play,.landing-page .hm-play{width:56px;height:56px;right:16px;bottom:16px}
+.landing-page .is-side .hm-play{width:38px;height:38px;right:6px;bottom:6px}
+.landing-page .hm-more{margin-top:28px;min-height:44px;font-size:18px}}
+
+/* ---- books on upright screens: keep the trees and flowers in the picture */
+.landing-page .swipe-mode .bg{object-position:4% 100%}
+
+/* ---- footer */
+.home-page .hm-footer{background:var(--night);color:#fff}
+.home-page .hm-footer .hm-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;min-height:117px;padding:20px 0}
+.home-page .hm-footer img{display:block;width:134px;height:auto}
+.home-page .hm-footer small{font-size:16px;font-weight:600}
+@media (max-width:640px){.home-page .hm-footer .hm-wrap{flex-direction:column;justify-content:center;text-align:center}
+.home-page .hm-footer small{font-size:14.5px}}
+
+/* ---- player */
+.home-page .hm-dialog{width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;color:#fff;background:transparent;overflow:hidden}
+.home-page .hm-dialog[open]{display:grid;place-items:center}
+.home-page .hm-dialog::backdrop{background:rgba(24,8,34,.92)}
+.home-page .hm-dialog-box{width:min(94vw,1280px,calc((100vh - 130px)*16/9))}
+.home-page .hm-dialog-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.home-page .hm-dialog-bar p{margin:0;min-width:0;font-size:20px;font-weight:800;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.landing-page .hm-dialog-close{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.4);transition:background .2s}
+.landing-page .hm-dialog-close:hover{background:rgba(255,255,255,.24)}
+.home-page .hm-dialog-frame{aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000}
+.home-page .hm-dialog-frame :is(iframe,video){display:block;width:100%;height:100%;border:0;object-fit:contain}
+/* the film: subtitles over the picture, above the player's own controls; under
+   the picture when it is small */
+.home-page .hm-dialog-frame:has(.hm-film){overflow:visible;background:none}
+.home-page .hm-film{position:relative;height:100%;container-type:inline-size}
+.home-page .hm-film video{border-radius:18px;background:#000}
+.home-page .hm-film video:fullscreen{border-radius:0}
+.home-page .hm-film video::cue{font-family:Nunito,sans-serif;font-weight:800;color:#fff6e2;background:rgba(38,14,54,.8)}
+.home-page .hm-film .hm-captions{left:6%;right:6%;bottom:88px;font-size:clamp(20px,2.9cqw,34px)}
+@media (min-height:561px){@container (max-width:620px){.home-page .hm-film .hm-captions{left:0;right:0;top:calc(100% + 14px);bottom:auto;align-items:start;font-size:clamp(15px,4.4cqw,22px)}
+.home-page .hm-film .hm-captions span::before{content:none}}}
+@media (max-height:560px){.home-page .hm-film .hm-captions{bottom:74px;font-size:16px}}
+@media (prefers-reduced-motion:no-preference){.home-page .hm-dialog-box{animation:hm-in .25s cubic-bezier(.22,.8,.24,1)}
+@keyframes hm-in{from{opacity:0;transform:scale(.97)}}}
+@media (prefers-reduced-motion:reduce){.landing-page.home-page :is(.topbar,.brand img,.hm-thumb img,.hm-play,.hm-more svg,.hm-gold){transition:none}}

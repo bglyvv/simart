@@ -48,6 +48,7 @@ func (s *Service) Routes() http.Handler {
 	mux.HandleFunc("GET /healthz", httpx.Health)
 
 	mux.HandleFunc("GET /api/content/playlists", s.playlists) // open: the family app's video library
+	mux.HandleFunc("GET /api/content/latest", s.latest)       // open: the landing page
 	mux.HandleFunc("POST /api/content/playlists", need(s.createPlaylist))
 	mux.HandleFunc("POST /api/content/playlists/verify-youtube", need(s.verifyYoutube))
 	mux.HandleFunc("POST /api/content/playlists/import-youtube", need(s.importYoutube))
@@ -391,9 +392,9 @@ func (s *Service) importYoutube(w http.ResponseWriter, r *http.Request) {
 			}
 			secs, _ := parseDuration(v.Duration)
 			if _, err := tx.Exec(ctx,
-				`INSERT INTO videos (id, playlist_id, youtube_video_id, title, duration_seconds, audience, sort_order, is_deleted)
-				 VALUES ($1,$2,$3,$4,$5,$6,$7,false)`,
-				uuid.New(), p.ID, v.YoutubeVideoID, v.Title, secs, in.Audience, i-skipped); err != nil {
+				`INSERT INTO videos (id, playlist_id, youtube_video_id, title, duration_seconds, audience, sort_order, published_at, is_deleted)
+				 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false)`,
+				uuid.New(), p.ID, v.YoutubeVideoID, v.Title, secs, in.Audience, i-skipped, v.PublishedAt); err != nil {
 				return err
 			}
 			existing[v.YoutubeVideoID] = true
@@ -540,6 +541,7 @@ func (s *Service) assignVideo(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "duration must look like m:ss or h:mm:ss.")
 		return
 	}
+	publishedAt := s.lookupPublishedAt(ctx, body.YoutubeVideoID)
 	id, title := uuid.New(), strings.TrimSpace(body.Title)
 	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		sortOrder := 0
@@ -550,8 +552,8 @@ func (s *Service) assignVideo(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_, err := tx.Exec(ctx,
-			`INSERT INTO videos (id, playlist_id, youtube_video_id, title, duration_seconds, audience, sort_order, is_deleted)
-			 VALUES ($1,$2,$3,$4,$5,$6,$7,false)`, id, playlistID, body.YoutubeVideoID, title, secs, body.Audience, sortOrder)
+			`INSERT INTO videos (id, playlist_id, youtube_video_id, title, duration_seconds, audience, sort_order, published_at, is_deleted)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false)`, id, playlistID, body.YoutubeVideoID, title, secs, body.Audience, sortOrder, publishedAt)
 		return err
 	})
 	if err != nil {

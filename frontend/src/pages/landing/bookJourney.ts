@@ -16,7 +16,14 @@
  *    returned cleanup, which also stops the rAF loop and pending timers —
  *    otherwise leaving the page (e.g. "Daxil ol") would leave the loop and the
  *    window/keyboard handlers running, and React StrictMode's double effect
- *    run would attach every handler twice.
+ *    run would attach every handler twice;
+ *  - the journey is one section of a longer page, not the whole page: scroll
+ *    positions are relative to it, starting (or restarting) the engine never
+ *    moves the page, the arrow keys work only while it is on screen, the
+ *    frame loop sleeps while it isn't, and the shelf keeps still for the
+ *    first LEAD units of scrolling so arriving a little too far doesn't open
+ *    a book;
+ *  - the shelf is straight, drawn in CSS, with the landing design's measures.
  */
 /* simple illustrated avatar, shown when a book has no author photo. Module
    level (moved out of initBookJourney) so the admin books page can preview it. */
@@ -51,6 +58,36 @@ export function ringOffset(i, sel, n) {
   return k;
 }
 
+const LEAD = 8;           // units of scroll at the start during which the shelf stays put
+function buildTimeline(m) {
+  const leavesU = [];
+  for (let k = 0; k < m; k++) leavesU.push([LEAD + 30 + 17 * k, LEAD + 38 + 17 * k]);
+  const lastEnd = leavesU.length ? leavesU[leavesU.length - 1][1] : LEAD + 25;
+  const closeU = [lastEnd + 10, lastEnd + 19];
+  const total = closeU[1] + 9;
+  const n = ([a, b]) => [a / total, b / total];
+  const tl = { grow: n([LEAD, LEAD + 10]), open: n([LEAD + 15, LEAD + 25]), leaves: leavesU.map(n), close: n(closeU) };
+  const trans = [tl.grow, tl.open, ...tl.leaves, tl.close];
+  const hold = [0];
+  for (let i = 0; i < trans.length; i++) {
+    const nextStart = i + 1 < trans.length ? trans[i + 1][0] : 1;
+    hold.push((trans[i][1] + nextStart) / 2);
+  }
+  return { tl, trans, hold, total };
+}
+/* the section's height for a timeline of `units`: every page takes the same scroll */
+const heightOf = units => (100 + 4.6 * units).toFixed(1) + 'vh';
+
+/* "author" (one) on the bundled fallback books, "authors" (one or more) from the API */
+const authorsOf = b => (b.authors && b.authors.length ? b.authors : b.author ? [b.author] : []);
+/* pages after the title page: one per author, about, price, where to buy, rounded up to full leaves */
+const leafCount = (b, stores) => Math.ceil((authorsOf(b).length + 2 + ((b.stores || stores).length ? 1 : 0)) / 2);
+
+/** The section's height once `books` are in it, for reserving it before the engine runs. */
+export function journeyHeight(books, stores) {
+  return heightOf(buildTimeline(leafCount(books[initialSelectedIndex(books.length)], stores)).total);
+}
+
 export function initBookJourney(root, BOOKS, STORES) {
 let disposed = false, rafId = 0;
 const disposers = [];
@@ -66,42 +103,28 @@ const on = (target, type, fn, opts) => {
    ===================================================================== */
 /* The timeline depends on how many page leaves the selected book has (one
    page per author makes it vary), so it is rebuilt by setTimeline(). Unit
-   lengths keep the original pacing: with 3 leaves it is exactly the old
-   grow [0,.10] · open [.15,.25] · l1 [.30,.38] · l2 [.47,.55] · l3 [.64,.72] · close [.82,.91]. */
+   lengths keep the original pacing: after LEAD, with 3 leaves it is the old
+   grow [0,10] · open [15,25] · l1 [30,38] · l2 [47,55] · l3 [64,72] · close [82,91]. */
 let TL = null;            // { grow, open, leaves: [[a,b], …], close }
 let TRANSITIONS = [];
 let HOLD = [];            // resting progress of each stop: shelf, closed, title, spreads…, back cover
 let LAST = 0;
-let journeyUnits = 100;   // length of the timeline in units (100 with 3 leaves)
-function buildTimeline(m) {
-  const leavesU = [];
-  for (let k = 0; k < m; k++) leavesU.push([30 + 17 * k, 38 + 17 * k]);
-  const lastEnd = leavesU.length ? leavesU[leavesU.length - 1][1] : 25;
-  const closeU = [lastEnd + 10, lastEnd + 19];
-  const total = closeU[1] + 9;
-  const n = ([a, b]) => [a / total, b / total];
-  const tl = { grow: n([0, 10]), open: n([15, 25]), leaves: leavesU.map(n), close: n(closeU) };
-  const trans = [tl.grow, tl.open, ...tl.leaves, tl.close];
-  const hold = [0];
-  for (let i = 0; i < trans.length; i++) {
-    const nextStart = i + 1 < trans.length ? trans[i + 1][0] : 1;
-    hold.push((trans[i][1] + nextStart) / 2);
-  }
-  return { tl, trans, hold, total };
-}
+let journeyUnits = 100;   // length of the timeline in units (LEAD + 100 with 3 leaves)
 const SNAP = true;            // finish a page turn when the user stops mid-turn
 const VISIBLE_SIDE = 2;       // centre ± 2 = 5 books on the arch
 
 /* =====================================================================
-   REFERENCE GEOMETRY (measured from the GIF, 1106 × 618 design pixels)
+   REFERENCE GEOMETRY (the landing design's shelf, 1440 px wide)
    ===================================================================== */
 const REF = {
-  cx: 553,
-  center: { y: 337, w: 200, h: 267 },
-  slots: [ null, { dx: 197, h: 202, rot: 3 }, { dx: 354, h: 195, rot: 6.5 }, { dx: 520, h: 186, rot: 9 } ],
-  shelf: { apex: 435, depth: 17, front: 11, R: 1830, x0: 112, x1: 998 },
-  stand: 8
+  cx: 720,
+  center: { w: 252, h: 336 },
+  slots: [ null, { dx: 256, h: 284, rot: 3 }, { dx: 480, h: 248, rot: 4 }, { dx: 690, h: 236, rot: 5 } ],
+  shelf: { w: 1190, h: 34, y: 628 },         // y: the board the books stand on
+  titleY: 121, ctaY: 706, bottom: 770,
+  arrow: { dx: 636, y: 455 }
 };
+const TOP_GAP = 64;       // kept free at the top of the stage: the wave, or the site header
 
 /* ===================================================================== */
 const $ = id => root.querySelector('#' + id);
@@ -111,7 +134,7 @@ const seg = (p, [a, b]) => clamp((p - a) / (b - a));
 const ease = t => (t = clamp(t), t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const stage = $('stage'), journey = $('journey'), header = $('topbar');
+const stage = $('stage'), journey = $('journey'), loader = $('loader');
 const hero = $('hero'), arc = $('arc'), shelf = $('shelf'), platform = $('platform');
 const prevBtn = $('prev'), nextBtn = $('next'), cta = $('cta'), dotsEl = $('dots');
 const anchor = $('anchor'), book = $('book'), backTo = $('backTo'), live = $('live');
@@ -206,8 +229,6 @@ function scene(theme = 'meadow') {
 
 /* ============================================================ BOOK CONTENT */
 const names = list => list.length < 2 ? (list[0] || '') : `${list.slice(0, -1).join(', ')} və ${list[list.length - 1]}`;
-/* "author" (one) on the bundled fallback books, "authors" (one or more) from the API */
-const authorsOf = b => (b.authors && b.authors.length ? b.authors : b.author ? [b.author] : []);
 
 /* The book's pages in reading order after the title page: one per author,
    then about, price and where-to-buy. An odd count gets a closing page so the
@@ -258,7 +279,7 @@ function setTimeline(m) {
   const t = buildTimeline(m);
   TL = t.tl; TRANSITIONS = t.trans; HOLD = t.hold; LAST = HOLD.length - 1; journeyUnits = t.total;
   // keep scroll-per-page the same whatever the page count (560vh with 3 leaves)
-  journey.style.setProperty('--jh', (100 + 4.6 * journeyUnits).toFixed(1) + 'vh');
+  journey.style.setProperty('--jh', heightOf(journeyUnits));
   $('steps').innerHTML = HOLD.slice(1).map(() => '<i></i>').join('');
   stepDots = [...$('steps').children];
   if (swipeF > LAST) swipeF = shownF = LAST;
@@ -307,14 +328,17 @@ dots.forEach((d, i) => on(d, 'click', () => select(i)));
 function offsetOf(i, sel = selected) {
   return ringOffset(i, sel, N);
 }
-function standY(dxRef) { const R = REF.shelf.R; return REF.shelf.apex + REF.stand + (R - Math.sqrt(R * R - dxRef * dxRef)); }
+/* centre of a book that stands on the shelf with its lowest corner, tilted by rot */
+function standY(h, rot) {
+  const a = rot * Math.PI / 180;
+  return -(h * Math.cos(a) + h * .75 * Math.sin(a)) / 2 + 1;
+}
 function pose(k) {
   const a = Math.min(Math.abs(k), 3), sg = Math.sign(k) || 0;
-  const u = G.u;
-  if (a === 0) return { x: G.ox + REF.cx * u, y: G.oy + REF.center.y * u, s: 1, r: 0, o: 1, z: 10 };
+  const u = G.u, x = G.sw / 2;
+  if (a === 0) return { x, y: G.shelfY + standY(REF.center.h, 0) * u, s: 1, r: 0, o: 1, z: 10 };
   const sl = REF.slots[a];
-  const cy = standY(sl.dx) - sl.h / 2;
-  return { x: G.ox + (REF.cx + sg * sl.dx * G.dxScale) * u, y: G.oy + cy * u, s: sl.h / REF.center.h, r: sg * sl.rot,
+  return { x: x + sg * sl.dx * G.dxScale * u, y: G.shelfY + standY(sl.h, sl.rot) * u, s: sl.h / REF.center.h, r: sg * sl.rot,
            o: a <= VISIBLE_SIDE ? 1 : 0, z: 10 - a };
 }
 function applyPose(t, P) {
@@ -362,66 +386,83 @@ function select(i) {
 const shift = d => select(selected + d);
 on(prevBtn, 'click', () => shift(-1));
 on(nextBtn, 'click', () => shift(1));
+/* still on the shelf: the book hasn't started to move */
+const onShelf = () => shown <= TL.grow[0] + .02;
+/* the section fills the middle of the window */
+function onScreen() {
+  const r = stage.getBoundingClientRect(), mid = innerHeight / 2;
+  return r.top < mid && r.bottom > mid;
+}
 on(document, 'keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  if (!onScreen() || document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select,video')) return;
   const d = e.key === 'ArrowRight' ? 1 : -1;
   if (swipeMode && Math.round(swipeF) >= 1) { swipeTo(Math.round(swipeF) + d); e.preventDefault(); return; }  // turn pages
-  if (shown > .02) return;
+  if (!onShelf()) return;
   shift(d); e.preventDefault();                                                                           // change book
 });
 /* swipe on the arch (touch & mouse drag) */
 let swX = null, swiped = false;
-on(arc, 'pointerdown', e => { if (shown > .02) return; swX = e.clientX; swiped = false; });
+on(arc, 'pointerdown', e => { if (!onShelf()) return; swX = e.clientX; swiped = false; });
 on(window, 'pointerup', e => {
   if (swX === null) return;
   const dx = e.clientX - swX; swX = null;
   if (Math.abs(dx) > 45) { swiped = true; shift(dx < 0 ? 1 : -1); setTimeout(() => swiped = false, 50); }
 });
 
-/* ============================================================ SHELF SVG */
-function arcPath(yApex, x0, x1, R) {           // y of a circular arc's end points, given its apex
-  const h = (x1 - x0) / 2;
-  return { y: yApex + (R - Math.sqrt(R * R - h * h)) };
-}
-function buildShelf() {
-  const S = REF.shelf, x0 = S.x0, x1 = S.x1, R = S.R;
-  const back = arcPath(S.apex, x0, x1, R), ftop = arcPath(S.apex + S.depth, x0, x1, R), fbot = arcPath(S.apex + S.depth + S.front, x0, x1, R);
-  const body = `M${x0} ${back.y} A${R} ${R} 0 0 1 ${x1} ${back.y} C${x1 + 9} ${back.y + 4} ${x1 + 9} ${fbot.y - 4} ${x1} ${fbot.y} A${R} ${R} 0 0 0 ${x0} ${fbot.y} C${x0 - 9} ${fbot.y - 4} ${x0 - 9} ${back.y + 4} ${x0} ${back.y}Z`;
-  const top = `M${x0} ${back.y} A${R} ${R} 0 0 1 ${x1} ${back.y} C${x1 + 7} ${back.y + 3} ${x1 + 7} ${ftop.y - 3} ${x1} ${ftop.y} A${R} ${R} 0 0 0 ${x0} ${ftop.y} C${x0 - 7} ${ftop.y - 3} ${x0 - 7} ${back.y + 3} ${x0} ${back.y}Z`;
-  const shadow = `M${x0 + 20} ${fbot.y + 4} A${R} ${R} 0 0 1 ${x1 - 20} ${fbot.y + 4} L${x1 - 30} ${fbot.y + 26} A${R} ${R} 0 0 0 ${x0 + 30} ${fbot.y + 26}Z`;
-  const hl = `M${x0 + 6} ${ftop.y - .5} A${R} ${R} 0 0 1 ${x1 - 6} ${ftop.y - .5}`;
-  $('shelfGroup').innerHTML = `<path d="${shadow}" fill="#6b3f6e" opacity=".22" filter="url(#shBlur)"/>
-    <path d="${body}" fill="url(#shFront)"/><path d="${body}" fill="url(#shSide)"/><path d="${top}" fill="url(#shTop)"/>
-    <path d="${hl}" fill="none" stroke="#fff6e4" stroke-width="1.6" opacity=".9"/>`;
-}
-
 /* ============================================================ LAYOUT */
 function layout() {
-  const sw = stage.clientWidth, sh = stage.clientHeight, hh = header.offsetHeight;
+  const sw = stage.clientWidth, sh = stage.clientHeight;
   const mobile = sw < 720 || sw / sh < .8;
+  const short = !mobile && sh < 520;                      // a phone held sideways
+  const hh = short ? 44 : TOP_GAP;
   setSwipeMode(mobile);
-  let u = mobile ? Math.min(sw / 450, (sh - hh) / 600) : Math.min(sw / 1106, sh / 618);
-  u = clamp(u, .4, 2);
-  const top = 90, bottom = 610;                      // design-space vertical extent of the hero
-  const free = sh - hh - (bottom - top) * u;
-  const oy = hh + Math.max(0, free / 2) - top * u + (mobile ? 0 : Math.min(0, free / 2));
-  const ox = (sw - 1106 * u) / 2;
-  G = { sw, sh, hh, u, ox, oy, mobile, dxScale: mobile ? .8 : 1 };
+  const S = REF.shelf;
+  let u, shelfY, heroTop, ctaTop, arrowX, arrowY;
+  if (mobile) {
+    /* phones: the text and buttons keep their own size, the books get the rest */
+    root.style.setProperty('--u', '.6px');
+    const heroH = hero.offsetHeight, ctaH = cta.offsetHeight, gap = clamp(sh * .04, 16, 40);
+    const room = sh - hh - 20 - heroH - ctaH - 2 * gap;
+    u = clamp(Math.min(sw / 470, room / (REF.center.h + S.h)), .4, 1.3);
+    const free = Math.max(0, room - (REF.center.h + S.h) * u);
+    heroTop = hh + free * .4;
+    shelfY = heroTop + heroH + gap + free * .1 + REF.center.h * u;
+    ctaTop = shelfY + S.h * u + gap;
+    arrowX = Math.max(34, sw / 2 - 170);
+    arrowY = ctaTop + $('explore').offsetHeight / 2;       // beside the button, clear of the covers
+  } else if (short) {
+    root.style.setProperty('--u', '.5px');
+    const heroH = hero.offsetHeight, ctaH = cta.offsetHeight, gap = 10;
+    u = clamp(Math.min(sw / 1300, (sh - hh - heroH - ctaH - 2 * gap - 12) / (REF.center.h + S.h)), .3, .6);
+    heroTop = hh;
+    shelfY = hh + heroH + gap + REF.center.h * u;
+    ctaTop = shelfY + S.h * u + gap;
+    arrowX = Math.max(34, sw / 2 - REF.arrow.dx * u);
+    arrowY = shelfY - (S.y - REF.arrow.y) * u;
+  } else {
+    u = clamp(Math.min(sw / 1300, sh / 800), .4, 2);
+    const used = (REF.bottom - REF.titleY) * u;
+    const oy = hh + Math.max(0, (sh - hh - 16 - used) / 2) - REF.titleY * u;
+    heroTop = oy + REF.titleY * u; shelfY = oy + S.y * u; ctaTop = oy + REF.ctaY * u;
+    arrowX = Math.max(34, sw / 2 - REF.arrow.dx * u);
+    arrowY = oy + REF.arrow.y * u;
+  }
+  G = { sw, sh, hh, u, shelfY, mobile, dxScale: mobile ? .92 : 1 };
 
   const rootStyle = root.style;
   rootStyle.setProperty('--u', u + 'px');
   rootStyle.setProperty('--tw', (REF.center.w * u) + 'px');
   rootStyle.setProperty('--th', (REF.center.h * u) + 'px');
 
-  hero.style.top = (oy + 97 * u) + 'px';
-  Object.assign(shelf.style, { left: ox + 'px', top: oy + 'px', width: 1106 * u + 'px', height: 618 * u + 'px',
-    transform: G.dxScale !== 1 ? `scaleX(${G.dxScale})` : '' });
-  const arrowY = oy + 377 * u;
-  const ax = mobile ? 26 : Math.max(30, ox + 60 * u);
-  prevBtn.style.transform = `translate(${ax}px,${arrowY}px) translate(-50%,-50%)`;
-  nextBtn.style.transform = `translate(${sw - ax}px,${arrowY}px) translate(-50%,-50%)`;
-  cta.style.top = (oy + 493 * u) + 'px';
-  platform.style.top = (oy + 400 * u) + 'px';
+  hero.style.top = heroTop + 'px';
+  Object.assign(shelf.style, { left: sw / 2 - S.w * u / 2 + 'px', top: shelfY + 'px', width: S.w * u + 'px', height: S.h * u + 'px' });
+  prevBtn.style.transform = `translate(${arrowX}px,${arrowY}px) translate(-50%,-50%)`;
+  nextBtn.style.transform = `translate(${sw - arrowX}px,${arrowY}px) translate(-50%,-50%)`;
+  cta.style.top = ctaTop + 'px';
+  platform.style.top = shelfY - 20 * u + 'px';
+  Object.assign(loader.style, { left: sw / 2 - REF.center.w * u / 2 + 'px', top: shelfY - REF.center.h * u + 'px',
+    width: REF.center.w * u + 'px', height: REF.center.h * u + 'px' });
 
   /* book size: one page is W × H; the open spread is 2W wide */
   const maxSpread = sw * (mobile ? .94 : .72);
@@ -459,8 +500,11 @@ function setPageDepth() {
 
 /* ============================================================ SCROLL → PROGRESS */
 const distance = () => Math.max(1, journey.offsetHeight - stage.offsetHeight);
-const targetProgress = () => clamp((scrollY - journey.offsetTop) / distance());
-const scrollToProgress = p => scrollTo({ top: journey.offsetTop + p * distance(), behavior: reduceMotion ? 'auto' : 'smooth' });
+const journeyTop = () => journey.getBoundingClientRect().top + scrollY;
+const rawProgress = () => clamp(-journey.getBoundingClientRect().top / distance());
+const isLoading = () => root.classList.contains('is-loading');
+const targetProgress = () => isLoading() ? 0 : rawProgress();   // the shelf stays put until the books are there
+const scrollToProgress = p => scrollTo({ top: journeyTop() + p * distance(), behavior: reduceMotion ? 'auto' : 'smooth' });
 
 /* Stops = the resting states: shelf, closed book, title, author, about, price, back cover.
    Desktop: reached by scrolling (HOLD = scroll progress of each stop).
@@ -477,21 +521,39 @@ function swipeTo(i) {
 function setSwipeMode(on) {
   if (on === swipeMode) return;
   const stop = swipeMode ? Math.round(swipeF) : nearestStop(shown);
-  const inJourney = scrollY < journey.offsetTop + journey.offsetHeight - 1;
   swipeMode = on;
   journey.classList.toggle('swipe-mode', on);
-  if (on && inJourney) scrollTo(0, journey.offsetTop);   // keep the book on screen when the page gets shorter
   $('hintText').textContent = on ? 'Sola-sağa sürüşdür' : 'Aşağı sürüşdür';
   $('hintArrow').textContent = on ? '↔' : '↓';
   if (on) { swipeF = shownF = stop; shown = progressAt(stop); }
-  else requestAnimationFrame(() => { scrollTo(0, journey.offsetTop + HOLD[stop] * distance()); shown = HOLD[stop]; });
 }
-const toTop = () => { if (scrollY > journey.offsetTop + 4) scrollTo({ top: journey.offsetTop, behavior: reduceMotion ? 'auto' : 'smooth' }); };
+/* Where the visitor is, measured while the page and the layout agree. After a
+   resize the section has another height; restorePlace() puts them back on the
+   same page of the book, or at the same distance past the section. */
+function measurePlace() {
+  const r = journey.getBoundingClientRect();
+  const past = r.bottom < innerHeight - (swipeMode ? 60 : 1);
+  return { at: past ? 'below' : r.top > (swipeMode ? innerHeight / 2 : 2) ? 'above' : 'in',
+    p: rawProgress(), offset: -r.top / r.height, gap: r.bottom - innerHeight, swipe: swipeMode,
+    docTop: r.top + scrollY, height: r.height, w: innerWidth, h: innerHeight };
+}
+let place = null;
+function restorePlace() {
+  const was = place, r = journey.getBoundingClientRect(), docTop = r.top + scrollY;
+  if (was.at === 'above' || (was.swipe === swipeMode && Math.abs(docTop - was.docTop) < 1 && Math.abs(r.height - was.height) < 1)) return;
+  let y;
+  if (was.at === 'below') y = docTop + r.height - innerHeight - was.gap;
+  else if (swipeMode) y = docTop + (was.swipe ? was.offset * r.height : 0);
+  else y = docTop + (was.swipe ? (swipeF > 0 ? HOLD[Math.round(swipeF)] : 0) : was.p) * distance();
+  scrollTo({ top: y, behavior: 'instant' });
+  if (!swipeMode) shown = targetProgress();
+}
+on(window, 'scroll', () => { if (place && place.w === innerWidth && place.h === innerHeight) place = measurePlace(); }, { passive: true });
+const toTop = () => { if (Math.abs(scrollY - journeyTop()) > 4) scrollTo({ top: journeyTop(), behavior: reduceMotion ? 'auto' : 'smooth' }); };
 function startJourney() { if (swipeMode) { toTop(); swipeTo(1); } else scrollToProgress(TL.grow[1] + .015); }
 function backToShelf() { if (swipeMode) { toTop(); swipeTo(0); } else scrollToProgress(0); }
 on($('explore'), 'click', startJourney);
 on(backTo, 'click', backToShelf);
-if ($('footerBack')) on($('footerBack'), 'click', backToShelf); // optional — the footer no longer has it
 on($('bPrev'), 'click', () => swipeTo(Math.round(swipeF) - 1));
 on($('bNext'), 'click', () => swipeTo(Math.round(swipeF) + 1));
 
@@ -536,7 +598,8 @@ on(stage, 'pointercancel', e => endDrag(e, true));
 /* Desktop: while the book rests on a page, grab one side of it and drag to turn —
    the right side drags left (next page), the left side drags right (previous).
    The drag moves the scroll position, so scrolling and dragging stay in step. */
-const RESTING = .02;
+/* between two transitions, or a hair inside one (settle() leaves the book there) */
+const restsAt = (p, stop) => p >= TRANSITIONS[stop - 1][1] - .004 && p <= (TRANSITIONS[stop] ? TRANSITIONS[stop][0] : 1) + .004;
 function bookRect() {
   let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
   for (const el of [book, coverLeaf, ...pageLeaves, baseLeaf]) {
@@ -550,7 +613,7 @@ function bookRect() {
 function pageGrab(x, y) {
   if (swipeMode) return null;
   const p = targetProgress(), stop = nearestStop(p);
-  if (stop < 1 || Math.abs(p - HOLD[stop]) > RESTING) return null;
+  if (stop < 1 || !restsAt(p, stop)) return null;
   const r = bookRect();
   if (!r || x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
   const spine = stage.getBoundingClientRect().left + G.sw / 2;
@@ -587,7 +650,7 @@ on(stage, 'pointermove', e => {
   pg.v = (e.clientX - pg.lx) / Math.max(1, now - pg.lt); pg.lx = e.clientX; pg.lt = now;
   pg.f = clamp(-pg.side * dx / (pg.pageW * .9));       // dragging ~a page width = one full turn
   const p = progressAt(pg.stop + pg.side * pg.f);
-  scrollTo({ top: journey.offsetTop + p * distance(), behavior: 'instant' });
+  scrollTo({ top: journeyTop() + p * distance(), behavior: 'instant' });
 });
 function endPageDrag(e, cancel) {
   if (!pg || (e && e.pointerId !== pg.id)) return;
@@ -635,6 +698,7 @@ function settle() {
 }
 
 /* ============================================================ RENDER */
+let wasLoading = isLoading();
 let shown = 0, lastP = -1, lastT = performance.now();
 function frame(now) {
   if (disposed) return;
@@ -645,13 +709,27 @@ function frame(now) {
     if (Math.abs(swipeF - shownF) < .0004) shownF = swipeF;
     shown = progressAt(shownF);
   } else {
-    const target = targetProgress();
+    const target = targetProgress(), loading = isLoading();
+    if (wasLoading && !loading) shown = target;          // the books are in: no run-up from the shelf
+    wasLoading = loading;
     shown = reduceMotion ? target : shown + (target - shown) * k(dragging ? .45 : .22);
     if (Math.abs(target - shown) < .00005) shown = target;
   }
   if (Math.abs(shown - lastP) > .00001) { render(shown); lastP = shown; }
-  (rafId = requestAnimationFrame(frame));
+  rafId = visible ? requestAnimationFrame(frame) : 0;
 }
+/* the loop runs only near the screen; coming back, the book is already where the scroll says */
+let visible = true;
+const sleeper = new IntersectionObserver(([e]) => {
+  if (e.isIntersecting === visible) return;
+  visible = e.isIntersecting;
+  if (!visible || disposed) return;
+  if (!swipeMode) shown = targetProgress();
+  lastT = performance.now();
+  if (!rafId) rafId = requestAnimationFrame(frame);
+}, { rootMargin: '25% 0px' });
+sleeper.observe(journey);
+disposers.push(() => sleeper.disconnect());
 
 function setLeaf(el, t, z0, axis) {
   el.style.transform = `translateZ(${axis.toFixed(2)}px) rotateY(${(-180 * t).toFixed(3)}deg) translateZ(${(z0 - axis).toFixed(2)}px)`;
@@ -660,9 +738,10 @@ function setLeaf(el, t, z0, axis) {
 
 function render(p) {
   const { u, W, D, c, L0, dl } = G;
+  const q = p - TL.grow[0];                             // progress since the shelf let go of the book
 
   /* --- hero out --- */
-  const fade = seg(p, [0, .045]);
+  const fade = seg(q, [0, .045]);
   const heroOn = fade < .5;
   hero.style.opacity = 1 - fade;
   hero.style.transform = `translateY(${(-fade * 24 * u).toFixed(2)}px)`;
@@ -671,12 +750,12 @@ function render(p) {
   cta.style.pointerEvents = heroOn ? '' : 'none';
   prevBtn.style.pointerEvents = nextBtn.style.pointerEvents = heroOn ? '' : 'none';
   arc.classList.toggle('locked', !heroOn);
-  const bl = seg(p, [0, .08]);
+  const bl = seg(q, [0, .08]);
   arc.style.filter = bl > 0 ? `blur(${(bl * 6 * u).toFixed(2)}px) saturate(${(1 - .2 * bl).toFixed(3)})` : '';
   arc.style.opacity = 1 - .55 * bl;
-  shelf.style.opacity = 1 - seg(p, [0, .07]);
-  platform.style.opacity = seg(p, [.02, .1]);
-  const active = p > .0015;
+  shelf.style.opacity = 1 - seg(q, [0, .07]);
+  platform.style.opacity = seg(q, [.02, .1]);
+  const active = q > .0015;
   arc.classList.toggle('handoff', active);
 
   /* --- book --- */
@@ -717,30 +796,35 @@ function render(p) {
   // store links are on the last spread
   const lastTurn = TL.leaves.length ? TL.leaves[TL.leaves.length - 1] : TL.open;
   book.classList.toggle('interactive', p > lastTurn[1] - .005 && p < TL.close[0] + .01);
-  backTo.classList.toggle('show', p > TL.close[1] + .02 && p < .999);
+  backTo.classList.toggle('show', p > TL.close[1] + .02);
 
   /* phone controls */
   const stop = Math.round(swipeF);
-  $('bookNav').classList.toggle('show', swipeMode && p > .06);
+  $('bookNav').classList.toggle('show', swipeMode && q > .06);
   $('bPrev').disabled = stop < 1; $('bNext').disabled = stop >= LAST;
   stepDots.forEach((d, i) => d.classList.toggle('on', i + 1 === stop));
   $('swipeHint').classList.toggle('show', swipeMode && !swipedOnce && stop === 1 && Math.abs(shownF - 1) < .05);
 }
 
 /* ============================================================ INIT */
-buildShelf();
+journey.classList.remove('swipe-mode');   // an earlier run may have left it
 fillBook(selected);
 layout();
+place = measurePlace();
 live.textContent = BOOKS[selected].title;
-on(window, 'resize', () => { clearTimeout(layout._t); layout._t = setTimeout(layout, 80); });
+on(window, 'resize', () => {
+  layout();               // at once, before the paint, or another page would flash by
+  restorePlace();
+  place = measurePlace();
+});
+document.fonts?.ready.then(() => { if (!disposed) layout(); });   // the text's height decides the books' size
 if (!swipeMode) shown = targetProgress();
-(rafId = requestAnimationFrame(frame));
+rafId = requestAnimationFrame(frame);
 
 return () => {
   disposed = true;
   cancelAnimationFrame(rafId);
   clearTimeout(idle);
-  clearTimeout(layout._t);
   for (const dispose of disposers) dispose();
   arc.innerHTML = '';
   for (const leaf of pageLeaves) leaf.remove();   // the next init generates its own

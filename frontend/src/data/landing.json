@@ -1,0 +1,68 @@
+{
+  "hero": {
+    "title": "SİMART nədir?",
+    "text": "SİMART — ailələrin birlikdə kitab kəşf etdiyi, sağlam vərdişlər formalaşdırdığı və uşaqların hərtərəfli inkişafını dəstəkləyən rəqəmsal platformadır.",
+    "video": {
+      "file": "simart-film-voice.mp4",
+      "poster": "simart-film-poster.jpg",
+      "focus": "66% 50%",
+      "focusPhone": "50% 50%",
+      "logoAt": 28.5,
+      "captionsLabel": "Azərbaycanca",
+      "captions": [
+        { "from": 0.9, "to": 4.5, "text": "Hər şey bir hekayə ilə başlayır." },
+        { "from": 5.3, "to": 9.4, "text": "Bir kitab açılır və uşaqlar yeni bir dünya kəşf edir." },
+        { "from": 10.2, "to": 14.6, "text": "Sonra qəhrəmanlar canlanır, hekayə animasiyaya çevrilir." },
+        { "from": 16.2, "to": 19.3, "text": "Axşam isə bütün ailə onu birlikdə izləyir." },
+        { "from": 20, "to": 23.9, "text": "Uşaq öyrəndiklərini yoxlayır, özünə inamı artır." },
+        { "from": 24.9, "to": 28, "text": "Hər uğur ailəyə sevinc gətirir." },
+        { "from": 28.8, "to": 31.2, "text": "SİMART — birlikdə böyüyürük." }
+      ]
+    },
+    "watch": "Videoya bax",
+    "join": "Qoşul",
+    "joinHref": "/qeydiyyat",
+    "scroll": "Aşağı sürüşdür",
+    "unmute": "Səsi aç",
+    "mute": "Səsi bağla",
+    "play": "Videonu davam etdir",
+    "pause": "Videonu dayandır"
+  },
+  "animations": {
+    "title": "Animasiyalar",
+    "text": "Uşaqlar üçün maraqlı və öyrədici hekayələr.",
+    "more": "Bütün animasiyalar",
+    "moreHref": "https://www.youtube.com/@Simartaz/playlists"
+  },
+  "podcasts": {
+    "title": "Podkastlar",
+    "text": "Valideyn Bələdçisi — mütəxəssislərlə faydalı söhbətlər.",
+    "more": "Bütün podkastlar",
+    "moreHref": "https://www.youtube.com/playlist?list=PLgBu2SwaPp7PMG8--4SqfrHZLA3FpOIYQ"
+  },
+  "videos": {
+    "loading": "Videolar yüklənir",
+    "playLabel": "Videonu oxut",
+    "duration": "Müddət",
+    "newTab": "yeni tabda açılır",
+    "close": "Bağla"
+  },
+  "playlistLabels": {
+    "AI - süni intellekt": "Sİ animasiya",
+    "3D animasiyalar": "3D animasiya",
+    "Hekayələrin sehri - illustrativ Animasiyalar": "Hekayələrin sehri"
+  },
+  "footer": "© 2026 SİMART. Bütün hüquqlar qorunur.",
+  "fallbackVideos": {
+    "animations": [
+      { "youtubeId": "u-zYZaJf0_I", "title": "\"Unudulmaz nəsihət\" | AI animasiya #02", "duration": "5:13", "playlistTitle": "AI - süni intellekt" },
+      { "youtubeId": "GPuoqqKu2D8", "title": "\"İgid şahin\" | Sİ animasiya #01", "duration": "6:59", "playlistTitle": "AI - süni intellekt" },
+      { "youtubeId": "GNEB9xkwVm8", "title": "\"Sirli gecikmə\" | Hekayələrin sehri #36", "duration": "12:06", "playlistTitle": "Hekayələrin sehri - illustrativ Animasiyalar" }
+    ],
+    "podcasts": [
+      { "youtubeId": "NkghPiSZmcA", "title": "Övladımın bu davranışı normaldırmı? | Yasəmən Səmədova | Valideyn Bələdçisi #10", "duration": "1:01:30", "playlistTitle": "Valideyn Bələdçisi" },
+      { "youtubeId": "gPy-flWigos", "title": "Övlad tərbiyəsində azadlığın sərhədləri haradan keçir? | İlqar Kamil | Valideyn Bələdçisi #9", "duration": "1:26:57", "playlistTitle": "Valideyn Bələdçisi" },
+      { "youtubeId": "ystwPHzxV58", "title": "Mütaliə: Uşaq zəkasının gizli mühərriki | Fatimə Alxaz & Pərviz Seyidli | Valideyn Bələdçisi #8", "duration": "1:05:45", "playlistTitle": "Valideyn Bələdçisi" }
+    ]
+  }
+}

@@ -4,8 +4,6 @@ import type { NavigateFunction } from 'react-router-dom';
  * Click handling for the static markup of the public pages (landing, About):
  * - `data-route` links navigate in-app. A link to the page you're already on
  *   scrolls to the top instead.
- * - `data-scroll` links smooth-scroll to the section with that id ("top" or a
- *   missing id scrolls to the top).
  * - Placeholder store links ("#") do nothing.
  * - The header's burger button (phones) opens/closes the menu; any other
  *   click closes it.
@@ -32,16 +30,6 @@ export function handleSiteLinkClick(e: MouseEvent, root: HTMLElement, navigate: 
       return;
     }
     navigate(href);
-    return;
-  }
-
-  const scrollLink = target.closest<HTMLElement>('[data-scroll]');
-  if (scrollLink) {
-    e.preventDefault();
-    const id = scrollLink.dataset.scroll;
-    const section = id && id !== 'top' ? root.querySelector(`#${id}`) : null;
-    if (section) section.scrollIntoView({ behavior: 'smooth' });
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
 

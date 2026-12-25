@@ -1,10 +1,13 @@
 import simartLogo from '../../assets/simart-logo.png';
+import readingRobot from '../../assets/reading-robot.webp';
+import nightSky from '../../assets/landing/night-sky.webp';
+import { WAVE } from './waveMarkup';
 
-// Static markup for the public pages. The journey stage comes from the
-// reference page (simart-book-journey.html); the header, contact section and
-// footer are shared with the About page (aboutMarkup.ts). Link hooks, handled
-// by siteLinks.ts: data-scroll (scroll to "top" or the section with that id)
-// and data-route (in-app navigation without a full page reload).
+// Static markup for the public pages. The book stage comes from the reference
+// page (simart-book-journey.html); the header is shared by all public pages
+// and the footer by /haqqinda and /elaqe (the landing page has its own dark
+// one). Link hook, handled by siteLinks.ts: data-route (in-app navigation
+// without a full page reload).
 
 type PublicPage = 'home' | 'about' | 'contact';
 
@@ -14,11 +17,11 @@ function navLinks(active: PublicPage): string {
   return link('home', '/', 'Ana səhifə') + link('about', '/haqqinda', 'Haqqında') + link('contact', '/elaqe', 'Əlaqə');
 }
 
-export function siteHeader(active: PublicPage): string {
+export function siteHeader(active: PublicPage, logo: string = simartLogo): string {
   return `
 <header class="topbar" id="topbar">
   <a class="brand" href="/" data-route aria-label="SİMART ana səhifə">
-    <img src="${simartLogo}" alt="SİMART" width="800" height="312">
+    <img src="${logo}" alt="SİMART" width="800" height="312">
   </a>
   <nav class="nav" aria-label="Əsas menyu">${navLinks(active)}</nav>
   <div class="actions">
@@ -29,22 +32,6 @@ export function siteHeader(active: PublicPage): string {
 </header>`;
 }
 
-export const CONTACT_SECTION = `
-  <section class="info-section alt" id="contact" aria-labelledby="contactTitle">
-    <span class="eyebrow">Əlaqə</span>
-    <h2 id="contactTitle">Bizimlə əməkdaşlıq üçün</h2>
-    <p class="lead">Uşaqlar üçün daha faydalı rəqəmsal dünya qurmağa birlikdə töhfə verək.</p>
-    <div class="info-grid three">
-      <article class="info-card tint-purple"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span><h3>Nəşriyyatlar və müəlliflər</h3><p>Uşaq kitablarınızı SİMART ailələrinə təqdim edin.</p></article>
-      <article class="info-card tint-orange"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span><h3>Brendlər və sponsorlar</h3><p>Uşaqların qazandığı XP-ni real mükafatlara çevirin.</p></article>
-      <article class="info-card tint-green"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span><h3>Sosial layihələr</h3><p>Uşaqların qoşula biləcəyi ianə kampaniyaları başladın.</p></article>
-    </div>
-    <div class="contact-actions">
-      <a class="btn-primary" href="https://www.youtube.com/@Simartaz" target="_blank" rel="noopener noreferrer">YouTube kanalımız</a>
-    </div>
-  </section>
-`;
-
 export const SITE_FOOTER = `
   <footer class="site-footer">
     <img src="${simartLogo}" alt="SİMART" width="800" height="312">
@@ -52,27 +39,20 @@ export const SITE_FOOTER = `
   </footer>
 `;
 
-export const LANDING_MARKUP = `${siteHeader('home')}
-<main id="top">
-  <section class="journey" id="journey" aria-label="Kitab səyahəti">
+export const BOOKS_MARKUP = `
+  <section class="journey" id="journey" aria-labelledby="booksTitle">
+    <div class="hm-wave is-top" style="color:#f7edf4" aria-hidden="true">${WAVE}</div>
     <div class="stage" id="stage">
-      <div class="bg"></div>
+      <img class="bg" src="${nightSky}" alt="" width="1672" height="941" loading="lazy" decoding="async">
       <div class="platform" id="platform"></div>
 
       <div class="hero" id="hero">
-        <h1>Hər kitab, yeni bir dünya.</h1>
+        <h2 id="booksTitle">Hər kitab, yeni bir dünya.</h2>
         <p>Uşaqlar və ailələr üçün seçilmiş kitabları kəşf et.</p>
       </div>
 
-      <svg class="shelf" id="shelf" viewBox="0 0 1106 618" aria-hidden="true">
-        <defs>
-          <linearGradient id="shTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9ebcf"/><stop offset="1" stop-color="#efd6ab"/></linearGradient>
-          <linearGradient id="shFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7c591"/><stop offset="1" stop-color="#cd9d64"/></linearGradient>
-          <linearGradient id="shSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".12" stop-color="#000" stop-opacity="0"/><stop offset=".88" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
-          <filter id="shBlur" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="9"/></filter>
-        </defs>
-        <g id="shelfGroup"></g>
-      </svg>
+      <div class="shelf" id="shelf"></div>
+      <div class="book-loader" id="loader" role="status"><img src="${readingRobot}" alt="Kitablar yüklənir" loading="lazy"></div>
 
       <div class="arc" id="arc" role="group" aria-roledescription="karusel" aria-label="Seçilmiş kitablar"></div>
 
@@ -80,8 +60,8 @@ export const LANDING_MARKUP = `${siteHeader('home')}
       <button class="arrow" id="next" type="button" aria-label="Növbəti kitab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
       <div class="cta" id="cta">
+        <button class="hm-gold" id="explore" type="button">Kitabı kəşf et <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12H21M14 5L21 12L14 19"/></svg></button>
         <div class="dots" id="dots" role="tablist" aria-label="Kitab seçimi"></div>
-        <button class="btn-primary" id="explore" type="button">Kitabı kəşf et</button>
         <div class="hint"><span id="hintText">Aşağı sürüşdür</span> <span id="hintArrow">↓</span></div>
       </div>
 
@@ -113,5 +93,4 @@ export const LANDING_MARKUP = `${siteHeader('home')}
       <p class="sr" id="live" aria-live="polite"></p>
     </div>
   </section>
-${CONTACT_SECTION}${SITE_FOOTER}</main>
 `;
