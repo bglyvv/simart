@@ -4455,10 +4455,16 @@ real high-quality thumbnails.
 - **Frontend:** `pages/LandingPage.tsx` and `pages/landing/` (`HeroVideo`,
   `LatestVideos`, `VideoDialog`, `BooksSection`, `home.css`). Copy, links and
   fallback videos are in `data/landing.json`.
-  - **Hero film:** the user's own 31.5 s film (made in Higgsfield), with the
-    user's 7 ElevenLabs voice clips mixed over its music. To swap it, change
-    `hero.video` in `landing.json` (`file`, `poster` = the first frame,
-    `logoAt`, `captions`) and the files in `assets/landing/video/`.
+  - **Hero film:** the user's own film (made in Higgsfield, 31.5 s), lengthened to
+    50.67 s on 2026-12-25 so the user's 7 longer ElevenLabs voice clips fit in full.
+    Only existing footage was used: slowed scenes (frame interpolation, never across a
+    cut), the family clip and close-ups, with parts of the music repeated.
+    - Scripts, clips and the original film are in `video/out/` (git-ignored).
+    - Two files with the same timing: `file` (720p, 17 MB) and `filePhone` (480p,
+      7 MB, under 720px wide or on phones held sideways), chosen once at load.
+    - To swap it, change `hero.video` in `landing.json` (`file`, `filePhone`, `poster`
+      = the first frame, `logoAt`, `captions`) and the files in
+      `assets/landing/video/`.
   - **Subtitles** are drawn by the page (`FilmCaptions.tsx`), never burned in, and
     match the voice word for word. The same list feeds a fullscreen track.
   - **Logo ending:** on desktop it collides with the headline, so the background

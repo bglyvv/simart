@@ -9,6 +9,7 @@ import Wave from './Wave';
 /*
  * To put in the real film: drop the file (and its poster) into
  * src/assets/landing/video/, delete the old one, and set `hero.video.file` /
+ * `filePhone` (a smaller copy with the same timing, for small screens) /
  * `poster` in src/data/landing.json. Nothing else refers to it. Every file in
  * that folder ships with the site, so keep only what is used there.
  *
@@ -24,8 +25,8 @@ const VIDEO_FILES = import.meta.glob<string>('../../assets/landing/video/*', { e
 const asset = (name: string) => VIDEO_FILES[`../../assets/landing/video/${name}`];
 
 const copy = landing.hero;
-const film = asset(copy.video.file);
 const poster = asset(copy.video.poster);
+const SMALL_SCREEN = '(max-width:719px),(pointer:coarse) and (max-height:500px)';
 const FADE = 0.4; // seconds, as in home.css
 // The layout with the words above the film, not over it (same query as in home.css).
 const UPRIGHT = '(max-width:719px),(max-aspect-ratio:1/1)';
@@ -34,6 +35,8 @@ export default function HeroVideo() {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Picked once, so turning the phone never restarts the film or fetches the other file.
+  const [film] = useState(() => asset(window.matchMedia(SMALL_SCREEN).matches ? copy.video.filePhone : copy.video.file));
   // What the visitor wants; the film also waits while it is off screen or the dialog is open.
   const [wanted, setWanted] = useState(!reduced);
   const [visible, setVisible] = useState(true);
